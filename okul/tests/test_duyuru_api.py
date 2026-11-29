@@ -27,3 +27,20 @@ def test_anahtar_tunel_ve_ekleme(lan_istemci, conn, ornek, yeni_kullanici, monke
     assert "Toplantı" not in {x["baslik"] for x in duyurular.gorunur_duyurular(conn, _k(conn, ornek["ogr1_k"]))}
     monkeypatch.setattr(AYAR, "duyuru_anahtar", "")  # anahtar tanımsızsa uç kapalı
     assert lan_istemci.post("/api/duyuru-ekle", json=GOVDE, headers={"X-Duyuru-Anahtar": ""}).status_code == 404
+
+
+def test_okul_hedefi_pano_kayan_duyurularina_duser(lan_istemci, conn, yeni_kullanici, monkeypatch):
+    yeni_kullanici(conn, "yonetici", "Atakan Ünver", kullanici_adi="atakan")
+    monkeypatch.setattr(AYAR, "duyuru_anahtar", "gizli")
+    h = {"X-Duyuru-Anahtar": "gizli"}
+    r = lan_istemci.post(
+        "/api/duyuru-ekle",
+        json={"hedef": "okul", "baslik": "DUYURU", "metin": "Kiosk kayan duyuru testi", "bildirim": False},
+        headers=h,
+    )
+    assert r.status_code == 200 and r.json()["tamam"]
+    d = conn.execute("SELECT * FROM duyuru WHERE id = ?", (r.json()["id"],)).fetchone()
+    assert (d["hedef_tur"], d["hedef"], d["baslik"]) == ("okul", None, "DUYURU")
+    pano = lan_istemci.get("/api/pano")
+    assert pano.status_code == 200
+    assert any(x["metin"] == "Kiosk kayan duyuru testi" for x in pano.json()["duyurular"])

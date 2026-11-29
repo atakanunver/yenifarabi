@@ -1,3 +1,4 @@
+import sqlite3
 """Yoklama Panosu — FastAPI giriş noktası.
 
 Çalıştırma: `uvicorn app:app --host 0.0.0.0 --port 80` (dashboard/
@@ -477,6 +478,57 @@ async def api_tahta_baslat(request: Request, tahta_id: int):
     return JSONResponse(sonuc, status_code=200 if sonuc["basarili"] else 502)
 
 
+
+SMSSISTEMI_DB = Path("/home/ata/farabi/smssistemi/veri/smssistemi.db")
+_AYLAR_TR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+             "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+
+
+def _yaklasan_dogum_gunleri(gun_sayisi: int = 7, db_yolu: Path = SMSSISTEMI_DB) -> list[dict]:
+    """smssistemi.db'den bugun ve yaklasan ogrenci dogum gunlerini salt-okunur okur."""
+    if not db_yolu.is_file():
+        return []
+    bugun = zil.simdi_istanbul().date()
+    try:
+        with sqlite3.connect(f"file:{db_yolu}?mode=ro", uri=True, timeout=2) as c:
+            c.row_factory = sqlite3.Row
+            satirlar = c.execute(
+                "SELECT k.ad_soyad, k.dogum_tarihi, s.ad AS sinif_ad "
+                "FROM kisiler k LEFT JOIN siniflar s ON s.id = k.sinif_id "
+                "WHERE k.tur = 'ogrenci' AND k.dogum_tarihi IS NOT NULL"
+            ).fetchall()
+    except (sqlite3.Error, OSError):
+        return []
+
+    sonuclar: list[dict] = []
+    for r in satirlar:
+        dt = (r["dogum_tarihi"] or "").strip()
+        try:
+            d_yil, d_ay, d_gun = map(int, dt.split("-"))
+        except (ValueError, AttributeError):
+            continue
+        try:
+            hedef = date(bugun.year, d_ay, d_gun)
+        except ValueError:
+            hedef = date(bugun.year, 2, 28)
+        if hedef < bugun:
+            try:
+                hedef = date(bugun.year + 1, d_ay, d_gun)
+            except ValueError:
+                hedef = date(bugun.year + 1, 2, 28)
+        fark = (hedef - bugun).days
+        if 0 <= fark <= gun_sayisi:
+            sonuclar.append({
+                "ad_soyad": r["ad_soyad"],
+                "sinif": r["sinif_ad"],
+                "kalan_gun": fark,
+                "tarih_kisa": f"{hedef.day} {_AYLAR_TR[hedef.month - 1]}",
+                "yeni_yas": hedef.year - d_yil,
+            })
+    sonuclar.sort(key=lambda x: (x["kalan_gun"], x["ad_soyad"]))
+    return sonuclar
+
+
 def _pano_baglami(conn, tarih: str | None) -> dict:
     """Ders ızgarası bağlamı tüm pano sayfalarında ortak kullanılır."""
     bugun = zil.simdi_istanbul().date().isoformat()
@@ -515,6 +567,7 @@ def _pano_baglami(conn, tarih: str | None) -> dict:
         "sinif_tahta": sinif_tahta,
         "ders_saatleri": ders_saatleri,
         "ilk_durum": ilk_durum,
+        "dogum_gunleri": _yaklasan_dogum_gunleri(),
     }
 
 

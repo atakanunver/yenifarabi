@@ -35,6 +35,11 @@
     <label class="uz-duyuru-etiket"><input type="checkbox" name="smual_hedef" value="ogretmen"> Öğretmenler</label>
     <span class="ipucu">SMS için <a href="/sms-git" target="_blank" rel="noopener">SMS sistemi</a> (onaylı gönderim).</span>
   </fieldset>
+  <fieldset class="cip-satir" aria-label="Kiosk pano kayan duyurular">
+    <span class="uz-duyuru-etiket"><b>Kiosk panosu:</b></span>
+    <label class="uz-duyuru-etiket"><input type="checkbox" name="kiosk_pano" value="1"> Kayan duyurularda da yayınla</label>
+    <span class="ipucu">Giriş panosu kayan duyurularına gider (yaklaşık 5 dk içinde panoya düşer).</span>
+  </fieldset>
 </form>
 <form class="uz-eylem-form uz-genel-form" method="post" action="/duyurular/tahta-kapat">
   <button type="submit" class="dugme dugme-ikincil"><svg class="ikon"><use href="#ik-kapat"/></svg> Duyuru ekranlarını kapat</button>

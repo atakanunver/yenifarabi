@@ -5,6 +5,7 @@ import { KatilimHalkasi } from './bilesenler/KatilimHalkasi';
 import { SuAn } from './bilesenler/Metrikler';
 import { DersListesi } from './bilesenler/DersListesi';
 import { DersIzgarasi } from './bilesenler/DersIzgarasi';
+import { DogumGunleriSeridi } from './bilesenler/DogumGunleriSeridi';
 import { UstSerit } from './bilesenler/UstSerit';
 import { YAY } from './bilesenler/Kart';
 import { aktifDers, istanbulSaati } from './turet';
@@ -125,6 +126,7 @@ export const App: React.FC<{ veri: PanoVeri }> = ({ veri }) => {
       </AnimatePresence>
       {/* Izgara her genişlikte önce gelir; KPI ve grafikler alt sıradadır. */}
       <div className="flex flex-col gap-4">
+        <DogumGunleriSeridi liste={veri.dogum_gunleri ?? []} />
         <DersIzgarasi siniflar={veri.siniflar} saatler={veri.ders_saatleri} satirlar={satirlar}
                       sinifTahta={veri.sinif_tahta} tahtaAcik={durum.tahta_acik}
                       aktifDersNo={aktif?.no ?? null} onBaslat={onBaslat} />

@@ -36,6 +36,18 @@
 })();
 </script>
 
+{% if dogum_gunleri %}
+<div class="serit" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <strong><svg class="ikon ikon-kucuk" aria-hidden="true"><use href="#ik-pasta"/></svg> Yaklaşan doğum günleri:</strong>
+    {% for k in dogum_gunleri %}
+    <span class="rozet">{{ 'Bugün' if k.kalan_gun == 0 else ('Yarın' if k.kalan_gun == 1 else (k.kalan_gun ~ ' gün')) }} · {{ k.ad_soyad }}{% if k.sinif %} ({{ k.sinif }}){% endif %}{% if k.kalan_gun > 0 %} · {{ k.tarih_kisa }}{% endif %}</span>
+    {% endfor %}
+  </div>
+  <a href="/dogum" target="_blank" rel="noopener">Tümü →</a>
+</div>
+{% endif %}
+
 {% if siniflar %}
 <div class="tablo-kutu" tabindex="0" aria-labelledby="tablo-baslik">
   <table id="pano-tablo">

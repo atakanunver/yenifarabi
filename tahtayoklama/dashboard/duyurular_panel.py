@@ -67,6 +67,27 @@ def smual_gonder(hedef: str, metin: str) -> dict:
     return {"tahta": ad, "basarili": tamam, "detay": detay}
 
 
+def kiosk_pano_gonder(metin: str) -> dict:
+    """Kiosk pano kayan duyurulara gönder (okul /api/duyuru-ekle, hedef='okul')."""
+    ad = "Kiosk pano · Kayan duyurular"
+    try:
+        anahtar = json.loads(OKUL_GIZLI.read_text(encoding="utf-8"))["duyuru_anahtar"]
+        istek = urllib.request.Request(
+            OKUL_DUYURU_URL,
+            data=json.dumps({"hedef": "okul", "baslik": "DUYURU", "metin": metin, "bildirim": False}).encode(),
+            headers={"Content-Type": "application/json", "X-Duyuru-Anahtar": anahtar},
+            method="POST",
+        )
+        with urllib.request.urlopen(istek, timeout=10) as yanit:
+            tamam = bool(json.load(yanit).get("tamam"))
+    except urllib.error.HTTPError as e:
+        return {"tahta": ad, "basarili": False, "detay": f"Okul sistemi reddetti (HTTP {e.code})."}
+    except (OSError, KeyError, ValueError) as e:
+        return {"tahta": ad, "basarili": False, "detay": f"Okul sistemine ulaşılamadı: {type(e).__name__}."}
+    detay = "Kayan duyurulara eklendi (yaklaşık 5 dk içinde kiosk panosuna düşer)." if tamam else "Okul sistemi kaydetmedi."
+    return {"tahta": ad, "basarili": tamam, "detay": detay}
+
+
 def pano_cek() -> dict | None:
     try:
         with urllib.request.urlopen(deneme_hatirlatma.PANO_URL, timeout=5) as yanit:
@@ -164,18 +185,21 @@ async def tahta_duyuru_gonder(request: Request):
     uzaktan_yonetim._dogrula(request)
     form = await request.form()
     smual = [h for h in SMUAL_HEDEFLER if h in form.getlist("smual_hedef")]
+    kiosk_pano = bool(form.get("kiosk_pano"))
     sonuclar = []
-    # yalnız smual.app seçildiyse tahta adımı atlanır; hiçbiri seçilmediyse formdan_gonder uyarır
-    if form.get("tum_okul") or form.getlist("tahta") or not smual:
+    # yalnız smual.app veya kiosk pano seçildiyse tahta adımı atlanır; hiçbiri seçilmediyse formdan_gonder uyarır
+    if form.get("tum_okul") or form.getlist("tahta") or not (smual or kiosk_pano):
         sonuclar += await duyuru.formdan_gonder(form, [t["ad"] for t in tahta_kaydi.tahtalari_yukle()])
-    if smual:
+    if smual or kiosk_pano:
         try:
             metin = duyuru.mesaj_temizle(form.get("mesaj"))
         except duyuru.DuyuruHatasi as hata:
-            sonuclar.append({"tahta": "smual.app", "basarili": False, "detay": str(hata)})
+            sonuclar.append({"tahta": "smual.app / Kiosk pano", "basarili": False, "detay": str(hata)})
         else:
             for h in smual:
                 sonuclar.append(await asyncio.to_thread(smual_gonder, h, metin))
+            if kiosk_pano:
+                sonuclar.append(await asyncio.to_thread(kiosk_pano_gonder, metin))
     uzaktan_yonetim._denetim_yaz(request, "duyuru", sonuclar)
     return await _sayfa(request, sonuclar)
 

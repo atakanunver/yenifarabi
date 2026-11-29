@@ -38,6 +38,14 @@ export interface DurumYaniti {
   tahta_acik: Record<string, boolean>;
 }
 
+export interface DogumGunuOgrenci {
+  ad_soyad: string;
+  sinif: string | null;
+  kalan_gun: number;
+  tarih_kisa: string;
+  yeni_yas?: number | null;
+}
+
 export interface PanoVeri {
   tarih: string; // YYYY-MM-DD
   bugun: string;
@@ -45,6 +53,7 @@ export interface PanoVeri {
   sinif_tahta: Record<string, number>;
   ders_saatleri: DersSaati[];
   ilk_durum: DurumYaniti;
+  dogum_gunleri?: DogumGunuOgrenci[];
 }
 
 declare global {

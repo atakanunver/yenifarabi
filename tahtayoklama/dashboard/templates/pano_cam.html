@@ -7,7 +7,8 @@
 {% block icerik %}<div id="kok"></div>{% endblock %}
 {% block script %}
 {% set veri = {"tarih": tarih, "bugun": bugun, "siniflar": siniflar, "sinif_tahta": sinif_tahta,
-                "ders_saatleri": ders_saatleri, "ilk_durum": ilk_durum} %}
+                "ders_saatleri": ders_saatleri, "ilk_durum": ilk_durum,
+                "dogum_gunleri": dogum_gunleri | default([])} %}
 <script>window.PANO_VERI = {{ veri | tojson }};</script>
 <script type="module" src="/static/pano-cam.js?v={{ agac.surum }}"></script>
 {% endblock %}

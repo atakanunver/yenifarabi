@@ -161,6 +161,31 @@ class TestDuyurularPanel(unittest.TestCase):
         self.assertEqual(len(sonuclar), 2)
         self.assertEqual(self.conn.execute("SELECT count(*) FROM duyuru").fetchone()[0], 0)
 
+    def test_kiosk_pano_gonder_okul_hedefiyle_yollar(self):
+        yakalanan = {}
+
+        def sahte_urlopen(istek, timeout):
+            yakalanan["istek"] = istek
+            return io.BytesIO(b'{"tamam": true, "id": 11}')
+
+        with self._gizli(), mock.patch("urllib.request.urlopen", sahte_urlopen):
+            s = dp.kiosk_pano_gonder("Yarın konferans 10:00'da")
+        self.assertTrue(s["basarili"])
+        self.assertEqual(s["tahta"], "Kiosk pano · Kayan duyurular")
+        govde = json.loads(yakalanan["istek"].data)
+        self.assertEqual(govde, {"hedef": "okul", "baslik": "DUYURU", "metin": "Yarın konferans 10:00'da", "bildirim": False})
+
+    def test_yalniz_kiosk_pano_secilince_tahtaya_yazilmaz(self):
+        istek = self._form_istegi("mesaj=Kayan+duyuru+metni&tip=bilgi&kiosk_pano=1".encode())
+        with mock.patch("auth.dogrula", return_value=True), \
+             mock.patch.object(dp.uzaktan_yonetim, "_denetim_yaz"), \
+             mock.patch.object(dp, "_sayfa", side_effect=lambda r, s=None: s), \
+             mock.patch.object(dp, "kiosk_pano_gonder", side_effect=lambda m: {"tahta": "Kiosk pano", "basarili": True, "detay": m}) as kg:
+            sonuclar = asyncio.run(dp.tahta_duyuru_gonder(istek))
+        self.assertEqual([c.args for c in kg.call_args_list], [("Kayan duyuru metni",)])
+        self.assertEqual(len(sonuclar), 1)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM duyuru").fetchone()[0], 0)
+
     def test_hicbir_hedef_yoksa_uyari(self):
         istek = self._form_istegi(b"mesaj=x&tip=bilgi")
         with mock.patch("auth.dogrula", return_value=True),              mock.patch.object(dp.uzaktan_yonetim, "_denetim_yaz"),              mock.patch.object(dp, "_sayfa", side_effect=lambda r, s=None: s),              mock.patch.object(dp, "smual_gonder") as g:
