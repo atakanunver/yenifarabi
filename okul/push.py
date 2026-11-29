@@ -202,13 +202,17 @@ def duyuru_alicilari(conn: sqlite3.Connection, hedef_tur: str, hedef: str | None
     return [r[0] for r in conn.execute(sql, par)]
 
 
-def odev_alicilari(conn: sqlite3.Connection, sinif: str, yazar_id: int) -> list[int]:
-    """Ödevin sınıfındaki öğrenciler (veliye gitmez: bildirim metni öğrenciye hitap eder)."""
+def odev_alicilari(
+    conn: sqlite3.Connection, sinif: str, yazar_id: int, hedef_ogrenci_id: int | None = None
+) -> list[int]:
+    """Ödevin sınıfındaki öğrenciler (veliye gitmez: bildirim metni öğrenciye hitap eder).
+    Hedefli ödevde yalnız hedef öğrenci."""
     return [
         r[0]
         for r in conn.execute(
-            _ABONELI + " AND u.id IN (SELECT kullanici_id FROM ogrenci WHERE sinif = ? AND kullanici_id IS NOT NULL)",
-            (yazar_id, sinif),
+            _ABONELI + " AND u.id IN (SELECT kullanici_id FROM ogrenci WHERE sinif = ? AND kullanici_id IS NOT NULL"
+            " AND (? IS NULL OR id = ?))",
+            (yazar_id, sinif, hedef_ogrenci_id, hedef_ogrenci_id),
         )
     ]
 
@@ -231,17 +235,17 @@ def duyuru_bildir(hedef_tur: str, hedef: str | None, yazar_id: int) -> None:
     _arkaplan("duyuru", lambda c: duyuru_alicilari(c, hedef_tur, hedef, yazar_id))
 
 
-def odev_bildir(sinif: str, yazar_id: int) -> None:
-    _arkaplan("odev", lambda c: odev_alicilari(c, sinif, yazar_id))
+def odev_bildir(sinif: str, yazar_id: int, hedef_ogrenci_id: int | None = None) -> None:
+    _arkaplan("odev", lambda c: odev_alicilari(c, sinif, yazar_id, hedef_ogrenci_id))
 
 
 def odev_hatirlat_alicilari(conn: sqlite3.Connection, odev_id: int, yazar_id: int) -> list[int]:
-    """Ödevin sınıfında henüz teslim etmemiş öğrenciler."""
+    """Ödevin sınıfında henüz teslim etmemiş öğrenciler (hedefli ödevde yalnız hedef)."""
     return [
         r[0]
         for r in conn.execute(
             _ABONELI + " AND u.id IN (SELECT g.kullanici_id FROM ogrenci g JOIN odev o ON o.sinif = g.sinif"
-            " WHERE o.id = ? AND g.kullanici_id IS NOT NULL"
+            " WHERE o.id = ? AND g.kullanici_id IS NOT NULL AND (o.hedef_ogrenci_id IS NULL OR o.hedef_ogrenci_id = g.id)"
             " AND NOT EXISTS (SELECT 1 FROM odev_teslim t WHERE t.odev_id = o.id AND t.ogrenci_id = g.id))",
             (yazar_id, odev_id),
         )

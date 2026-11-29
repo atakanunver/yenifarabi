@@ -3,7 +3,7 @@
 {% block icerik %}
 <p class="kucuk"><a href="/ogrenci/odevler">← Ödevlerim</a></p>
 <h1>{{ odev.baslik }}</h1>
-<p class="soluk">{{ odev.ders|baslik }} · Teslim: {{ odev.teslim|tarih }}</p>
+<p class="soluk">{{ odev.ders|baslik }} · Teslim: {{ odev.teslim|tarih }}{% if odev.hedef_ogrenci_id %} · <span class="etiket mor">Sana özel</span>{% endif %}</p>
 {% if odev.aciklama %}<div class="kart"><p style="white-space: pre-line; margin: 0">{{ odev.aciklama }}</p></div>{% endif %}
 
 {% if odev.tur == 'klasik' %}

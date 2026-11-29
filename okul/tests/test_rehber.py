@@ -65,9 +65,9 @@ def _tel(conn, kid):
 # --- şema / geri alma -------------------------------------------------------
 
 
-def test_sema_kur_user_version_47(conn):
-    assert len(db.GOCLER) == 47
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 47
+def test_sema_kur_user_version_48(conn):
+    assert len(db.GOCLER) == 48
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 48
     for t in ("rehber_sinif", "telefon_gecmis", "veli_telefon_duzeltme"):
         assert conn.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (t,)).fetchone()
 

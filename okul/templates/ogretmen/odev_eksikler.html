@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon, bos_durum %}
+{% block baslik %}Eksik ödevler — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/ogretmen">← Sınıflarım</a> · <a href="/ogretmen/odev/yeni">{{ ikon('odev', 'kucuk') }} Ödev ver</a></p>
+<h1>Eksik ödevler</h1>
+<div class="kart {{ 'uyari' if eksik_toplam else 'bilgi' }}" role="status">
+  <p style="margin:0"><b>{{ eksik_toplam }}</b> eksik teslim · {{ gecikenler|length }} ödevde süre geçti{% if yaklasanlar %} · {{ yaklasanlar|length }} ödev henüz süresinde{% endif %}.</p>
+  <p class="kucuk soluk" style="margin:.25rem 0 0">Eksik: teslim tarihi geçmiş ve teslim etmemiş. Süresi gelmemiş ödevler eksik sayılmaz.{% if tamamlanan %} {{ tamamlanan }} ödev süresi geçtiği hâlde herkesçe teslim edildi.{% endif %}</p>
+</div>
+
+{% for sinif, liste in gecikenler|groupby('odev.sinif') %}
+<section class="kart" aria-labelledby="s-{{ sinif }}">
+  <h2 id="s-{{ sinif }}">{{ sinif }} <span class="etiket kirmizi">{{ liste|map(attribute='eksik')|map('length')|sum }} eksik</span></h2>
+  <ul class="ui-grup">
+  {% for g in liste %}
+    <li style="padding:.15rem 0 .7rem">
+      <a class="ui-satir" href="/ogretmen/odev/{{ g.odev.id }}" style="padding-bottom:.4rem">
+        <span class="ui-satir-govde">
+          <span class="ui-satir-baslik">{{ g.odev.baslik }}</span>
+          <span class="ui-satir-alt">{{ g.odev.ders|baslik }} · {{ 'Test' if g.odev.tur == 'test' else 'Ödev' }} · teslim {{ g.odev.teslim|tarih }}{% if g.odev.hedef_ogrenci_id %} · tek öğrenci{% endif %}</span>
+        </span>
+        <span class="ui-satir-sag" style="flex-direction:column;align-items:flex-end;gap:.15rem">
+          <span class="etiket kirmizi">{{ g.eksik|length }} eksik</span>
+          <span class="kucuk soluk" style="white-space:nowrap">{{ g.teslim }}/{{ g.toplam }} teslim</span>
+        </span>
+      </a>
+      <div style="display:flex;flex-wrap:wrap;gap:.35rem">{% for o in g.eksik %}<span class="etiket">{{ o.okul_no }} · {{ o.ad_soyad }}</span>{% endfor %}</div>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% else %}
+<section class="kart">{{ bos_durum('onay', 'Süresi geçmiş ve teslim edilmemiş ödev yok.') }}</section>
+{% endfor %}
+
+{% if yaklasanlar %}
+<details class="kart">
+  <summary><b>Süresi gelmemiş ödevler ({{ yaklasanlar|length }})</b> <span class="soluk kucuk">eksik sayılmaz</span></summary>
+  <ul class="ui-grup" style="margin-top:.4rem">
+  {% for g in yaklasanlar %}
+    <li>
+      <a class="ui-satir" href="/ogretmen/odev/{{ g.odev.id }}">
+        <span class="ui-satir-govde">
+          <span class="ui-satir-baslik">{{ g.odev.baslik }}</span>
+          <span class="ui-satir-alt">{{ g.odev.sinif }} · {{ g.odev.ders|baslik }} · teslim {{ g.odev.teslim|tarih }}{% if g.odev.hedef_ogrenci_id %} · tek öğrenci{% endif %}</span>
+        </span>
+        <span class="ui-satir-sag" style="flex-direction:column;align-items:flex-end;gap:.15rem">
+          <span class="etiket sari">{{ g.bekleyen|length }} bekliyor</span>
+          <span class="kucuk soluk" style="white-space:nowrap">{{ g.teslim }}/{{ g.toplam }} teslim</span>
+        </span>
+      </a>
+    </li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endblock %}

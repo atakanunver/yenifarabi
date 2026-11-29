@@ -43,7 +43,7 @@ def _kendisi(conn: sqlite3.Connection, k: sqlite3.Row) -> sqlite3.Row:
 
 def _odev(conn: sqlite3.Connection, ogrenci: sqlite3.Row, odev_id: int) -> sqlite3.Row:
     odev = odevler.odev_getir(conn, odev_id)
-    if odev is None or odev["sinif"] != ogrenci["sinif"]:
+    if odev is None or not odevler.ogrenci_gorebilir(odev, ogrenci):
         raise HTTPException(404)
     return odev
 

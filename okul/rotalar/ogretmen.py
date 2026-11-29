@@ -253,6 +253,11 @@ def odev_formu(
         sinif, ders = secenekler[0]
     if sinif and ders and not yetki.sinif_ders_yetkili(conn, k, sinif, ders):
         raise HTTPException(404)
+    ogrenciler = (
+        conn.execute("SELECT id, okul_no, ad_soyad FROM ogrenci WHERE sinif = ? ORDER BY okul_no", (sinif,)).fetchall()
+        if sinif and yetki.sinif_yetkili(conn, k, sinif)
+        else []
+    )
     havuz_dersleri, havuz, havuz_hata = [], [], False
     if tur == "test" and sinif:
         try:
@@ -274,6 +279,7 @@ def odev_formu(
         havuz_gruplu=_havuz_gruplu(havuz),
         havuz_hata=havuz_hata,
         soru_sayisi=5,
+        ogrenciler=ogrenciler,
     )
 
 
@@ -290,6 +296,10 @@ async def odev_olustur(
     tur = str(form.get("tur", "klasik"))
     if not sinif or not ders or not yetki.sinif_ders_yetkili(conn, k, sinif, ders):
         raise HTTPException(404)
+    hedef = str(form.get("hedef_ogrenci", "")).strip()
+    if hedef and not hedef.isdigit():
+        raise HTTPException(404)
+    hedef_id = int(hedef) if hedef else None
     try:
         havuz_idler = [int(x) for x in form.getlist("havuz") if str(x).isdigit()]
         havuz = kazanim.havuz_sorulari_getir(havuz_idler) if tur == "test" else []
@@ -308,12 +318,23 @@ async def odev_olustur(
             str(form.get("aciklama", "")),
             str(form.get("teslim", "")),
             sorular,
+            hedef_id,
         )
+    except odevler.HedefHatasi:
+        raise HTTPException(404) from None  # başka sınıfın/olmayan öğrenci: istemci değerine güvenilmez
     except (odevler.OdevHatasi, KaynakHatasi) as e:
         raise HTTPException(400, str(e)) from e
     analitik.istekten(request, "ogretmen_odev_olustur", str(odev_id))
-    arka.add_task(push.odev_bildir, sinif, k["id"])
+    arka.add_task(push.odev_bildir, sinif, k["id"], hedef_id)
     return RedirectResponse(f"/ogretmen/odev/{odev_id}", status_code=303)
+
+
+@router.get("/odevler/eksikler")
+def odev_eksikler(
+    request: Request, k=Depends(OGRETMEN), conn: sqlite3.Connection = Depends(db_conn)
+):
+    yetki.erisim_kaydet(conn, k, "odev_eksikler", None, istemci_ip(request))
+    return render(request, "ogretmen/odev_eksikler.html", **odevler.eksik_ozeti(conn, k))
 
 
 @router.get("/odev/{odev_id}")

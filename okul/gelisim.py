@@ -111,8 +111,9 @@ def odev_durumu(conn: sqlite3.Connection, ogrenci: sqlite3.Row, bugun: str) -> d
     """Son PENCERE gündeki sınıf ödevlerinden kaçı teslim edilmiş (teslim tarihi geçmiş olanlar payda)."""
     sinir = (datetime.strptime(bugun, "%Y-%m-%d") - timedelta(days=PENCERE)).strftime("%Y-%m-%d")  # noqa: DTZ007
     verilen = conn.execute(
-        "SELECT count(*) FROM odev WHERE sinif = ? AND substr(teslim, 1, 10) > ? AND substr(teslim, 1, 10) <= ?",
-        (ogrenci["sinif"], sinir, bugun),
+        "SELECT count(*) FROM odev WHERE sinif = ? AND substr(teslim, 1, 10) > ? AND substr(teslim, 1, 10) <= ?"
+        " AND (hedef_ogrenci_id IS NULL OR hedef_ogrenci_id = ?)",
+        (ogrenci["sinif"], sinir, bugun, ogrenci["id"]),
     ).fetchone()[0]
     teslim = conn.execute(
         "SELECT count(*) FROM odev_teslim t JOIN odev o ON o.id = t.odev_id WHERE t.ogrenci_id = ? AND o.sinif = ?"

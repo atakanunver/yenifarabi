@@ -3,13 +3,14 @@
 {% block baslik %}Ödev ver — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Ödev ver</h1>
-{% if MODULLER is defined %}
 <div class="tuslar" style="margin:0 0 .9rem;">
+  <a class="tus ikincil kucuk" href="/ogretmen/odevler/eksikler">{{ ikon('gorev', 'kucuk') }} Eksik ödevler</a>
+  {% if MODULLER is defined %}
   <a class="tus ikincil kucuk" href="/ogretmen/hizli">{{ ikon('simsek', 'kucuk') }} Hızlı etkinlik</a>
   <a class="tus ikincil kucuk" href="/ogretmen/pdf">{{ ikon('dosya', 'kucuk') }} PDF gönder</a>
   <a class="tus ikincil kucuk" href="/ogretmen/soru-katki">{{ ikon('parca', 'kucuk') }} Soru katkısı</a>
+  {% endif %}
 </div>
-{% endif %}
 
 {% if not secenekler %}
 <section class="kart">{{ bos_durum('odev', 'Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca ödev verebilirsiniz.') }}</section>
@@ -47,7 +48,15 @@
   <div class="kart">
     {% if ders %}<input type="hidden" name="ders" value="{{ ders }}">{% else %}
     <label for="ders" style="margin-top:0">Ders</label><input id="ders" name="ders" type="text" required>{% endif %}
-    <label for="baslik"{% if ders %} style="margin-top:0"{% endif %}>Başlık</label>
+    {% if ogrenciler %}
+    <label for="hedef_ogrenci"{% if ders %} style="margin-top:0"{% endif %}>Kime</label>
+    <select id="hedef_ogrenci" name="hedef_ogrenci">
+      <option value="">Tüm sınıf ({{ sinif }})</option>
+      {% for o in ogrenciler %}<option value="{{ o.id }}">{{ o.okul_no }} · {{ o.ad_soyad }}</option>{% endfor %}
+    </select>
+    <p class="kucuk soluk" style="margin:.25rem 0 0">Tek öğrenci seçersen ödevi yalnız o görür; sınıfın geri kalanına görünmez ve bildirim gitmez.</p>
+    {% endif %}
+    <label for="baslik"{% if ders and not ogrenciler %} style="margin-top:0"{% endif %}>Başlık</label>
     <input id="baslik" name="baslik" type="text" required maxlength="120" placeholder="{{ 'Kesirler tekrar testi' if tur == 'test' else 'Sayfa 42, 1-10 arası sorular' }}">
     <label for="aciklama">Açıklama</label>
     <textarea id="aciklama" name="aciklama" maxlength="4000" placeholder="Öğrenciler için yönerge veya sayfa bilgisi"></textarea>

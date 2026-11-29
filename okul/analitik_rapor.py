@@ -212,7 +212,8 @@ def _odev(conn: sqlite3.Connection, f, ogretmen_sayisi: int) -> dict:
         (f.bas, f.bit),
     ).fetchone()
     suresi_dolan, beklenen, teslim = conn.execute(
-        "SELECT COUNT(*), COALESCE(SUM((SELECT COUNT(*) FROM ogrenci g WHERE g.sinif = o.sinif)), 0),"
+        "SELECT COUNT(*), COALESCE(SUM((SELECT COUNT(*) FROM ogrenci g WHERE g.sinif = o.sinif"
+        " AND (o.hedef_ogrenci_id IS NULL OR g.id = o.hedef_ogrenci_id))), 0),"
         " COALESCE(SUM((SELECT COUNT(*) FROM odev_teslim t WHERE t.odev_id = o.id)), 0)"
         " FROM odev o WHERE substr(o.teslim, 1, 10) BETWEEN ? AND ? AND substr(o.teslim, 1, 10) < ?",
         (f.bas, f.bit, zaman.simdi().date().isoformat()),

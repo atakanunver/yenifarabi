@@ -16,6 +16,10 @@ class OdevHatasi(ValueError):
     pass
 
 
+class HedefHatasi(OdevHatasi):
+    """Hedef öğrenci o sınıfta değil/yok (istemciden gelen değer doğrulanamadı)."""
+
+
 def teslim_normalize(s: str) -> str:
     s = (s or "").strip()
     for bicim, ek in (
@@ -80,6 +84,7 @@ def odev_olustur(
     aciklama: str,
     teslim: str,
     sorular: list[dict],
+    hedef_ogrenci_id: int | None = None,
 ) -> int:
     if tur not in ("klasik", "test"):
         raise OdevHatasi("Geçersiz ödev türü.")
@@ -87,9 +92,13 @@ def odev_olustur(
         raise OdevHatasi("Başlık boş olamaz.")
     if tur == "test" and not sorular:
         raise OdevHatasi("Test için en az bir soru ekleyin.")
+    if hedef_ogrenci_id is not None and not conn.execute(
+        "SELECT 1 FROM ogrenci WHERE id = ? AND sinif = ?", (hedef_ogrenci_id, sinif)
+    ).fetchone():
+        raise HedefHatasi("Hedef öğrenci bu sınıfta değil.")
     cur = conn.execute(
-        "INSERT INTO odev (ogretmen_id, sinif, ders, tur, baslik, aciklama, teslim, olusturma)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO odev (ogretmen_id, sinif, ders, tur, baslik, aciklama, teslim, olusturma, hedef_ogrenci_id)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             ogretmen_id,
             sinif,
@@ -99,6 +108,7 @@ def odev_olustur(
             aciklama.strip(),
             teslim_normalize(teslim),
             zaman.simdi_str(),
+            hedef_ogrenci_id,
         ),
     )
     odev_id = cur.lastrowid
@@ -132,6 +142,11 @@ def sorular(conn: sqlite3.Connection, odev_id: int) -> list[dict]:
             "SELECT * FROM odev_soru WHERE odev_id = ? ORDER BY sira", (odev_id,)
         )
     ]
+
+
+def ogrenci_gorebilir(odev: sqlite3.Row, ogrenci: sqlite3.Row) -> bool:
+    """Ödev öğrencinin sınıfında mı ve (hedefliyse) hedef kendisi mi."""
+    return odev["sinif"] == ogrenci["sinif"] and odev["hedef_ogrenci_id"] in (None, ogrenci["id"])
 
 
 def teslim_getir(
@@ -191,15 +206,18 @@ def ogrenci_odevleri(
         "SELECT o.*, t.durum, t.puan, u.ad_soyad AS ogretmen FROM odev o"
         " JOIN kullanici u ON u.id = o.ogretmen_id"
         " LEFT JOIN odev_teslim t ON t.odev_id = o.id AND t.ogrenci_id = ?"
-        " WHERE o.sinif = ? ORDER BY (t.durum IS NOT NULL), o.teslim",
-        (ogrenci["id"], ogrenci["sinif"]),
+        " WHERE o.sinif = ? AND (o.hedef_ogrenci_id IS NULL OR o.hedef_ogrenci_id = ?)"
+        " ORDER BY (t.durum IS NOT NULL), o.teslim",
+        (ogrenci["id"], ogrenci["sinif"], ogrenci["id"]),
     ).fetchall()
 
 
 def ogretmen_odevleri(conn: sqlite3.Connection, k: sqlite3.Row) -> list[sqlite3.Row]:
     sql = (
         "SELECT o.*, (SELECT count(*) FROM odev_teslim t WHERE t.odev_id = o.id) AS teslim_sayisi,"
-        " (SELECT count(*) FROM ogrenci g WHERE g.sinif = o.sinif) AS sinif_mevcudu FROM odev o"
+        " (SELECT count(*) FROM ogrenci g WHERE g.sinif = o.sinif AND (o.hedef_ogrenci_id IS NULL OR g.id = o.hedef_ogrenci_id))"
+        " AS sinif_mevcudu,"
+        " (SELECT h.ad_soyad FROM ogrenci h WHERE h.id = o.hedef_ogrenci_id) AS hedef_ad FROM odev o"
     )
     if k["rol"] == "yonetici":
         return conn.execute(sql + " ORDER BY o.olusturma DESC").fetchall()
@@ -212,8 +230,8 @@ def sonuc_tablosu(conn: sqlite3.Connection, odev: sqlite3.Row) -> dict:
     ogrenciler = conn.execute(
         "SELECT g.id, g.okul_no, g.ad_soyad, t.durum, t.puan, t.cevaplar FROM ogrenci g"
         " LEFT JOIN odev_teslim t ON t.ogrenci_id = g.id AND t.odev_id = ?"
-        " WHERE g.sinif = ? ORDER BY g.okul_no",
-        (odev["id"], odev["sinif"]),
+        " WHERE g.sinif = ? AND (? IS NULL OR g.id = ?) ORDER BY g.okul_no",
+        (odev["id"], odev["sinif"], odev["hedef_ogrenci_id"], odev["hedef_ogrenci_id"]),
     ).fetchall()
     kazanim: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     if odev["tur"] == "test":
@@ -282,3 +300,45 @@ def ogrenci_kazanim_satirlari(
                 continue  # kazanımsız ya da cevaplanmamış soru kazanım verisine girmez
             satirlar.append((t["ders"], s["kazanim"], verilen == s["dogru"]))
     return satirlar
+
+
+def eksik_ozeti(conn: sqlite3.Connection, k: sqlite3.Row, simdi_s: str | None = None) -> dict:
+    """Öğretmenin kendi ödevlerinde teslim edilmemiş öğrenciler (yönetici: tüm ödevler).
+    Yalnızca öğretmenin hâlâ görevli olduğu sınıflar. Hedefli ödevde yalnız hedef öğrenci sayılır.
+    Süresi geçmiş (teslim < şimdi) + teslim etmeyen = eksik; süresi gelmemiş ödevler `yaklasanlar`da ayrı tutulur
+    (eksik sayılmaz). Dönüş: {gecikenler, yaklasanlar, eksik_toplam, tamamlanan}; liste öğeleri
+    {odev, eksik|bekleyen: [öğrenci], teslim, toplam}."""
+    simdi_s = simdi_s or zaman.simdi_str()
+    sart, par = "", []
+    if k["rol"] != "yonetici":
+        sart = " WHERE o.ogretmen_id = ? AND o.sinif IN (SELECT sinif FROM ogretmen_gorev WHERE ogretmen_id = ?)"
+        par = [k["id"], k["id"]]
+    odev_satirlari = {r["id"]: r for r in conn.execute("SELECT o.* FROM odev o" + sart, par)}
+    satirlar = conn.execute(
+        "SELECT o.id AS odev_id, g.id AS ogrenci_id, g.okul_no, g.ad_soyad, t.durum FROM odev o"
+        " JOIN ogrenci g ON g.sinif = o.sinif AND (o.hedef_ogrenci_id IS NULL OR g.id = o.hedef_ogrenci_id)"
+        " LEFT JOIN odev_teslim t ON t.odev_id = o.id AND t.ogrenci_id = g.id"
+        + sart + " ORDER BY o.sinif, o.teslim DESC, o.id DESC, g.okul_no",
+        par,
+    ).fetchall()
+    gruplar: dict[int, list[sqlite3.Row]] = {}
+    for r in satirlar:
+        gruplar.setdefault(r["odev_id"], []).append(r)
+    gecikenler, yaklasanlar, tamamlanan = [], [], 0
+    for odev_id, liste in gruplar.items():
+        odev = odev_satirlari[odev_id]
+        eksik = [r for r in liste if r["durum"] is None]
+        kayit = {"odev": odev, "teslim": len(liste) - len(eksik), "toplam": len(liste)}
+        if odev["teslim"] >= simdi_s:
+            if eksik:
+                yaklasanlar.append({**kayit, "bekleyen": eksik})
+        elif eksik:
+            gecikenler.append({**kayit, "eksik": eksik})
+        else:
+            tamamlanan += 1
+    return {
+        "gecikenler": gecikenler,
+        "yaklasanlar": yaklasanlar,
+        "eksik_toplam": sum(len(g["eksik"]) for g in gecikenler),
+        "tamamlanan": tamamlanan,
+    }

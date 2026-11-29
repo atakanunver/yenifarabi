@@ -44,8 +44,8 @@ def ana(
     ).fetchone()[0]
     siniflar = conn.execute(
         "SELECT g.sinif, count(*) AS mevcut,"
-        " (SELECT count(*) FROM odev o WHERE o.sinif = g.sinif) AS odev,"
-        " (SELECT count(*) FROM odev_teslim t JOIN odev o ON o.id = t.odev_id WHERE o.sinif = g.sinif) AS teslim"
+        " (SELECT count(*) FROM odev o WHERE o.sinif = g.sinif AND o.hedef_ogrenci_id IS NULL) AS odev,"
+        " (SELECT count(*) FROM odev_teslim t JOIN odev o ON o.id = t.odev_id WHERE o.sinif = g.sinif AND o.hedef_ogrenci_id IS NULL) AS teslim"
         " FROM ogrenci g GROUP BY g.sinif ORDER BY g.sinif"
     ).fetchall()
     baslangic = (zaman.simdi() - timedelta(days=30)).strftime("%Y-%m-%d")

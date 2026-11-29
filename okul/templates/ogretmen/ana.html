@@ -203,7 +203,7 @@
           <a class="ui-satir" href="/ogretmen/odev/{{ o.id }}">
             <span class="ui-satir-govde">
               <span class="ui-satir-baslik">{{ o.baslik }}</span>
-              <span class="ui-satir-alt">{{ o.sinif }} · {{ o.ders|baslik }} · {{ 'Test' if o.tur == 'test' else 'Ödev' }} · {{ o.teslim|tarih }}</span>
+              <span class="ui-satir-alt">{{ o.sinif }} · {{ o.ders|baslik }} · {{ 'Test' if o.tur == 'test' else 'Ödev' }} · {{ o.teslim|tarih }}{% if o.hedef_ad %} · {{ o.hedef_ad }} (tek öğrenci){% endif %}</span>
             </span>
             <span class="ui-satir-sag"><b style="font-variant-numeric:tabular-nums">{{ o.teslim_sayisi }}/{{ o.sinif_mevcudu }}</b>{{ ikon('ok-sag') }}</span>
           </a>
@@ -213,6 +213,15 @@
       {% else %}
       {{ bos_durum('odev', 'Henüz ödev vermediniz.', '/ogretmen/odev/yeni', 'İlk ödevi ver') }}
       {% endif %}
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/ogretmen/odevler/eksikler">
+            <span class="ui-satir-ikon">{{ ikon('gorev') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Eksik ödevler</span><span class="ui-satir-alt">Süresi geçmiş, teslim edilmemiş</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+      </ul>
     </section>
 
     <details class="kart">

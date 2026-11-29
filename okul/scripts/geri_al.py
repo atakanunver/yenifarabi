@@ -20,6 +20,19 @@ from pathlib import Path
 
 # user_version N'den N-1'e inmek için çalışan betik. Yeni göç eklenince buraya da eklenir.
 GERI = {
+    # Hedefli ödevler (hedef_ogrenci_id dolu) SİLİNİR: sütun kalkınca tüm sınıfa açılacakları için gizlemek mümkün değil.
+    # Bağlantı FK kapalı açıldığından bağlı kayıtlar elle temizlenir. Yüklenen foto dosyaları diskte yetim kalır.
+    48: """
+DROP TRIGGER IF EXISTS odev_hedef_ogrenci_sil;
+DELETE FROM odev_soru WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev_teslim WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev_foto WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev_pdf WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev_hatirlatma WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev_uyari WHERE odev_id IN (SELECT id FROM odev WHERE hedef_ogrenci_id IS NOT NULL);
+DELETE FROM odev WHERE hedef_ogrenci_id IS NOT NULL;
+ALTER TABLE odev DROP COLUMN hedef_ogrenci_id;
+""",
     47: """
 DROP TABLE IF EXISTS veli_telefon_duzeltme;
 DROP TABLE IF EXISTS telefon_gecmis;
@@ -307,6 +320,9 @@ def geri_al(db_yolu: Path, hedef: int, onayla: bool) -> int:
                 print(f"HATA: {n}. göç için geri alma betiği yok; durduruldu.", file=sys.stderr)
                 return 2
         for n in range(surum, hedef, -1):
+            if n == 48:
+                adet = conn.execute("SELECT count(*) FROM odev WHERE hedef_ogrenci_id IS NOT NULL").fetchone()[0]
+                print(f"V48: hedefli ödev silinecek ({adet} satır; teslim/foto kayıtları dahil)")
             for t in TABLOLAR.get(n, []):
                 var = conn.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (t,)).fetchone()
                 adet = conn.execute(f"SELECT count(*) FROM {t}").fetchone()[0] if var else 0
