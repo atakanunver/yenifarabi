@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block baslik %}{{ t.baslik }} — Dijital Okul{% endblock %}
+{% block icerik %}
+<p><a href="/ogretmen/sinav-hazirla">← Sınav kâğıdı hazırla</a></p>
+<h1>{{ t.baslik }}</h1>
+<p class="soluk kucuk">{{ t.sinif }} · {{ t.ders|baslik }} · {{ sorular|length }} soru · {{ t.grup_sayisi }} grup · {{ t.olusturma|tarih }}</p>
+{% if dislanan %}<div class="not" role="status">{{ dislanan }} soru eklenmedi (görselli, hatalı bildirilmiş ya da artık havuzda değil).</div>{% endif %}
+{% if toplam != 100 %}<div class="not" role="status">Puan toplamı <b>{{ toplam }}</b>; 100 değil. Kâğıt yine yazdırılabilir.</div>{% endif %}
+
+<section class="kart">
+  <h2>Yazdır</h2>
+  <div class="tuslar">
+    {% for g, _ in gruplar %}<a class="tus" href="/ogretmen/sinav-hazirla/{{ t.id }}/pdf?grup={{ g }}" target="_blank" rel="noopener">{{ g }} grubu PDF</a>{% endfor %}
+    <a class="tus ikincil" href="/ogretmen/sinav-hazirla/{{ t.id }}/anahtar" target="_blank" rel="noopener">Cevap anahtarı PDF</a>
+  </div>
+  {% for g, satir in anahtar.items() %}
+  <p class="kucuk"><b>{{ g }} grubu:</b> {{ satir|join('  ') }}</p>
+  {% endfor %}
+</section>
+
+{% if sahibi %}
+<form class="kart" method="post" action="/ogretmen/sinav-hazirla/{{ t.id }}/puan">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Puanlar <span class="soluk kucuk">A grubu sırasıyla · toplam {{ toplam }}</span></h2>
+  <div class="tablo-kap"><table>
+    <thead><tr><th class="sayi">No</th><th>Soru</th><th class="sayi">Puan</th></tr></thead>
+    <tbody>
+    {% for s in sorular %}
+    <tr><td class="sayi">{{ s.sira }}</td><td>{{ s.metin|truncate(90) }}</td>
+      <td class="sayi"><input name="puan_{{ s.sira }}" type="number" min="0" max="100" value="{{ s.puan }}" style="width:4.5rem" aria-label="{{ s.sira }}. soru puanı"></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <button class="tus ikincil">Puanları kaydet</button>
+</form>
+{% endif %}
+
+{% for g, dizilim in gruplar %}
+<details class="kart" {{ 'open' if loop.first }}>
+  <summary><b>{{ g }} grubu önizleme</b></summary>
+  {% for d in dizilim %}
+  <div style="margin:.6rem 0">
+    <p><b>{{ d.no }}.</b> {{ d.metin }} <span class="soluk kucuk">({{ d.puan }} puan)</span></p>
+    <ul class="liste">{% for sik in d.siklar %}<li>{% if loop.index0 == d.dogru %}<b>{{ harf[loop.index0] }}) {{ sik }} ✓</b>{% else %}{{ harf[loop.index0] }}) {{ sik }}{% endif %}</li>{% endfor %}</ul>
+  </div>
+  {% endfor %}
+</details>
+{% endfor %}
+
+{% if sahibi %}
+<form method="post" action="/ogretmen/sinav-hazirla/{{ t.id }}/sil" onsubmit="return confirm('Sınav taslağı silinsin mi?')">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike">Taslağı sil</button>
+</form>
+{% endif %}
+{% endblock %}

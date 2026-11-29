@@ -3,6 +3,7 @@
 import re
 import sqlite3
 from datetime import timedelta
+from urllib.parse import quote
 
 import analitik
 import analitik_rapor
@@ -10,6 +11,7 @@ import auth
 import belirli_gunler
 import duyurular
 import ice_aktar
+import rehber
 import yetki
 import zaman
 from deps import ROL_ADLARI, db_conn, istemci_ip, render, rol
@@ -297,7 +299,13 @@ def durum_degistir(
 
 @router.get("/gorevler")
 def gorevler(
-    request: Request, k=Depends(YONETICI), conn: sqlite3.Connection = Depends(db_conn)
+    request: Request,
+    rehber_ok: str = "",
+    birakilan: str = "",
+    onceki: int = 0,
+    rehber_hata: str = "",
+    k=Depends(YONETICI),
+    conn: sqlite3.Connection = Depends(db_conn),
 ):
     liste = conn.execute(
         "SELECT g.*, u.ad_soyad FROM ogretmen_gorev g JOIN kullanici u ON u.id = g.ogretmen_id ORDER BY u.ad_soyad, g.sinif, g.ders"
@@ -308,12 +316,27 @@ def gorevler(
     siniflar = [
         r[0] for r in conn.execute("SELECT DISTINCT sinif FROM ogrenci ORDER BY sinif")
     ]
+    atamalar = rehber.atamalar(conn)
+    rehberli = {r["sinif"] for r in atamalar}
+    rehber_ogretmen = {r["ogretmen_id"] for r in atamalar}
+    rehber_mesaj = ""
+    if rehber_ok in siniflar:
+        rehber_mesaj = f"{rehber_ok} rehberi kaydedildi."
+        if onceki:
+            rehber_mesaj += " Sınıfın önceki rehberi görevden alındı."
+        if birakilan in siniflar:
+            rehber_mesaj += f" Öğretmen {birakilan} rehberliğini bıraktı; {birakilan} artık rehbersiz."
     return render(
         request,
         "yonetici/gorevler.html",
         liste=liste,
         ogretmenler=ogretmenler,
         siniflar=siniflar,
+        rehberler=atamalar,
+        rehbersiz=[s for s in siniflar if s not in rehberli],
+        rehbersiz_ogretmen=[o for o in ogretmenler if o["id"] not in rehber_ogretmen],
+        rehber_mesaj=rehber_mesaj,
+        rehber_hata=rehber.HATALAR.get(rehber_hata, ""),
     )
 
 
@@ -349,6 +372,63 @@ def gorev_sil(
     )
     conn.commit()
     return RedirectResponse("/yonetici/gorevler", status_code=303)
+
+
+@router.post("/rehber")
+def rehber_ata(
+    sinif: str = Form(""),
+    ogretmen_id: int = Form(...),
+    k=Depends(YONETICI_POST),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    """Bir sınıfa tek rehber, bir öğretmene tek rehber sınıf: eski rehber düşer, öğretmenin önceki sınıfı boşa çıkar."""
+    try:
+        s = rehber.ata(conn, sinif, ogretmen_id)
+    except ValueError as e:
+        return RedirectResponse(f"/yonetici/gorevler?rehber_hata={e}#rehber", status_code=303)
+    q = f"rehber_ok={quote(sinif)}&onceki={1 if s['onceki'] else 0}"
+    if s["birakilan"]:
+        q += f"&birakilan={quote(s['birakilan'])}"
+    return RedirectResponse(f"/yonetici/gorevler?{q}#rehber", status_code=303)
+
+
+@router.post("/rehber/sil")
+def rehber_sil(
+    sinif: str = Form(""), k=Depends(YONETICI_POST), conn: sqlite3.Connection = Depends(db_conn)
+):
+    rehber.kaldir(conn, sinif)
+    return RedirectResponse("/yonetici/gorevler#rehber", status_code=303)
+
+
+@router.get("/telefon-talepleri")
+def telefon_talepleri(
+    request: Request, k=Depends(YONETICI), conn: sqlite3.Connection = Depends(db_conn)
+):
+    return _telefon_listesi(request, k, conn)
+
+
+def _telefon_listesi(request, k, conn, hata="", status_code=200):
+    yetki.erisim_kaydet(conn, k, "veli_telefon_talepleri", None, istemci_ip(request))
+    return render(request, "yonetici/telefon_talepleri.html", status_code=status_code, liste=rehber.talepler(conn), hata=hata)
+
+
+@router.post("/telefon-talepleri/{talep_id}")
+def telefon_talep_karar(
+    talep_id: int,
+    request: Request,
+    karar: str = Form(""),
+    k=Depends(YONETICI_POST),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    if karar not in ("onay", "ret"):
+        raise HTTPException(400, "Geçersiz karar.")
+    try:
+        rehber.talep_karar(conn, k, talep_id, karar == "onay", istemci_ip(request))
+    except LookupError:
+        raise HTTPException(404) from None
+    except ValueError as e:
+        return _telefon_listesi(request, k, conn, hata=str(e), status_code=409)
+    return RedirectResponse("/yonetici/telefon-talepleri", status_code=303)
 
 
 @router.get("/eslesmeyen")

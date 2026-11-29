@@ -135,7 +135,7 @@ def test_ogretmen_deneme_sayfasi_ve_yetki(istemci, conn, ornek):
     r = istemci.get("/ogretmen/cografya")
     assert r.status_code == 200
     assert "Deneme modu: puan ve XP kaydedilmez." in r.text and 'data-deneme="1"' in r.text
-    assert 'href="/ogretmen/cografya"' in istemci.get("/ogretmen").text
+    assert 'href="/ogretmen/cografya"' in istemci.get("/ogretmen/daha").text
     giris(istemci, "mudur", "mudur-sifre")
     assert istemci.get("/ogretmen/cografya").status_code == 200
     giris(istemci)

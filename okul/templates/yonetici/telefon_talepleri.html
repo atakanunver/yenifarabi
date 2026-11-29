@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block baslik %}Telefon talepleri — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici/gorevler#rehber">← Rehber sınıflar</a></p>
+<h1>Veli telefonu düzeltme talepleri</h1>
+<p class="soluk">Rehber öğretmenin doğrudan değiştiremediği numaralar (velinin başka sınıfta da çocuğu var ya da numara başka hesapta kayıtlı). Onayda telefon değişir, velinin oturumları kapanır. Okul SMS listesi ayrı veritabanındadır; buradaki değişiklik oraya yansımaz.</p>
+{% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+<section class="kart">
+  <ul class="liste">
+  {% for t in liste %}
+    <li style="flex-wrap:wrap">
+      <span><b>{{ t.veli_ad }}</b>{% if t.ogrenci_ad %} <span class="soluk kucuk">· {{ t.ogrenci_ad }} ({{ t.sinif }})</span>{% endif %}<br>
+        <span class="kucuk">{{ t.eski or '—' }} → <b>{{ t.yeni }}</b>{% if t.guncel != t.eski %} <span class="soluk">(şu an: {{ t.guncel or '—' }})</span>{% endif %}</span><br>
+        <span class="soluk kucuk">{{ t.sebep_ad }} · isteyen {{ t.isteyen_ad }} · {{ t.olusturma|tarih }}</span>
+        {% if t.kullanimda %}<br><span class="etiket kirmizi">Numara şu an başka hesapta kayıtlı</span>{% endif %}
+      </span>
+      {% if t.durum == 'bekliyor' %}
+      <span class="sag">
+        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="karar" value="onay"><button class="tus kucuk">Onayla</button></form>
+        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="karar" value="ret"><button class="tus tehlike kucuk">Reddet</button></form>
+      </span>
+      {% else %}
+      <span class="sag"><span class="etiket {{ 'yesil' if t.durum == 'onaylandi' else 'kirmizi' }}">{{ t.durum_ad }}</span><br>
+        <span class="soluk kucuk">{{ t.karar_veren_ad or '' }} · {{ t.karar_zamani|tarih }}</span></span>
+      {% endif %}
+    </li>
+  {% else %}
+    <li class="bos">Talep yok.</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

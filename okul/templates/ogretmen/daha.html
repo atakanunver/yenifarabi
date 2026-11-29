@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block baslik %}Daha · Dijital Okul{% endblock %}
+{% block icerik %}
+<link rel="stylesheet" href="/static/kokpit.css?v=2">
+<h1>Daha</h1>
+<section class="kart">
+  <h2>Sınıf ve ders</h2>
+  <div class="karo-izgara">
+    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/planlar">📄 Yıllık planlarım</a>{% endif %}
+    <a class="tus ikincil" href="/ogretmen/sinavlar">🗓️ Sınav takvimi</a>
+    <a class="tus ikincil" href="/ogretmen/sinav-hazirla">📝 Sınav hazırla</a>
+    <a class="tus ikincil" href="/ogretmen/program">📅 Ders programım</a>
+    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/rehber">🧭 Rehberlik</a>{% endif %}
+    <a class="tus ikincil" href="/ogretmen/onay">📋 Veli onayı iste</a>
+    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/tesekkur">💌 Teşekkür kartı gönder</a>{% endif %}
+  </div>
+</section>
+<section class="kart">
+  <h2>Belgeler</h2>
+  <div class="karo-izgara">
+    <a class="tus ikincil" href="/ogretmen/pdf">📎 PDF gönder</a>
+    <a class="tus ikincil" href="/ogretmen/soru-katki">🧩 Soru havuzuna katkı</a>
+    {% if KUTUPHANE is defined %}<a class="tus ikincil" href="/kutuphane">📚 Kütüphane</a>{% endif %}
+  </div>
+</section>
+<section class="kart">
+  <h2>Oyun ve keşif</h2>
+  <div class="karo-izgara">
+    <a class="tus ikincil" href="/ogretmen/atlas">🗺️ Farabi Atlas</a>
+    <a class="tus ikincil" href="/ogretmen/cografya">🌍 Coğrafya Harita Oyunu</a>
+  </div>
+</section>
+{% endblock %}

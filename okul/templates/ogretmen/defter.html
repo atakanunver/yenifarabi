@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import kaynak_yok %}
+{% block baslik %}Ders defteri · Dijital Okul{% endblock %}
+{% block icerik %}
+<link rel="stylesheet" href="/static/kokpit.css?v=2">
+{% set durum_ad = {'islendi': ('✓ İşlendi', 'yesil'), 'islenmedi': ('İşlenmedi', 'kirmizi'), 'yapilmadi': ('Ders yapılmadı', 'sari'), 'bekliyor': ('Henüz bekliyor', '')} %}
+<h1>Ders defteri</h1>
+<div class="defter-hafta">
+  <a class="tus ikincil kucuk" href="/ogretmen/defter?hafta={{ onceki }}">‹ Önceki hafta</a>
+  <b>{{ pazartesi.strftime('%d.%m.%Y') }} – {{ cuma.strftime('%d.%m.%Y') }}</b>
+  {% if sonraki %}<a class="tus ikincil kucuk" href="/ogretmen/defter?hafta={{ sonraki }}">Sonraki hafta ›</a>{% else %}<span></span>{% endif %}
+</div>
+<p class="soluk kucuk">Defter metni kazanım ve notunuzdan hazırlanır; kopyalayıp e-Okul ders defterine yapıştırabilirsiniz. Kayıtları yalnızca siz görürsünüz.</p>
+{% if ozet.gunler is none %}
+{{ kaynak_yok("Ders programı") }}
+{% else %}
+{% for g in ozet.gunler %}
+<section class="kart defter-gun{{ ' bugun' if g.bugun }}" id="gun-{{ g.tarih.isoformat() }}">
+  <h2>{{ g.ad }} <span class="soluk kucuk">{{ g.tarih.strftime('%d.%m.%Y') }}</span></h2>
+  {% if g.tatil %}
+  <p class="bos">Tatil: {{ g.tatil }}</p>
+  {% else %}
+  {% for d in g.dersler %}
+  {% set da = durum_ad[d.durum] %}
+  <div class="defter-ders">
+    <div class="defter-ders-ust">
+      <span><span class="etiket">{{ d.no }}. ders</span> <b>{{ d.sinif }}</b> · {{ d.ders|baslik }}{% if d.saat %} <span class="soluk kucuk">{{ d.saat }}</span>{% endif %}</span>
+      <span class="etiket {{ da[1] }}">{{ da[0] }}</span>
+    </div>
+    {% if d.kazanim %}<div class="soluk kucuk ders-satir-not" style="white-space:pre-line;">🎯 {{ d.kazanim }}</div>{% endif %}
+    {% if d.notu %}<div class="kucuk" style="white-space:pre-line;">🗒️ {{ d.notu }}</div>{% endif %}
+    {% if d.metin %}
+    <pre class="defter-metin" id="metin-{{ g.tarih.isoformat() }}-{{ d.no }}-{{ d.sinif }}">{{ d.metin }}</pre>
+    <button type="button" class="tus ikincil kucuk" data-kopyala="metin-{{ g.tarih.isoformat() }}-{{ d.no }}-{{ d.sinif }}" hidden>📋 Kopyala</button>
+    {% endif %}
+    {% if d.isaretlenebilir %}
+    <form method="post" action="/ogretmen/ders-defteri" class="defter-isaret">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="donus" value="defter">
+      <input type="hidden" name="tarih" value="{{ g.tarih.isoformat() }}"><input type="hidden" name="ders_no" value="{{ d.no }}">
+      <input type="hidden" name="sinif" value="{{ d.sinif }}"><input type="hidden" name="ders" value="{{ d.ders }}">
+      <textarea name="notu" rows="2" maxlength="500" aria-label="Ders notu" placeholder="Not (isteğe bağlı): etkinlik, ödev, eksik kalan…">{{ d.notu }}</textarea>
+      <div class="tuslar">
+        <button class="tus kucuk" name="islendi" value="1">✓ İşlendi</button>
+        <button class="tus ikincil kucuk" name="islendi" value="0">İşlenmedi</button>
+        <button class="tus ikincil kucuk" name="islendi" value="2">Ders yapılmadı</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="bos soluk kucuk">Bu gün programınızda ders yok.</p>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+<section class="kart">
+  <h2>Bu hafta işlenmeyen kazanımlar</h2>
+  {% if ozet.islenmeyen %}
+  <ul class="liste">
+    {% for i in ozet.islenmeyen %}
+    <li style="display:block;"><b>{{ i.sinif }}</b> · {{ i.ders|baslik }}<div class="soluk kucuk ders-satir-not" style="white-space:pre-line;">🎯 {{ i.kazanim }}</div></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="bos">İşlenmeyen kazanım yok.</p>
+  {% endif %}
+</section>
+{% endif %}
+<script src="/static/defter.js?v=1" defer></script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block baslik %}{{ o.ad_soyad }} gözlemleri — Dijital Okul{% endblock %}
+{% block icerik %}
+<style>
+.gozlem-deger { display: flex; gap: .4rem; flex-wrap: wrap; margin: .3rem 0 .6rem; }
+.gozlem-deger label { display: inline-flex; align-items: center; gap: .25rem; font-size: 1.4rem; padding: .25rem .6rem; border-radius: 10px; background: var(--mavi-acik); cursor: pointer; }
+.gozlem-deger input { margin: 0; }
+.gozlem-satir { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; padding: .6rem 0; border-bottom: 1px solid rgba(127, 127, 127, .2); }
+.gozlem-satir:last-child { border-bottom: 0; }
+.gozlem-satir .simge { font-size: 1.5rem; line-height: 1; }
+.gozlem-satir .govde { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+</style>
+<p class="kucuk"><a href="/ogretmen/sinif/{{ o.sinif|urlencode }}#o{{ o.id }}">← {{ o.sinif }} sınıf listesi</a></p>
+<h1>{{ o.ad_soyad }} <span class="soluk kucuk">{{ o.sinif }} · {{ o.okul_no }}</span></h1>
+<p class="kucuk soluk">Gözlemlerinizi yalnızca siz görürsünüz (yönetici dahil kimse göremez); öğrenci ve veliye gösterilmez. Gerekmedikçe kişisel/sağlık bilgisi yazmayın.</p>
+<form class="kart" method="post" action="/ogretmen/gozlem">
+  <h2>Gözlem ekle</h2>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="ogrenci_id" value="{{ o.id }}">
+  <label for="tur">Tür</label>
+  <select id="tur" name="tur">{% for kod, ad in TURLER.items() %}<option value="{{ kod }}">{{ ad }}</option>{% endfor %}</select>
+  {% if dersler %}<label for="ders">Ders</label>
+  <select id="ders" name="ders">{% for d in dersler %}<option value="{{ d }}">{{ d|baslik }}</option>{% endfor %}<option value="">—</option></select>{% endif %}
+  <fieldset style="border:0;padding:0;margin:.6rem 0 0"><legend>Değer</legend>
+    <div class="gozlem-deger">
+      {% for d, s in DEGERLER.items() %}<label><input type="radio" name="deger" value="{{ d }}"> {{ s }}</label>{% endfor %}
+      <label class="kucuk"><input type="radio" name="deger" value="" checked> Yok (yalnız not)</label>
+    </div>
+  </fieldset>
+  <label for="metin">Not (isteğe bağlı)</label>
+  <textarea id="metin" name="metin" rows="3" maxlength="{{ METIN_AZAMI }}"></textarea>
+  <div class="tuslar"><button class="tus tam">Kaydet</button></div>
+</form>
+<section class="kart" aria-labelledby="gecmis">
+  <h2 id="gecmis">Geçmiş</h2>
+  {% for g in gozlemler %}
+  <div class="gozlem-satir">
+    <span class="simge" aria-hidden="true">{{ DEGERLER[g.deger] if g.deger else '📝' }}</span>
+    <div class="govde">
+      <span class="etiket">{{ TURLER.get(g.tur, g.tur) }}</span>{% if g.ders %} <span class="kucuk soluk">{{ g.ders|baslik }}</span>{% endif %}
+      {% if g.metin %}<div>{{ g.metin }}</div>{% endif %}
+      <div class="kucuk soluk">{{ g.zaman|tarih }}{% if g.sinif != o.sinif %} · {{ g.sinif }}{% endif %}</div>
+    </div>
+    <form method="post" action="/ogretmen/gozlem/{{ g.id }}/sil" onsubmit="return confirm('Gözlem silinsin mi?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">Sil</button></form>
+  </div>
+  {% else %}
+  <p class="bos">Bu öğrenci için henüz gözleminiz yok.</p>
+  {% endfor %}
+</section>
+{% endblock %}

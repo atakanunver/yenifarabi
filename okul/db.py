@@ -1025,11 +1025,89 @@ CREATE INDEX izin_talep_durum ON izin_talep(durum, baslangic, bitis);
 CREATE INDEX izin_talep_veli ON izin_talep(veli_id, olusturma);
 """
 
+# Öğrenci gözlem notu: yalnızca yazan öğretmen okur (yönetici dahil kimse; öğrenci/veliye gösterilmez).
+SEMA_V45 = """
+CREATE TABLE ogrenci_gozlem (
+    id INTEGER PRIMARY KEY,
+    ogretmen_id INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    ogrenci_id INTEGER NOT NULL REFERENCES ogrenci(id) ON DELETE CASCADE,
+    tur TEXT NOT NULL CHECK (tur IN ('katilim','performans','odev','proje','davranis','serbest')),
+    deger INTEGER CHECK (deger IN (1, 2, 3)),
+    metin TEXT NOT NULL DEFAULT '',
+    sinif TEXT NOT NULL,
+    ders TEXT,
+    zaman TEXT NOT NULL
+);
+CREATE INDEX ogrenci_gozlem_ogretmen ON ogrenci_gozlem(ogretmen_id, ogrenci_id, zaman);
+"""
+
+# Havuzdan sınav kâğıdı (sinav_hazirla.py). Soru metni/şıkları anlık görüntü olarak saklanır: havuzda soru
+# sonradan değişse/kalksa ya da havuz erişilemese de A/B kâğıtları ve anahtar birbiriyle tutarlı kalır.
+SEMA_V46 = """
+CREATE TABLE sinav_taslak (
+    id INTEGER PRIMARY KEY,
+    ogretmen_id INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    sinif TEXT NOT NULL,
+    ders TEXT NOT NULL,
+    baslik TEXT NOT NULL,
+    grup_sayisi INTEGER NOT NULL DEFAULT 2,
+    tohum INTEGER NOT NULL,
+    olusturma TEXT NOT NULL
+);
+CREATE INDEX sinav_taslak_ogretmen ON sinav_taslak(ogretmen_id, olusturma);
+CREATE TABLE sinav_taslak_soru (
+    taslak_id INTEGER NOT NULL REFERENCES sinav_taslak(id) ON DELETE CASCADE,
+    sira INTEGER NOT NULL,
+    soru_id INTEGER NOT NULL,
+    puan INTEGER NOT NULL DEFAULT 0,
+    metin TEXT NOT NULL,
+    siklar TEXT NOT NULL,
+    dogru INTEGER NOT NULL,
+    kazanim TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (taslak_id, sira)
+);
+"""
+
+# v47 (2026-11-29): rehber sınıf öğretmenliği + veli telefonu düzeltme geçmişi ve yönetici onaylı talepler.
+SEMA_V47 = """
+CREATE TABLE rehber_sinif (
+    sinif        TEXT PRIMARY KEY,
+    ogretmen_id  INTEGER NOT NULL UNIQUE REFERENCES kullanici(id) ON DELETE CASCADE,
+    atama        TEXT NOT NULL
+);
+
+CREATE TABLE telefon_gecmis (
+    id            INTEGER PRIMARY KEY,
+    veli_id       INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    eski          TEXT,
+    yeni          TEXT NOT NULL,
+    degistiren_id INTEGER NOT NULL REFERENCES kullanici(id),
+    zaman         TEXT NOT NULL
+);
+CREATE INDEX telefon_gecmis_veli ON telefon_gecmis(veli_id, zaman);
+
+CREATE TABLE veli_telefon_duzeltme (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    veli_id      INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    ogrenci_id   INTEGER REFERENCES ogrenci(id) ON DELETE SET NULL,
+    eski         TEXT,
+    yeni         TEXT NOT NULL,
+    isteyen_id   INTEGER NOT NULL REFERENCES kullanici(id),
+    sebep        TEXT NOT NULL,
+    durum        TEXT NOT NULL DEFAULT 'bekliyor',
+    karar_veren  INTEGER,
+    karar_zamani TEXT,
+    olusturma    TEXT NOT NULL
+);
+CREATE INDEX veli_telefon_duzeltme_durum ON veli_telefon_duzeltme(durum, olusturma);
+"""
+
 GOCLER = [
     SEMA_V1, SEMA_V2, SEMA_V3, SEMA_V4, SEMA_V5, SEMA_V6, SEMA_V7, SEMA_V8, SEMA_V9, SEMA_V10,
     SEMA_V11, SEMA_V12, SEMA_V13, SEMA_V14, SEMA_V15, SEMA_V16, SEMA_V17,
     SEMA_V18, SEMA_V19, SEMA_V20, SEMA_V21, SEMA_V22, SEMA_V23, SEMA_V24, SEMA_V25, SEMA_V26, SEMA_V27, SEMA_V28, SEMA_V29, SEMA_V30, SEMA_V31, SEMA_V32, SEMA_V33, SEMA_V34,
     SEMA_V35, SEMA_V36, SEMA_V37, SEMA_V38, SEMA_V39, SEMA_V40, SEMA_V41, SEMA_V42, SEMA_V43, SEMA_V44,
+    SEMA_V45, SEMA_V46, SEMA_V47,
 ]
 
 

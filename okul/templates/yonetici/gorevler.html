@@ -25,4 +25,33 @@
   {% endfor %}
   </ul>
 </section>
+<h2 id="rehber">Rehber sınıflar</h2>
+<p class="soluk">Bir sınıfa tek rehber, bir öğretmene tek rehber sınıf. Atamada sınıfın önceki rehberi görevden düşer; öğretmenin başka rehber sınıfı varsa oradan alınır (o sınıf rehbersiz kalır). Rehber öğretmen yalnız kendi sınıfının veli telefonlarını görür ve düzeltir. <a href="/yonetici/telefon-talepleri">Telefon düzeltme talepleri →</a></p>
+{% if rehber_mesaj %}<p class="kart bilgi" role="status">{{ rehber_mesaj }}</p>{% endif %}
+{% if rehber_hata %}<p class="hata" role="alert">{{ rehber_hata }}</p>{% endif %}
+<form class="kart" method="post" action="/yonetici/rehber">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="rehber_sinif">Sınıf</label>
+  <select id="rehber_sinif" name="sinif" required>{% for s in siniflar %}<option{{ ' selected' if rehbersiz and s == rehbersiz[0] }}>{{ s }}</option>{% endfor %}</select>
+  <label for="rehber_ogretmen">Rehber öğretmen</label>
+  <select id="rehber_ogretmen" name="ogretmen_id" required>
+    {% if rehbersiz_ogretmen %}<optgroup label="Rehberliği olmayanlar">{% for o in rehbersiz_ogretmen %}<option value="{{ o.id }}">{{ o.ad_soyad }}</option>{% endfor %}</optgroup>{% endif %}
+    {% if rehberler %}<optgroup label="Başka sınıfın rehberi (oradan alınır)">{% for r in rehberler %}<option value="{{ r.ogretmen_id }}">{{ r.ad_soyad }} ({{ r.sinif }})</option>{% endfor %}</optgroup>{% endif %}
+  </select>
+  <div class="tuslar"><button class="tus">Rehber ata</button></div>
+</form>
+<section class="kart">
+  <ul class="liste">
+  {% for r in rehberler %}
+    <li><span><b>{{ r.sinif }}</b> · {{ r.ad_soyad }}<br><span class="soluk kucuk">Atama: {{ r.atama|tarih }}</span></span>
+      <form class="sag" method="post" action="/yonetici/rehber/sil"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="sinif" value="{{ r.sinif }}">
+        <button class="tus tehlike kucuk">Kaldır</button></form></li>
+  {% else %}
+    <li class="bos">Henüz rehber atanmadı.</li>
+  {% endfor %}
+  </ul>
+  <p class="kucuk"><b>Rehbersiz sınıflar:</b> {% for s in rehbersiz %}<span class="etiket sari">{{ s }}</span> {% else %}<span class="soluk">yok</span>{% endfor %}</p>
+  <p class="kucuk"><b>Rehberliği olmayan öğretmenler:</b> {% for o in rehbersiz_ogretmen %}{{ o.ad_soyad }}{{ ', ' if not loop.last }}{% else %}<span class="soluk">yok</span>{% endfor %}</p>
+</section>
 {% endblock %}

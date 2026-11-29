@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import kaynak_yok %}
+{% block baslik %}Sınav kâğıdı hazırla — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>Sınav kâğıdı hazırla</h1>
+<p class="soluk kucuk">Sorular yalnızca onaylı soru havuzundan seçilir, yeni soru üretilmez. A grubu seçim sıranızdır; diğer gruplarda soru ve şık sırası karışır. Görselli sorular PDF'e eklenemez.</p>
+{% if not secenekler %}
+<div class="kart bilgi"><p>Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca sınav kâğıdı hazırlayabilirsiniz.</p></div>
+{% else %}
+<form class="kart" method="get" action="/ogretmen/sinav-hazirla">
+  <label for="secim">Sınıf ve ders</label>
+  <select id="secim" onchange="var p=this.value.split('|');this.form.sinif.value=p[0];this.form.ders.value=p[1];if(this.form.havuz_ders)this.form.havuz_ders.value='';this.form.submit()">
+    {% for s, d in secenekler %}<option value="{{ s }}|{{ d }}" {{ 'selected' if s == sinif and d == ders }}>{{ s }} · {{ d|baslik if d else 'tüm dersler' }}</option>{% endfor %}
+  </select>
+  <input type="hidden" name="sinif" value="{{ sinif }}"><input type="hidden" name="ders" value="{{ ders }}">
+  {% if not seviye_uygun %}
+  <p class="not">Sınav kâğıdı hazırlama yalnızca 9, 10 ve 11. sınıflar için açık.</p><input type="hidden" name="havuz_ders" value="">
+  {% elif havuz_hata %}{{ kaynak_yok("Soru havuzu") }}<input type="hidden" name="havuz_ders" value="">
+  {% elif not ders %}
+  <label for="havuz_ders">Soru havuzu dersi</label>
+  <select id="havuz_ders" name="havuz_ders" onchange="this.form.submit()">
+    <option value="">— havuz dersi seçin —</option>
+    {% for h in havuz_dersleri %}<option value="{{ h }}" {{ 'selected' if h == havuz_ders }}>{{ h|baslik }}</option>{% endfor %}
+  </select>
+  {% endif %}
+</form>
+
+{% if havuz %}
+<form method="post" action="/ogretmen/sinav-hazirla">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="sinif" value="{{ sinif }}">
+  <div class="kart">
+    <input type="hidden" name="ders" value="{{ ders or havuz_ders }}">
+    <label for="baslik">Sınav başlığı</label>
+    <input id="baslik" name="baslik" type="text" required maxlength="120" placeholder="1. Dönem 1. Yazılı">
+    <label for="grup_sayisi">Grup sayısı</label>
+    <select id="grup_sayisi" name="grup_sayisi">
+      {% for n in range(1, grup_harfleri|length + 1) %}<option value="{{ n }}" {{ 'selected' if n == 2 }}>{{ n }} grup ({{ grup_harfleri[:n]|join(', ') }})</option>{% endfor %}
+    </select>
+  </div>
+  <section class="kart" data-csrf="{{ csrf }}">
+    <h2>Havuzdan sorular <span class="soluk kucuk">{{ havuz|length }} onaylı soru · en çok {{ azami }} seçin · seçilen: <b id="secilen">0</b></span></h2>
+    {% for grup in havuz_gruplu %}
+    <h3 style="margin:1rem 0 .3rem">{{ grup.konu }}</h3>
+    {% for alt in grup.alt %}
+    <p class="kucuk soluk" style="margin:.4rem 0 .2rem">{{ alt.kazanim or 'Kazanım eşleşmesi yok' }}</p>
+    {% for h in alt.sorular %}
+    <div data-soru-satir="kaldir">
+    <label class="sik" style="align-items:flex-start"><input type="checkbox" name="havuz" value="{{ h.id }}" {{ 'disabled' if h.gorselli }}>
+      <span>{{ h.soru }}{% if h.gorselli %} <span class="etiket sari">görselli soru, PDF'e eklenemez</span>{% endif %}<br>
+      <span class="soluk kucuk">Doğru: {{ 'ABCDE'[h.dogru_index] }}) {{ h.secenekler[h.dogru_index] }}</span></span></label>
+    {% set soru_id = h.id %}{% set kaynak = "sinav" %}{% include "ogretmen/_soru_isaretle.html" %}
+    </div>
+    {% endfor %}
+    {% endfor %}
+    {% endfor %}
+    <script src="/static/soru-isaretle.js?v=1" defer></script>
+  </section>
+  <p id="fazla" class="hata" role="alert" hidden>En çok {{ azami }} soru seçebilirsiniz.</p>
+  <button class="tus tam">Sınav taslağını oluştur</button>
+</form>
+<script>
+(function(){var f=document.querySelector('form[method=post][action="/ogretmen/sinav-hazirla"]');if(!f)return;
+function say(){var n=f.querySelectorAll('input[name=havuz]:checked').length;document.getElementById('secilen').textContent=n;document.getElementById('fazla').hidden=n<={{ azami }};}
+f.addEventListener('change',say);say();})();
+</script>
+{% elif havuz_ders and not havuz_hata %}
+<p class="bos">Bu ders için onaylı soru bulunamadı.</p>
+{% endif %}
+{% endif %}
+
+<section class="kart">
+  <h2>Hazırlanan sınav kâğıtları</h2>
+  <ul class="liste">
+  {% for t in taslaklar %}
+    <li><a href="/ogretmen/sinav-hazirla/{{ t.id }}">{{ t.baslik }}</a>
+      <span class="soluk kucuk">{{ t.sinif }} · {{ t.ders|baslik }} · {{ t.soru }} soru · {{ t.grup_sayisi }} grup{% if k.rol == 'yonetici' %} · {{ t.ogretmen }}{% endif %} · {{ t.olusturma|tarih }}</span></li>
+  {% else %}<li class="bos">Henüz sınav kâğıdı hazırlanmadı.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

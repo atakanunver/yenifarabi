@@ -1,48 +1,17 @@
 {% extends "base.html" %}
 {% block icerik %}
 {% include "_ana_ekran.html" %}
-<link rel="stylesheet" href="/static/kokpit.css?v=1">
+<link rel="stylesheet" href="/static/kokpit.css?v=2">
 <link rel="stylesheet" href="/static/rol-ana.css?v=1">
 <div class="rol-ana">
 {% include "_saat.html" %}
-<h1>Sınıflarım</h1>
-<div class="kisayollar">
-  {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/tesekkur">💌 Teşekkür kartı gönder</a>{% endif %}
-  {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/planlar">📄 Yıllık planlarım</a>{% endif %}
-  <a class="tus ikincil" href="/ogretmen/atlas">🗺️ Farabi Atlas</a>
-  <a class="tus ikincil" href="/ogretmen/cografya">🌍 Coğrafya Harita Oyunu</a>
-  {% if KUTUPHANE is defined %}<a class="tus ikincil" href="/kutuphane">📚 Kütüphane</a>{% endif %}
-  <a class="tus ikincil" href="/ogretmen/pdf">📎 PDF gönder</a>
-  <a class="tus ikincil" href="/ogretmen/soru-katki">🧩 Soru havuzuna katkı</a>
-  <a class="tus ikincil" href="/ogretmen/onay">📋 Veli onayı iste</a>
-  <a class="tus ikincil" href="/ogretmen/sinavlar">🗓️ Sınav takvimi</a>
-</div>
-<section class="kart">
-  <ul class="liste">
-  {% for g in gorevler_bilgi %}
-    <li style="display:block;">
-      <div style="display:flex; align-items:center; gap:.5rem; width:100%;">
-        <a class="satir" href="/ogretmen/sinif/{{ g.sinif }}"><span class="etiket">{{ g.sinif }}</span><span>{{ g.ders|baslik if g.ders else 'Sınıf listesi' }}</span></a>
-        {% if g.ders %}<a class="tus ikincil kucuk sag" href="/ogretmen/odev/yeni?sinif={{ g.sinif }}&ders={{ g.ders|urlencode }}">Ödev ver</a>{% endif %}
-      </div>
-      {% if g.kazanim %}
-        <div class="soluk kucuk" style="margin-top:.25rem; padding-left:.2rem; line-height:1.35;">
-          🎯 <b>Bu haftanın kazanımı:</b> {{ g.kazanim }}
-        </div>
-      {% endif %}
-    </li>
-  {% else %}
-    <li class="bos">Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca burada görünecek.</li>
-  {% endfor %}
-  </ul>
-</section>
-<section class="kart">
-  <h2>📑 Deneme sonuçları</h2>
-  <p class="kucuk soluk">Kendi sınıflarınızın deneme karneleri ve ortak eksik kazanımlar.</p>
-  <p><a class="tus ikincil" href="/ogretmen/deneme">Denemeleri aç</a></p>
-</section>
-<p><a class="tus ikincil" href="/static/farabi-kilavuz.html">Farabi kullanma kılavuzu</a></p>
-<p><a class="tus ikincil" href="/ogretmen/tahtaya-gonder">📁 Tahtaya dosya gönder</a></p>
+<h1>Bugün</h1>
+<nav class="ana-hizli" aria-label="Hızlı işlemler">
+  <a class="tus ikincil" href="/ogretmen/odev/yeni">📝 Ödev ver</a>
+  {% if not_acik is defined and not_acik %}<a class="tus ikincil" href="/ogretmen/not/yeni">🗒️ Not yaz</a>{% endif %}
+  {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/defter">📒 Defter</a>{% endif %}
+</nav>
+{% if k.rol == "yonetici" %}<p><a href="/ogretmen/daha">Daha</a></p>{% endif %}
 {% if canli_ders is defined and canli_ders %}
 {% set c = canli_ders %}
 {% set devam = canli_durum == 'devam' %}
@@ -66,7 +35,8 @@
     {% if not_acik is defined and not_acik %}<a class="tus ikincil kucuk" href="/ogretmen/not/yeni?sinif={{ c.sinif|urlencode }}&ders={{ c.ders|urlencode }}">🎤 Not al</a>{% endif %}
   </div>
   {% if k.rol == 'ogretmen' %}
-    {% if c.islendi is defined and c.islendi %}<p class="islendi-not"><span class="etiket yesil">✓ Kazanım işlendi</span></p>
+    {% if c.islendi is defined and c.islendi == 1 %}<p class="islendi-not"><span class="etiket yesil">✓ Kazanım işlendi</span></p>
+    {% elif c.islendi is defined and c.islendi == 2 %}<p class="islendi-not"><span class="etiket sari">Ders yapılmadı</span></p>
     {% elif devam %}
     <form method="post" action="/ogretmen/ders-defteri" class="defter-form">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ c.no }}">
@@ -99,6 +69,34 @@
   {% endif %}
 </section>
 {% endif %}
+<section class="kart" id="siniflar">
+  <h2>Sınıflarım</h2>
+  <ul class="liste">
+  {% for g in gorevler_bilgi %}
+    <li style="display:block;">
+      <div style="display:flex; align-items:center; gap:.5rem; width:100%;">
+        <a class="satir" href="/ogretmen/sinif/{{ g.sinif }}"><span class="etiket">{{ g.sinif }}</span><span>{{ g.ders|baslik if g.ders else 'Sınıf listesi' }}</span></a>
+        {% if g.ders %}<a class="tus ikincil kucuk sag" href="/ogretmen/odev/yeni?sinif={{ g.sinif }}&ders={{ g.ders|urlencode }}">Ödev ver</a>{% endif %}
+      </div>
+      {% if g.kazanim %}
+        <div class="soluk kucuk" style="margin-top:.25rem; padding-left:.2rem; line-height:1.35;">
+          🎯 <b>Bu haftanın kazanımı:</b> {{ g.kazanim }}
+        </div>
+      {% endif %}
+    </li>
+  {% else %}
+    <li class="bos">Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca burada görünecek.</li>
+  {% endfor %}
+  </ul>
+</section>
+<section class="kart">
+  <h2>📑 Deneme sonuçları</h2>
+  <p class="kucuk soluk">Kendi sınıflarınızın deneme karneleri ve ortak eksik kazanımlar.</p>
+  <p><a class="tus ikincil" href="/ogretmen/deneme">Denemeleri aç</a></p>
+</section>
+<p><a class="tus ikincil" href="/static/farabi-kilavuz.html">Farabi kullanma kılavuzu</a></p>
+<p><a class="tus ikincil" href="/ogretmen/tahtaya-gonder">📁 Tahtaya dosya gönder</a></p>
+
 
 {% if okunmamis_duyurular is defined and okunmamis_duyurular %}
 <section class="kart sari">
@@ -168,7 +166,8 @@
         </div>
       {% endif %}
       {% if k.rol == 'ogretmen' and d.islendi is defined %}
-        {% if d.islendi %}<span class="etiket yesil" style="margin-top:.3rem;">✓ Kazanım işlendi</span>
+        {% if d.islendi == 1 %}<span class="etiket yesil" style="margin-top:.3rem;">✓ Kazanım işlendi</span>
+        {% elif d.islendi == 2 %}<span class="etiket sari" style="margin-top:.3rem;">Ders yapılmadı</span>
         {% elif d.aktif or (d.bitis and d.bitis <= simdi_saat|default('23:59')) %}
         <form method="post" action="/ogretmen/ders-defteri" class="defter-form">
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ d.no }}">

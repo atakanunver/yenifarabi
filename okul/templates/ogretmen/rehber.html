@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block baslik %}Rehber sınıfım — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/ogretmen">← Ana sayfa</a></p>
+{% if not sinif %}
+<h1>Rehber sınıfım</h1>
+<p class="kart bos">Size rehber sınıf atanmamış. Rehberlik ataması okul yönetimi tarafından yapılır.</p>
+{% else %}
+<h1>{{ sinif }} · veli iletişim</h1>
+<p class="soluk kucuk">Bu bilgiler yalnızca rehber öğretmen olarak size görünür; her görüntüleme kayda geçer. Telefon velinin giriş kimliğidir: değişince velinin açık oturumları kapanır, yeni numarayla SMS koduyla girer. Buradaki düzeltme okul SMS listesine otomatik yansımaz.</p>
+{% if mesaj %}<p class="kart bilgi" role="status">{{ mesaj }}</p>{% endif %}
+{% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+{% for o in ogrenciler %}
+<section class="kart">
+  <h2>{{ o.ad_soyad }} <span class="soluk kucuk">· {{ o.okul_no }}</span></h2>
+  <ul class="liste">
+  {% for v in o.veliler %}
+    <li id="v{{ v.id }}" style="flex-wrap:wrap">
+      <span>{{ v.ad_soyad }}{% if v.yakinlik %} <span class="soluk kucuk">({{ v.yakinlik }})</span>{% endif %}<br>
+        {% if v.telefon %}<a href="tel:{{ v.telefon }}">{{ v.telefon }}</a>{% else %}<span class="soluk">telefon yok</span>{% endif %}
+        {% if v.toplam > 1 %}<span class="etiket">{{ v.toplam }} öğrenci</span>{% endif %}
+        {% if v.baska_sinif %}<span class="etiket sari">başka sınıfta da çocuğu var</span>{% endif %}
+        {% if v.bekleyen %}<br><span class="etiket sari">Onay bekliyor: {{ v.bekleyen }}</span>{% endif %}
+      </span>
+      <details style="width:100%">
+        <summary class="kucuk">Düzelt</summary>
+        <form method="post" action="/ogretmen/rehber/telefon">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="veli_id" value="{{ v.id }}">
+          <input type="hidden" name="ogrenci_id" value="{{ o.id }}">
+          <label for="tel{{ o.id }}_{{ v.id }}">Yeni cep telefonu</label>
+          <input id="tel{{ o.id }}_{{ v.id }}" name="telefon" type="tel" inputmode="tel" required maxlength="20" placeholder="05XX XXX XX XX" value="{{ v.telefon }}">
+          {% if v.baska_sinif %}<p class="soluk kucuk">Bu velinin başka sınıfta da çocuğu var: değişiklik yönetici onayına gider.</p>{% endif %}
+          <div class="tuslar"><button class="tus">Kaydet</button></div>
+        </form>
+      </details>
+    </li>
+  {% else %}
+    <li class="bos">Kayıtlı veli yok.</li>
+  {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p class="kart bos">Bu sınıfta kayıtlı öğrenci yok.</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

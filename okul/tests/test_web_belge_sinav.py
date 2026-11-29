@@ -309,7 +309,7 @@ def test_sinav_duzenleme_yetkisi(istemci, ornek, conn, yeni_kullanici):
 
 def test_kisayollar_ve_sekme(istemci, ornek):
     giris(istemci, "hoca", "hoca-sifre")
-    t = istemci.get("/ogretmen").text
+    t = istemci.get("/ogretmen/daha").text
     assert (
         'href="/ogretmen/planlar"' in t
         and 'href="/ogretmen/sinavlar"' in t

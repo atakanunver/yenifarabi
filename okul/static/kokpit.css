@@ -27,3 +27,19 @@
 .mik-ipucu .mik { font-size: 1.6rem; flex: none; }
 /* etiket.mor koyu temalarda okunmuyordu: kartın etiketi her temada okunur çifti kullanır */
 .ders-kart .etiket { background: var(--mavi-acik); color: var(--mavi); }
+/* ana ekran: 3 büyük hızlı işlem; Daha ve Hızlı işlem sayfalarının karo ızgarası */
+.ana-hizli, .karo-izgara { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1rem; }
+.ana-hizli .tus, .karo-izgara .tus { min-height: 56px; justify-content: center; text-align: center; line-height: 1.25; padding: .5rem; white-space: normal; }
+.karo-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0 0; }
+.karo-izgara .tus { justify-content: flex-start; text-align: left; }
+@media (min-width: 640px) { .karo-izgara { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* haftalık ders defteri (/ogretmen/defter) */
+.defter-hafta { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.defter-gun.bugun { border-left: 5px solid var(--mavi); }
+.defter-ders { padding: .6rem 0; border-top: 1px solid var(--cizgi); }
+.defter-ders:first-of-type { border-top: 0; }
+.defter-ders-ust { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.defter-metin { white-space: pre-wrap; word-break: break-word; user-select: all; -webkit-user-select: all; font: inherit; font-size: .9rem;
+  background: var(--mavi-acik); border-radius: 10px; padding: .5rem .7rem; margin: .4rem 0 .3rem; }
+.defter-isaret .tuslar { margin-top: .4rem; }
+.defter-isaret .tus { min-height: 44px; }

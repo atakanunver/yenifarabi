@@ -105,15 +105,32 @@ def sinif_ders_yetkili(
     )
 
 
+def rehber_sinifi(conn: sqlite3.Connection, ogretmen_id: int) -> str | None:
+    r = conn.execute(
+        "SELECT sinif FROM rehber_sinif WHERE ogretmen_id = ?", (ogretmen_id,)
+    ).fetchone()
+    return r[0] if r else None
+
+
+def rehber_mi(conn: sqlite3.Connection, k: Satir, sinif: str) -> bool:
+    """Rehber sınıf öğretmeni mi (veli telefonu görme/düzeltme yetkisi); yönetici her sınıf için evet."""
+    if k["rol"] == "yonetici":
+        return True
+    return k["rol"] == "ogretmen" and rehber_sinifi(conn, k["id"]) == sinif
+
+
 def erisim_kaydet(
     conn: sqlite3.Connection,
     k: Satir,
     eylem: str,
     ogrenci_id: int | None,
     ip: str | None,
+    *,
+    commit: bool = True,
 ) -> None:
     conn.execute(
         "INSERT INTO erisim_log (kullanici_id, eylem, ogrenci_id, zaman, ip) VALUES (?, ?, ?, ?, ?)",
         (k["id"], eylem, ogrenci_id, zaman.simdi_str(), ip),
     )
-    conn.commit()
+    if commit:
+        conn.commit()

@@ -3,12 +3,17 @@
 import logging
 import sqlite3
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 
 import analitik
 import belirli_gunler
 import ders_defteri
 import duyurular
+import gozlem
 import gunun_bilgisi
 import inceleme
 import notdefteri
@@ -20,8 +25,6 @@ import soru_bildirim
 import yetki
 import zaman
 from deps import db_conn, istemci_ip, render, rol
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
 from kaynaklar import KaynakHatasi, kazanim, program, yoklama, zil
 from metin import normalize_isim, sinif_seviyesi, tr_kucuk
 from rotalar import ogretmen_liderlik
@@ -158,8 +161,11 @@ def ana(
     kayitlar = ders_defteri.gunun_kayitlari(conn, k["id"], bugun)
     for d in bugunku_dersler:
         kayit = kayitlar.get((d["no"], d["sinif"]))
-        d["islendi"] = bool(kayit and kayit["islendi"])
-    defter_bekleyen = [d for d in bugunku_dersler if d["bitis"] and d["bitis"] <= saat_str and not d["islendi"]]
+        d["islendi"] = kayit["islendi"] if kayit else ders_defteri.ISLENMEDI
+    defter_bekleyen = [
+        d for d in bugunku_dersler
+        if d["bitis"] and d["bitis"] <= saat_str and d["islendi"] not in (ders_defteri.ISLENDI, ders_defteri.YAPILMADI)
+    ]
     canli = su_anki_ders or siradaki_ders
     canli_durum = "devam" if su_anki_ders else "sirada"
     if canli:
@@ -226,8 +232,9 @@ def sinif(
     ad = {o["okul_no"]: o["ad_soyad"] for o in ogrenciler}
     if devamsiz:  # panoda olup platformda olmayan numaralar gösterilmez
         devamsiz = {t: [x for x in l if x[0] in ad] for t, l in devamsiz.items()}
+    gozlem_bugun = gozlem.bugun_ozet(conn, k["id"], sinif) if k["rol"] == "ogretmen" else {}  # yalnız yazanın kendi gözlemleri
     return render(
-        request, "ogretmen/sinif.html", sinif=sinif, ogrenciler=ogrenciler, devamsiz=devamsiz, ad=ad
+        request, "ogretmen/sinif.html", sinif=sinif, ogrenciler=ogrenciler, devamsiz=devamsiz, ad=ad, gozlem_bugun=gozlem_bugun
     )
 
 
@@ -425,11 +432,23 @@ def ders_defteri_isaretle(
     ders: str = Form(...),
     islendi: str = Form("1"),
     notu: str = Form(""),
+    tarih: str = Form(""),
+    donus: str = Form(""),
     k=Depends(rol("ogretmen", post=True)),
     conn: sqlite3.Connection = Depends(db_conn),
 ):
-    an = zaman.simdi()
-    gun = program.GUNLER[an.weekday()]
+    if islendi not in ("0", "1", "2"):
+        raise HTTPException(400, "Geçersiz durum.")
+    bugun = zaman.simdi().date()
+    try:
+        gun_tarih = date.fromisoformat(tarih) if tarih else bugun
+    except ValueError as e:
+        raise HTTPException(400, "Geçersiz tarih.") from e
+    if not ders_defteri.isaretlenebilir_mi(gun_tarih, bugun):
+        raise HTTPException(400, "Yalnızca bu haftanın bugüne kadarki dersleri işaretlenebilir.")
+    if zil.tatil_adi(gun_tarih):
+        raise HTTPException(404)
+    gun = program.GUNLER[gun_tarih.weekday()]
     hedef = normalize_isim(ders)
     if (sinif, hedef) not in {(s, normalize_isim(d)) for s, d in gorevler(conn, k) if d}:
         raise HTTPException(404)
@@ -441,9 +460,11 @@ def ders_defteri_isaretle(
     if ders_adi is None:
         raise HTTPException(404)
     ders_defteri.isaretle(
-        conn, k["id"], an.date(), ders_no, sinif, ders_adi, kazanim.haftalik_kazanim(sinif, ders_adi, an.date()),
-        islendi == "1", notu,
+        conn, k["id"], gun_tarih, ders_no, sinif, ders_adi, kazanim.haftalik_kazanim(sinif, ders_adi, gun_tarih),
+        int(islendi), notu,
     )
+    if donus == "defter":
+        return RedirectResponse(f"/ogretmen/defter#gun-{gun_tarih.isoformat()}", status_code=303)
     return RedirectResponse("/ogretmen#bugun-dersler", status_code=303)
 
 
@@ -456,6 +477,37 @@ def duyuru_sil(
     if not duyurular.sil(conn, k, duyuru_id):
         raise HTTPException(404)
     return RedirectResponse("/duyurular", status_code=303)
+
+
+@router.get("/defter")
+def defter(
+    request: Request, k: Annotated[sqlite3.Row, Depends(rol("ogretmen"))],
+    conn: Annotated[sqlite3.Connection, Depends(db_conn)], hafta: str = "",
+):
+    an = zaman.simdi()
+    bu_pazartesi = an.date() - timedelta(days=an.weekday())
+    try:
+        secili = date.fromisoformat(hafta) if hafta else bu_pazartesi
+    except ValueError as e:
+        raise HTTPException(400, "Geçersiz hafta.") from e
+    pazartesi = secili - timedelta(days=secili.weekday())
+    return render(
+        request, "ogretmen/defter.html",
+        ozet=ders_defteri.hafta_ozeti(conn, k["id"], yetki.ogretmen_gorevleri(conn, k["id"]), pazartesi, an),
+        pazartesi=pazartesi, cuma=pazartesi + timedelta(days=4), bu_hafta=pazartesi == bu_pazartesi,
+        onceki=(pazartesi - timedelta(days=7)).isoformat(),
+        sonraki=(pazartesi + timedelta(days=7)).isoformat() if pazartesi < bu_pazartesi else None,
+    )
+
+
+@router.get("/daha", dependencies=[Depends(OGRETMEN)])
+def daha(request: Request):
+    return render(request, "ogretmen/daha.html")
+
+
+@router.get("/islem", dependencies=[Depends(OGRETMEN)])
+def hizli_islem(request: Request):
+    return render(request, "ogretmen/hizli_islem.html")
 
 
 @router.get("/program")

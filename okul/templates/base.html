@@ -100,7 +100,7 @@
 {% elif k.rol == 'veli' %}
   {% set sekmeler = [('/veli'~ogr,'Ana sayfa','ev'),('/veli/devamsizlik'~ogr,'Devamsızlık','devam'),('/veli/deneme'~ogr,'Sınavlar','sinav'),('/veli/odevler'~ogr,'Ödevler','odev'),('/duyurular','Duyurular','duyuru')] %}
 {% elif k.rol == 'ogretmen' %}
-  {% set sekmeler = [('/ogretmen','Sınıflarım','ev'),('/ogretmen/odev/yeni','Ödev ver','kalem'),('/ogretmen/sinavlar','Sınavlar','sinav'),('/ogretmen/program','Program','program'),('/ogretmen/duyuru','Duyuru yaz','duyuru')] %}
+  {% set sekmeler = [('/ogretmen','Bugün','ev'),('/ogretmen?sekme=siniflar#siniflar','Sınıflarım','kisi'),('/ogretmen/islem','Hızlı işlem','arti'),('/ogretmen/defter','Defter','defter'),('/ogretmen/daha','Daha','daha')] %}
 {% else %}
   {% set sekmeler = [('/yonetici','Özet','ev'),('/yonetici/aktarim','Aktarım','yukle'),('/yonetici/kullanicilar','Kullanıcılar','kisi'),('/yonetici/gorevler','Görevler','gorev'),('/ogretmen/duyuru','Duyuru','duyuru')] %}
 {% endif %}
@@ -109,8 +109,9 @@
   {% set en = namespace(uzun='') %}
   {% for yol, ad, ik in sekmeler %}{% set temel = yol.split('?')[0] %}{% if (request.url.path == temel or (temel|length > 9 and request.url.path.startswith(temel))) and temel|length > en.uzun|length %}{% set en.uzun = temel %}{% endif %}{% endfor %}
   {% if k.rol in ('ogrenci', 'veli') and request.url.path.startswith(('/ogrenci/sinavlar', '/veli/sinavlar', '/ogrenci/kazanimlar', '/veli/kazanim')) %}{% set en.uzun = ('/veli' if k.rol == 'veli' else '/ogrenci') ~ '/deneme' %}{% endif %}
+  {% if k.rol == 'ogretmen' and (request.url.path.startswith('/ogretmen/sinif/') or (request.url.path == '/ogretmen' and request.query_params.get('sekme') == 'siniflar')) %}{% set en.uzun = '/ogretmen?sekme=siniflar#siniflar' %}{% endif %}
   {% for yol, ad, ik in sekmeler %}
-  {% set temel = yol.split('?')[0] %}
+  {% set temel = yol if k.rol == 'ogretmen' else yol.split('?')[0] %}
   <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }}>{{ ikon(ik) }}{{ ad }}</a>
   {% endfor %}
 </nav>

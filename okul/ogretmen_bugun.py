@@ -15,7 +15,7 @@ import odevler
 import sinavlar
 import zaman
 
-MAX_GOREV = 5
+MAX_GOREV = 3
 ODEV_GERIYE_GUN = 3  # teslim süresi bu kadar gün içinde dolmuş ödevler listelenir
 SINAV_GUN = 7
 
