@@ -25,7 +25,7 @@
   ],
   "9-A": {
     "hostname": "vestel9a",
-    "ip": "192.168.23.249",
+    "ip": "192.168.23.9",
     "mac": "00:09:df:83:55:d1",
     "_mac_notu": "2026-10-17: wiki'den; 9-A o gün ağda olmadığı için canlı doğrulanamadı (vestel9a.local çözülmedi).",
     "kullanici": "ogretmen",
@@ -33,7 +33,7 @@
   },
   "9-B": {
     "hostname": "vestel9b",
-    "ip": "192.168.23.235",
+    "ip": "192.168.23.10",
     "mac": "00:09:df:83:5c:45",
     "_ip_notu": "2026-10-14: 9-B tahtası donanım değişimiyle yenilendi (eski MAC 00:09:df:83:5c:a9 / .239). Yeni tahta hostname vestel9b.",
     "kullanici": "ogretmen",
@@ -41,21 +41,21 @@
   },
   "10-A": {
     "hostname": "vestel10a",
-    "ip": "192.168.23.242",
+    "ip": "192.168.23.11",
     "mac": "00:09:df:84:14:1e",
     "kullanici": "ogretmen",
     "admin": "etapadmin"
   },
   "11-A": {
     "hostname": "vestel11a",
-    "ip": "192.168.23.228",
+    "ip": "192.168.23.12",
     "mac": "00:09:df:83:50:6e",
     "kullanici": "ogretmen",
     "admin": "etapadmin"
   },
   "12-A": {
     "hostname": "vestel12a",
-    "ip": "192.168.23.226",
+    "ip": "192.168.23.14",
     "mac": "00:09:df:83:ff:cc",
     "mac_wifi": "78:92:9c:b3:a5:0e",
     "_ag_notu": "2026-10-17: kablolu arayüz (enp3s0, mac) down; tahta .226'yı Wi-Fi'dan (wlp2s0, mac_wifi) alıyor. Not: Wake-on-LAN hiçbir tahtada çalışmıyor (BIOS dahil denendi).",
@@ -65,28 +65,28 @@
   },
   "12-B": {
     "hostname": "vestel12b",
-    "ip": "192.168.23.240",
+    "ip": "192.168.23.15",
     "mac": "00:09:df:8c:1a:e8",
     "kullanici": "ogretmen",
     "admin": "etapadmin"
   },
   "11-B": {
     "hostname": "vestel11b",
-    "ip": "192.168.23.233",
+    "ip": "192.168.23.13",
     "mac": "00:09:df:8b:0c:c4",
     "kullanici": "ogretmen",
     "admin": "etapadmin"
   },
   "fenlab": {
     "hostname": "fenlab",
-    "ip": "192.168.23.244",
+    "ip": "192.168.23.16",
     "kullanici": "ogretmen",
     "admin": "etapadmin",
     "mac": "00:09:df:8c:32:8a"
   },
   "sporodasi": {
     "hostname": "sporodasi",
-    "ip": "192.168.23.239",
+    "ip": "192.168.23.17",
     "mac": "00:09:df:83:5c:a9",
     "_not": "2026-10-18: eski 9-B tahtası (değişimden önceki MAC) spor odasına kondu, hostname sporodasi. Sınıfı atanmamış ortak tahta (fenlab gibi); IP/MAC son bilinen değerdir, kimlik hostname.",
     "kullanici": "ogretmen",
