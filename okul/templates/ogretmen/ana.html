@@ -1,211 +1,273 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon, bos_durum %}
 {% block icerik %}
 {% include "_ana_ekran.html" %}
 <link rel="stylesheet" href="/static/kokpit.css?v=2">
 <link rel="stylesheet" href="/static/rol-ana.css?v=1">
 <div class="rol-ana">
-{% include "_saat.html" %}
-<h1>Bugün</h1>
-<nav class="ana-hizli" aria-label="Hızlı işlemler">
-  <a class="tus ikincil" href="/ogretmen/odev/yeni">📝 Ödev ver</a>
-  {% if not_acik is defined and not_acik %}<a class="tus ikincil" href="/ogretmen/not/yeni">🗒️ Not yaz</a>{% endif %}
-  {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/defter">📒 Defter</a>{% endif %}
-</nav>
-{% if k.rol == "yonetici" %}<p><a href="/ogretmen/daha">Daha</a></p>{% endif %}
-{% if canli_ders is defined and canli_ders %}
-{% set c = canli_ders %}
-{% set devam = canli_durum == 'devam' %}
-<section class="kart ders-kart {{ 'devam' if devam else 'sirada' }}" id="ders-kart" data-sunucu="{{ sunucu_epoch }}" data-hedef="{{ c.hedef_epoch or '' }}" data-durum="{{ canli_durum }}" aria-label="Canlı ders kartı">
-  <div class="ders-kart-ust">
-    <span class="etiket {{ 'mor' if devam }}">{{ '🔴 ŞU AN' if devam else '⏳ SIRADA' }} · {{ c.no }}. DERS</span>
-    {% if c.saat %}<span class="soluk kucuk">{{ c.saat }}</span>{% endif %}
-  </div>
-  <div class="ders-kart-baslik">{{ c.sinif_no }}. sınıf · {{ c.sube }} şubesi</div>
-  <div class="ders-kart-alt">{{ c.ders|baslik }} · {{ c.derslik }}</div>
-  <div class="sayac-kap"><span class="soluk kucuk" id="ders-sayac-etiket">{{ 'Bitiş' if devam else 'Başlangıç' }}</span> <b class="sayac" id="ders-sayac">{{ c.bitis if devam else c.baslangic }}</b></div>
-  {% if c.kazanim %}
-  <div class="kazanim-blok{{ '' if devam else ' mavi' }}">
-    <div class="kazanim-blok-baslik">🎯 Bu Haftanın Kazanımı</div>
-    <div class="kazanim-blok-metin">{{ c.kazanim }}</div>
-  </div>
-  {% endif %}
-  <div class="hizli-eylem">
-    <a class="tus ikincil kucuk" href="/ogretmen/odev/yeni?sinif={{ c.sinif|urlencode }}&ders={{ c.ders|urlencode }}">📝 Ödev ver</a>
-    <a class="tus ikincil kucuk" href="/ogretmen/duyuru?sinif={{ c.sinif|urlencode }}">📢 Duyuru yaz</a>
-    {% if not_acik is defined and not_acik %}<a class="tus ikincil kucuk" href="/ogretmen/not/yeni?sinif={{ c.sinif|urlencode }}&ders={{ c.ders|urlencode }}">🎤 Not al</a>{% endif %}
-  </div>
-  {% if k.rol == 'ogretmen' %}
-    {% if c.islendi is defined and c.islendi == 1 %}<p class="islendi-not"><span class="etiket yesil">✓ Kazanım işlendi</span></p>
-    {% elif c.islendi is defined and c.islendi == 2 %}<p class="islendi-not"><span class="etiket sari">Ders yapılmadı</span></p>
-    {% elif devam %}
-    <form method="post" action="/ogretmen/ders-defteri" class="defter-form">
-      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ c.no }}">
-      <input type="hidden" name="sinif" value="{{ c.sinif }}"><input type="hidden" name="ders" value="{{ c.ders }}">
-      <button class="tus kucuk">✓ Kazanım işlendi</button>
-    </form>
-    {% endif %}
-  {% endif %}
-</section>
-<script src="/static/ders-kart.js?v=1" defer></script>
-{% endif %}
 
-<div class="rol-pills">
-  {% if bugun_gorev is defined and bugun_gorev.gorevler %}<a class="pill" href="#bugun-gorev">Bugünkü görev <b>{{ bugun_gorev.gorevler|length }}{{ '+' if bugun_gorev.fazla }}</b></a>{% endif %}
-  {% if okunmamis_duyurular is defined and okunmamis_duyurular %}<a class="pill sari" href="/duyurular">Okunmamış duyuru <b>{{ okunmamis_duyurular|length }}</b></a>{% endif %}
-  {% if inceleme_kart is defined and inceleme_kart %}<a class="pill mor" href="/ogretmen/inceleme">Günün 5 sorusu <b>{{ inceleme_kart.yapilan }}/{{ inceleme_kart.toplam }}</b></a>{% endif %}
+{% set sv = saat_verisi() %}
+<section class="ui-saat-serit tur-{{ sv.durum.tur }}" id="saat-kart" data-saat='{{ sv|tojson }}' aria-label="Tarih ve saat">
+  <div class="ui-saat-sol">
+    <div class="saat-dijital" id="saat-dijital">{{ sv.saat }}</div>
+    <div class="saat-tarih" id="saat-tarih">{{ sv.tarih|tarih(false) }}</div>
+  </div>
+  <div class="saat-durum" id="saat-durum" aria-live="polite"{% if not sv.durum.metin %} hidden{% endif %}>{{ sv.durum.metin }}</div>
+  <div class="saat-ilerleme" id="saat-ilerleme" hidden><i></i></div>
+</section>
+<script src="/static/saat.js?v=1" defer></script>
+
+<div class="ui-baslik-satir">
+  <h1>Bugün</h1>
+  <div style="display:flex;align-items:center;gap:.45rem;">
+    <a class="ui-sohbet-hap" href="/sohbet">{{ ikon('sohbet', 'kucuk') }} Sohbet{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }}</span>{% endif %}</a>
+    {% if k.rol == "yonetici" %}<a class="ui-sohbet-hap" href="/ogretmen/daha">{{ ikon('daha', 'kucuk') }} Daha</a>{% endif %}
+  </div>
 </div>
-{% if bugun_gorev is defined %}
-<section class="kart bugun-kart" id="bugun-gorev">
-  <h2>✅ Bugün neler yapayım?</h2>
-  {% if bugun_gorev.gorevler %}
-  <ul class="liste gorevler">
-    {% for g in bugun_gorev.gorevler %}
-    <li><a class="satir gorev {{ 'acil' if g.acil }}" href="{{ g.href }}"><span><b>{{ g.baslik }}</b><br><span class="soluk kucuk">{{ g.alt }}</span></span><span class="ok" aria-hidden="true">›</span></a></li>
-    {% endfor %}
-  </ul>
-  {% if bugun_gorev.fazla %}<p class="soluk kucuk">+{{ bugun_gorev.fazla }} görev daha</p>{% endif %}
-  {% else %}
-  <p class="bos">Bugün için bekleyen bir şey yok.</p>
-  {% endif %}
-</section>
-{% endif %}
-<section class="kart" id="siniflar">
-  <h2>Sınıflarım</h2>
-  <ul class="liste">
-  {% for g in gorevler_bilgi %}
-    <li style="display:block;">
-      <div style="display:flex; align-items:center; gap:.5rem; width:100%;">
-        <a class="satir" href="/ogretmen/sinif/{{ g.sinif }}"><span class="etiket">{{ g.sinif }}</span><span>{{ g.ders|baslik if g.ders else 'Sınıf listesi' }}</span></a>
-        {% if g.ders %}<a class="tus ikincil kucuk sag" href="/ogretmen/odev/yeni?sinif={{ g.sinif }}&ders={{ g.ders|urlencode }}">Ödev ver</a>{% endif %}
+
+<nav class="ana-hizli" aria-label="Hızlı işlemler">
+  <a class="tus ikincil" href="/ogretmen/odev/yeni"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3M9 10h6M9 14h6M9 18h4"/></svg> Ödev ver</a>
+  {% if not_acik is defined and not_acik %}<a class="tus ikincil" href="/ogretmen/not/yeni"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5z"/><path d="M15 3v6h6"/></svg> Not yaz</a>{% endif %}
+  {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/defter"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg> Defter</a>{% endif %}
+</nav>
+
+<div class="ui-iki-sutun">
+  <div class="ui-sutun-ana">
+    {% if canli_ders is defined and canli_ders %}
+    {% set c = canli_ders %}
+    {% set devam = canli_durum == 'devam' %}
+    <section class="kart ui-ders-hero ders-kart {{ 'devam' if devam else 'sirada' }}" id="ders-kart" data-sunucu="{{ sunucu_epoch }}" data-hedef="{{ c.hedef_epoch or '' }}" data-durum="{{ canli_durum }}" aria-label="Canlı ders kartı">
+      <div class="ders-kart-ust">
+        <span class="etiket {{ 'yesil' if devam else '' }} ui-durum-canli"><i class="ui-nokta{{ '' if devam else ' sirada' }}" aria-hidden="true"></i>{{ 'ŞU AN' if devam else 'SIRADA' }} · {{ c.no }}. DERS</span>
+        {% if c.saat %}<span class="soluk kucuk" style="font-variant-numeric:tabular-nums">{{ c.saat }}</span>{% endif %}
       </div>
-      {% if g.kazanim %}
-        <div class="soluk kucuk" style="margin-top:.25rem; padding-left:.2rem; line-height:1.35;">
-          🎯 <b>Bu haftanın kazanımı:</b> {{ g.kazanim }}
-        </div>
-      {% endif %}
-    </li>
-  {% else %}
-    <li class="bos">Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca burada görünecek.</li>
-  {% endfor %}
-  </ul>
-</section>
-<section class="kart">
-  <h2>📑 Deneme sonuçları</h2>
-  <p class="kucuk soluk">Kendi sınıflarınızın deneme karneleri ve ortak eksik kazanımlar.</p>
-  <p><a class="tus ikincil" href="/ogretmen/deneme">Denemeleri aç</a></p>
-</section>
-<p><a class="tus ikincil" href="/static/farabi-kilavuz.html">Farabi kullanma kılavuzu</a></p>
-<p><a class="tus ikincil" href="/ogretmen/tahtaya-gonder">📁 Tahtaya dosya gönder</a></p>
-
-
-{% if okunmamis_duyurular is defined and okunmamis_duyurular %}
-<section class="kart sari">
-  <h2>📢 Okunmamış duyurular <span class="etiket">{{ okunmamis_duyurular|length }}</span></h2>
-  {% for d in okunmamis_duyurular %}
-  <div class="duyuru-satir">
-    <b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yazar }} · {{ d.yayin|tarih }}</span>
-    <div class="kucuk" style="margin:.2rem 0 .4rem; line-height:1.4; white-space:pre-line;">{{ d.metin }}</div>
-    <form method="post" action="/ogretmen/duyuru/{{ d.id }}/okudum"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus ikincil kucuk">✓ Okudum</button></form>
-  </div>
-  {% endfor %}
-  <p class="kucuk" style="margin:.5rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
-</section>
-{% endif %}
-
-{% if not_acik is defined and not_acik %}
-<section class="kart">
-  <h2>🗒️ Hızlı not <a href="/ogretmen/not">Notlarım →</a></h2>
-  <form method="post" action="/ogretmen/not/yeni">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="donus" value="ana">
-    <textarea id="hizli-not" name="metin" rows="2" maxlength="2000" required aria-label="Not" placeholder="Yazın ya da klavyedeki 🎤 simgesine dokunup konuşun"></textarea>
-    <label class="sik"><input type="checkbox" name="yapilacak" value="1"> Yapılacak (Bugün listesine ekle)</label>
-    <div class="tuslar"><button class="tus">Kaydet</button></div>
-  </form>
-  {% for n in son_notlar %}
-  <p class="not-ozet kucuk"><span class="soluk">{{ n.guncelleme|tarih }}</span> · {{ n.metin[:90] }}{{ '…' if n.metin|length > 90 }}</p>
-  {% endfor %}
-</section>
-{% endif %}
-
-{% if inceleme_kart is defined and inceleme_kart %}
-<section class="kart">
-  <h2>📝 Bugünün 5 sorusu</h2>
-  <p class="kucuk soluk">Kendi dersinden soruları incele; hatalı olanı işaretle, öğrencilere gösterilmesin.</p>
-  <p><a class="tus {{ 'ikincil' if inceleme_kart.yapilan >= inceleme_kart.toplam and inceleme_kart.toplam }}" href="/ogretmen/inceleme">{% if inceleme_kart.yapilan >= inceleme_kart.toplam and inceleme_kart.yapilan %}Tamamlandı · gözden geçir{% else %}İncele ({{ inceleme_kart.yapilan }}/{{ inceleme_kart.toplam }}){% endif %}</a></p>
-</section>
-{% endif %}
-<section class="kart">
-  <h2>🏆 Yarışmalar bu hafta</h2>
-  <p><a class="tus ikincil" href="/ogretmen/liderlik/maraton">XP ve Soru Maratonu yarışları</a></p>
-  {% if liderlik_pano is defined and liderlik_pano %}
-  <ul class="liste">
-  {% for s in liderlik_pano %}
-    <li><span><b><a href="/ogretmen/liderlik/{{ s.sinif }}">{{ s.sinif }}</a></b> · {{ s.katilan }}/{{ s.mevcut }} oynadı{% if s.lider %} · lider <b>{{ s.lider }}</b>{% endif %}</span><span class="soluk kucuk">{{ s.xp }} XP</span></li>
-  {% endfor %}
-  </ul>
-  {% endif %}
-  <p class="kucuk"><a href="/ogretmen/liderlik">Soru Maratonu, Bilgi Arenası liderliği, tüm sınıflar ve haftalık ödüller →</a></p>
-</section>
-{% if bugunku_dersler %}
-<section class="kart" id="bugun-dersler">
-  <h2>📅 Bugünkü Derslerim ({{ gun_adi }})</h2>
-  <ul class="liste">
-  {% for d in bugunku_dersler %}
-    <li class="ders-satir-ogr{{ ' aktif' if d.aktif }}">
-      <div class="ders-satir-ust">
-        <div>
-          <span class="etiket {% if d.aktif %}mor{% endif %}">{{ d.no }}. Ders</span>
-          <b>{{ d.sinif }}</b> · {{ d.ders|baslik }}
-          {% if d.aktif %}<span class="etiket yesil">Şu an</span>{% endif %}
-        </div>
-        {% if d.saat %}<span class="soluk kucuk">{{ d.saat }}</span>{% endif %}
+      <div class="ders-kart-baslik">{{ c.sinif_no }}. sınıf · {{ c.sube }} şubesi</div>
+      <div class="ders-kart-alt">{{ c.ders|baslik }} · {{ c.derslik }}</div>
+      <div class="sayac-kap">
+        <span class="soluk kucuk" id="ders-sayac-etiket">{{ 'Bitişe kalan' if devam else 'Başlangıca kalan' }}</span>
+        <b class="sayac" id="ders-sayac">{{ c.bitis if devam else c.baslangic }}</b>
       </div>
-      {% if d.kazanim %}
-        <div class="soluk kucuk ders-satir-not">
-          🎯 <b>Kazanım:</b> {{ d.kazanim }}
-        </div>
+      {% if c.kazanim %}
+      <div class="kazanim-blok{{ '' if devam else ' mavi' }}">
+        <div class="kazanim-blok-baslik">{{ ikon('kazanim', 'kucuk') }} Bu Haftanın Kazanımı</div>
+        <div class="kazanim-blok-metin">{{ c.kazanim }}</div>
+      </div>
       {% endif %}
-      {% if k.rol == 'ogretmen' and d.islendi is defined %}
-        {% if d.islendi == 1 %}<span class="etiket yesil" style="margin-top:.3rem;">✓ Kazanım işlendi</span>
-        {% elif d.islendi == 2 %}<span class="etiket sari" style="margin-top:.3rem;">Ders yapılmadı</span>
-        {% elif d.aktif or (d.bitis and d.bitis <= simdi_saat|default('23:59')) %}
+      <div class="hizli-eylem">
+        <a class="tus ikincil kucuk" href="/ogretmen/odev/yeni?sinif={{ c.sinif|urlencode }}&ders={{ c.ders|urlencode }}">{{ ikon('odev', 'kucuk') }} Ödev ver</a>
+        <a class="tus ikincil kucuk" href="/ogretmen/duyuru?sinif={{ c.sinif|urlencode }}">{{ ikon('duyuru', 'kucuk') }} Duyuru yaz</a>
+        {% if not_acik is defined and not_acik %}<a class="tus ikincil kucuk" href="/ogretmen/not/yeni?sinif={{ c.sinif|urlencode }}&ders={{ c.ders|urlencode }}">{{ ikon('not', 'kucuk') }} Not al</a>{% endif %}
+      </div>
+      {% if k.rol == 'ogretmen' %}
+        {% if c.islendi is defined and c.islendi == 1 %}<p class="islendi-not"><span class="etiket yesil">✓ Kazanım işlendi</span></p>
+        {% elif c.islendi is defined and c.islendi == 2 %}<p class="islendi-not"><span class="etiket sari">Ders yapılmadı</span></p>
+        {% elif devam %}
         <form method="post" action="/ogretmen/ders-defteri" class="defter-form">
-          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ d.no }}">
-          <input type="hidden" name="sinif" value="{{ d.sinif }}"><input type="hidden" name="ders" value="{{ d.ders }}">
-          <button class="tus ikincil kucuk">✓ Kazanım işlendi</button>
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ c.no }}">
+          <input type="hidden" name="sinif" value="{{ c.sinif }}"><input type="hidden" name="ders" value="{{ c.ders }}">
+          <button class="tus tam">{{ ikon('onay', 'kucuk') }} Kazanım işlendi</button>
         </form>
         {% endif %}
       {% endif %}
-    </li>
-  {% endfor %}
-  </ul>
-</section>
-{% endif %}
+    </section>
+    <script src="/static/ders-kart.js?v=1" defer></script>
+    {% endif %}
 
-<details class="kart bilgi">
-  <summary><b>📢 Yayındaki duyurular</b>{% if duyurular %} <span class="etiket">{{ duyurular|length }}</span>{% endif %}</summary>
-  <ul class="liste">
-  {% for d in duyurular %}
-    <li style="display:block;"><b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yayin|tarih }}</span>
-      <div class="kucuk" style="margin-top:.2rem; line-height:1.4; white-space:pre-line;">{{ d.metin }}</div></li>
-  {% else %}
-    <li class="bos">Yayında duyuru yok.</li>
-  {% endfor %}
-  </ul>
-  <p class="kucuk" style="margin:.5rem 0 0;"><a href="/duyurular">Tüm duyurular</a>{% if duyuru_okunmamis|default(0) %} <span class="sayi-rozet">{{ duyuru_okunmamis }} yeni</span>{% endif %}</p>
-</details>
+    {% if bugun_gorev is defined %}
+    <section class="kart bugun-kart" id="bugun-gorev">
+      <h2>{{ ikon('gorev') }} Bugün neler yapayım?{% if bugun_gorev.gorevler %} <span class="etiket">{{ bugun_gorev.gorevler|length }}{{ '+' if bugun_gorev.fazla }}</span>{% endif %}</h2>
+      {% if bugun_gorev.gorevler %}
+      <ul class="ui-grup gorevler">
+        {% for g in bugun_gorev.gorevler %}
+        <li>
+          <a class="ui-satir gorev {{ 'acil' if g.acil }}" href="{{ g.href }}">
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">{{ g.baslik }}</span>
+              <span class="ui-satir-alt">{{ g.alt }}</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if bugun_gorev.fazla %}<p class="soluk kucuk" style="margin:.45rem 0 0">+{{ bugun_gorev.fazla }} görev daha</p>{% endif %}
+      {% else %}
+      {{ bos_durum('onay', 'Bugün için bekleyen bir şey yok.') }}
+      {% endif %}
+    </section>
+    {% endif %}
 
-<section class="kart">
-  <h2>Verdiğim ödevler</h2>
-  <ul class="liste">
-  {% for o in odevler %}
-    <li><a class="satir" href="/ogretmen/odev/{{ o.id }}"><span>{{ o.baslik }}<br><span class="soluk kucuk">{{ o.sinif }} · {{ o.ders|baslik }} · {{ 'Test' if o.tur == 'test' else 'Ödev' }} · teslim {{ o.teslim|tarih }}</span></span><span class="sag"><b>{{ o.teslim_sayisi }}</b>/{{ o.sinif_mevcudu }}</span></a></li>
-  {% else %}
-    <li class="bos">Henüz ödev vermediniz.</li>
-  {% endfor %}
-  </ul>
-</section>
-{% include "_belirli_gunler.html" %}
-{% include "_gunun_bilgisi.html" %}
+    {% if bugunku_dersler %}
+    <section class="kart" id="bugun-dersler">
+      <h2>{{ ikon('program') }} Bugünkü Derslerim <span class="soluk kucuk" style="font-weight:500">({{ gun_adi }})</span></h2>
+      <ul class="liste">
+      {% for d in bugunku_dersler %}
+        <li class="ders-satir-ogr{{ ' aktif' if d.aktif }}">
+          <div class="ders-satir-ust">
+            <div>
+              <span class="etiket {% if d.aktif %}yesil{% endif %}">{{ d.no }}. Ders</span>
+              <b>{{ d.sinif }}</b> · {{ d.ders|baslik }}
+              {% if d.aktif %}<span class="etiket yesil">Şu an</span>{% endif %}
+            </div>
+            {% if d.saat %}<span class="soluk kucuk" style="font-variant-numeric:tabular-nums">{{ d.saat }}</span>{% endif %}
+          </div>
+          {% if d.kazanim %}
+            <div class="soluk kucuk ders-satir-not">{{ d.kazanim }}</div>
+          {% endif %}
+          {% if k.rol == 'ogretmen' and d.islendi is defined %}
+            {% if d.islendi == 1 %}<span class="etiket yesil" style="margin-top:.35rem;">✓ Kazanım işlendi</span>
+            {% elif d.islendi == 2 %}<span class="etiket sari" style="margin-top:.35rem;">Ders yapılmadı</span>
+            {% elif d.aktif or (d.bitis and d.bitis <= simdi_saat|default('23:59')) %}
+            <form method="post" action="/ogretmen/ders-defteri" class="defter-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ders_no" value="{{ d.no }}">
+              <input type="hidden" name="sinif" value="{{ d.sinif }}"><input type="hidden" name="ders" value="{{ d.ders }}">
+              <button class="tus ikincil kucuk">{{ ikon('onay', 'kucuk') }} Kazanım işlendi</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="kart" id="siniflar">
+      <h2>{{ ikon('kisi') }} Sınıflarım</h2>
+      {% if gorevler_bilgi %}
+      <ul class="ui-grup">
+      {% for g in gorevler_bilgi %}
+        <li style="padding:.6rem 0;">
+          <div style="display:flex;align-items:center;gap:.6rem;width:100%;">
+            <a class="ui-satir" style="flex:1;min-height:44px;padding:0;" href="/ogretmen/sinif/{{ g.sinif }}">
+              <span class="etiket">{{ g.sinif }}</span>
+              <span class="ui-satir-govde">
+                <span class="ui-satir-baslik">{{ g.ders|baslik if g.ders else 'Sınıf listesi' }}</span>
+                {% if g.kazanim %}<span class="ui-satir-alt">{{ g.kazanim }}</span>{% endif %}
+              </span>
+            </a>
+            {% if g.ders %}<a class="tus ikincil kucuk" href="/ogretmen/odev/yeni?sinif={{ g.sinif }}&ders={{ g.ders|urlencode }}">Ödev ver</a>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}
+      {{ bos_durum('kisi', 'Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca burada görünecek.') }}
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="ui-sutun-yan">
+    {% if okunmamis_duyurular is defined and okunmamis_duyurular %}
+    <section class="kart sari">
+      <h2>{{ ikon('duyuru') }} Okunmamış duyurular <span class="etiket sari">{{ okunmamis_duyurular|length }}</span></h2>
+      {% for d in okunmamis_duyurular %}
+      <div class="duyuru-satir">
+        <b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yazar }} · {{ d.yayin|tarih }}</span>
+        <div class="kucuk" style="margin:.25rem 0 .45rem; line-height:1.45; white-space:pre-line;">{{ d.metin }}</div>
+        <form method="post" action="/ogretmen/duyuru/{{ d.id }}/okudum"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus ikincil kucuk">{{ ikon('onay', 'kucuk') }} Okudum</button></form>
+      </div>
+      {% endfor %}
+      <p class="kucuk" style="margin:.55rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
+    </section>
+    {% endif %}
+
+    {% if not_acik is defined and not_acik %}
+    <section class="kart">
+      <h2>{{ ikon('not') }} Hızlı not <a href="/ogretmen/not">Notlarım</a></h2>
+      <form method="post" action="/ogretmen/not/yeni">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="donus" value="ana">
+        <textarea id="hizli-not" name="metin" rows="2" maxlength="2000" required aria-label="Not" placeholder="Kısa bir not yazın veya klavye mikrofonuyla dikte edin" style="min-height:4.5rem"></textarea>
+        <label class="sik" style="min-height:44px;margin:.5rem 0;"><input type="checkbox" name="yapilacak" value="1"> Yapılacak (Bugün listesine ekle)</label>
+        <div class="tuslar" style="margin-top:.4rem"><button class="tus tam">Kaydet</button></div>
+      </form>
+      {% for n in son_notlar %}
+      <p class="not-ozet kucuk"><span class="soluk">{{ n.guncelleme|tarih }}</span> · {{ n.metin[:90] }}{{ '…' if n.metin|length > 90 }}</p>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if inceleme_kart is defined and inceleme_kart %}
+    <section class="kart">
+      <h2>{{ ikon('sinav') }} Bugünün 5 sorusu <span class="etiket">{{ inceleme_kart.yapilan }}/{{ inceleme_kart.toplam }}</span></h2>
+      <p class="kucuk soluk" style="margin:0 0 .65rem">Kendi dersinden soruları incele; hatalı olanı işaretle.</p>
+      <a class="tus {{ 'ikincil' if inceleme_kart.yapilan >= inceleme_kart.toplam and inceleme_kart.toplam }} tam" href="/ogretmen/inceleme">{% if inceleme_kart.yapilan >= inceleme_kart.toplam and inceleme_kart.yapilan %}Tamamlandı · gözden geçir{% else %}İncele ({{ inceleme_kart.yapilan }}/{{ inceleme_kart.toplam }}){% endif %}</a>
+    </section>
+    {% endif %}
+
+    <section class="kart">
+      <h2>{{ ikon('odev') }} Verdiğim ödevler</h2>
+      {% if odevler %}
+      <ul class="ui-grup">
+      {% for o in odevler %}
+        <li>
+          <a class="ui-satir" href="/ogretmen/odev/{{ o.id }}">
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">{{ o.baslik }}</span>
+              <span class="ui-satir-alt">{{ o.sinif }} · {{ o.ders|baslik }} · {{ 'Test' if o.tur == 'test' else 'Ödev' }} · {{ o.teslim|tarih }}</span>
+            </span>
+            <span class="ui-satir-sag"><b style="font-variant-numeric:tabular-nums">{{ o.teslim_sayisi }}/{{ o.sinif_mevcudu }}</b>{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}
+      {{ bos_durum('odev', 'Henüz ödev vermediniz.', '/ogretmen/odev/yeni', 'İlk ödevi ver') }}
+      {% endif %}
+    </section>
+
+    <details class="kart">
+      <summary style="display:flex;align-items:center;gap:.45rem;"><b>{{ ikon('duyuru', 'kucuk') }} Yayındaki duyurular</b>{% if duyurular %} <span class="etiket">{{ duyurular|length }}</span>{% endif %}{% if duyuru_okunmamis|default(0) %} <span class="etiket sari">{{ duyuru_okunmamis }} yeni</span>{% endif %}</summary>
+      <ul class="liste" style="margin-top:.5rem">
+      {% for d in duyurular %}
+        <li style="display:block;"><b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yayin|tarih }}</span>
+          <div class="kucuk" style="margin-top:.2rem; line-height:1.4; white-space:pre-line;">{{ d.metin }}</div></li>
+      {% else %}
+        <li class="bos">Yayında duyuru yok.</li>
+      {% endfor %}
+      </ul>
+      <p class="kucuk" style="margin:.5rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
+    </details>
+
+    <section class="kart">
+      <h2>{{ ikon('daha') }} Araçlar ve raporlar</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/ogretmen/deneme">
+            <span class="ui-satir-ikon">{{ ikon('grafik') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Deneme sonuçları</span><span class="ui-satir-alt">Sınıf karneleri ve eksik kazanımlar</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/liderlik">
+            <span class="ui-satir-ikon">{{ ikon('kupa') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Yarışmalar bu hafta</span>
+              <span class="ui-satir-alt">{% if liderlik_pano is defined and liderlik_pano %}{% for s in liderlik_pano %}{{ s.sinif }} ({{ s.katilan }}/{{ s.mevcut }}){% if s.lider %} · lider <b>{{ s.lider }}</b>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% else %}Soru Maratonu ve Bilgi Arenası{% endif %}</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/tahtaya-gonder">
+            <span class="ui-satir-ikon">{{ ikon('tahta') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Tahtaya dosya gönder</span><span class="ui-satir-alt">Sınıf akıllı tahtasına hızlı aktarım</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/static/farabi-kilavuz.html">
+            <span class="ui-satir-ikon">{{ ikon('bilgi') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Farabi kullanma kılavuzu</span><span class="ui-satir-alt">Akıllı tahta asistanı rehberi</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    {% include "_belirli_gunler.html" %}
+    {% include "_gunun_bilgisi.html" %}
+  </div>
+</div>
 </div>
 {% endblock %}

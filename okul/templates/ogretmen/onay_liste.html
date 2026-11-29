@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Veli onay istekleri — Dijital Okul{% endblock %}
 {% block icerik %}
-<h1>📋 Veli onay istekleri</h1>
+<h1>Veli onay istekleri</h1>
 <p class="kucuk soluk">Gezi izni, toplantı katılımı gibi konularda velilerden Evet/Hayır yanıtı isteyin. Veliler bildirim alır, yalnızca kendi çocuklarının belgesini görür. Siz hedef öğrencilerin yanıtını adlarıyla görürsünüz.</p>
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 <form class="kart" method="post" action="/ogretmen/onay">

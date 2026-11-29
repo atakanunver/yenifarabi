@@ -1,22 +1,29 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import kaynak_yok %}
+{% from "_makrolar.html" import ikon, kaynak_yok, bos_durum %}
 {% block baslik %}Ödev ver — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Ödev ver</h1>
-{% if MODULLER is defined %}<p><a class="tus ikincil" href="/ogretmen/hizli">⚡ Hızlı etkinlik ata</a> <a class="tus ikincil" href="/ogretmen/pdf">📄 PDF gönder</a> <a class="tus ikincil" href="/ogretmen/soru-katki">Soru havuzuna katkı</a></p>{% endif %}
+{% if MODULLER is defined %}
+<div class="tuslar" style="margin:0 0 .9rem;">
+  <a class="tus ikincil kucuk" href="/ogretmen/hizli">{{ ikon('simsek', 'kucuk') }} Hızlı etkinlik</a>
+  <a class="tus ikincil kucuk" href="/ogretmen/pdf">{{ ikon('dosya', 'kucuk') }} PDF gönder</a>
+  <a class="tus ikincil kucuk" href="/ogretmen/soru-katki">{{ ikon('parca', 'kucuk') }} Soru katkısı</a>
+</div>
+{% endif %}
+
 {% if not secenekler %}
-<div class="kart bilgi"><p>Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca ödev verebilirsiniz.</p></div>
+<section class="kart">{{ bos_durum('odev', 'Size henüz sınıf/ders atanmamış. Okul yönetimi görevlerinizi tanımlayınca ödev verebilirsiniz.') }}</section>
 {% else %}
 <form class="kart" method="get" action="/ogretmen/odev/yeni">
-  <label for="secim">Sınıf ve ders</label>
+  <label for="secim" style="margin-top:0">Sınıf ve ders</label>
   <select id="secim" onchange="var p=this.value.split('|');this.form.sinif.value=p[0];this.form.ders.value=p[1];this.form.submit()">
     {% for s, d in secenekler %}<option value="{{ s }}|{{ d }}" {{ 'selected' if s == sinif and d == ders }}>{{ s }} · {{ d|baslik if d else 'tüm dersler' }}</option>{% endfor %}
   </select>
   <input type="hidden" name="sinif" value="{{ sinif }}"><input type="hidden" name="ders" value="{{ ders }}">
   {% if tur == 'test' %}<input type="hidden" name="tur" value="test">{% endif %}
-  <div class="tuslar">
-    <button class="tus {{ '' if tur == 'klasik' else 'ikincil' }}" name="tur" value="klasik">Klasik ödev</button>
-    <button class="tus {{ '' if tur == 'test' else 'ikincil' }}" name="tur" value="test">Çoktan seçmeli test</button>
+  <div class="ui-seg" role="group" aria-label="Ödev türü">
+    <button class="{{ 'aktif' if tur == 'klasik' }}" name="tur" value="klasik">Klasik ödev</button>
+    <button class="{{ 'aktif' if tur == 'test' }}" name="tur" value="test">Çoktan seçmeli test</button>
   </div>
   {% if tur == 'test' %}
     <label for="havuz_ders">Soru havuzundan seç (isteğe bağlı)</label>
@@ -39,11 +46,11 @@
   <input type="hidden" name="tur" value="{{ tur }}">
   <div class="kart">
     {% if ders %}<input type="hidden" name="ders" value="{{ ders }}">{% else %}
-    <label for="ders">Ders</label><input id="ders" name="ders" type="text" required>{% endif %}
-    <label for="baslik">Başlık</label>
+    <label for="ders" style="margin-top:0">Ders</label><input id="ders" name="ders" type="text" required>{% endif %}
+    <label for="baslik"{% if ders %} style="margin-top:0"{% endif %}>Başlık</label>
     <input id="baslik" name="baslik" type="text" required maxlength="120" placeholder="{{ 'Kesirler tekrar testi' if tur == 'test' else 'Sayfa 42, 1-10 arası sorular' }}">
     <label for="aciklama">Açıklama</label>
-    <textarea id="aciklama" name="aciklama" maxlength="4000"></textarea>
+    <textarea id="aciklama" name="aciklama" maxlength="4000" placeholder="Öğrenciler için yönerge veya sayfa bilgisi"></textarea>
     <label for="teslim">Son teslim</label>
     <input id="teslim" name="teslim" type="datetime-local" required>
   </div>

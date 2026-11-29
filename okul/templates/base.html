@@ -16,21 +16,35 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/logo-64.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+{% if cam_aktif %}<script>try{var m=localStorage.getItem("smual_mod");if(m==="acik"||m==="koyu")document.documentElement.setAttribute("data-mod",m);}catch(_){}</script>{% endif %}
 <link rel="stylesheet" href="/static/cam-tema.css?v=20261115c">
 <link rel="stylesheet" href="/static/okul.css?v=36">
 <link rel="stylesheet" href="/static/temalar.css?v=3">
 {% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=1">{% endif %}
 <link rel="stylesheet" href="/static/cam-okul.css?v=20261115c">
+<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=2">
 </head>
-<body{% if cam_aktif %} class="cam-sayfa"{% endif %}>
+<body class="{{ 'cam-sayfa' if cam_aktif }}{{ ' kabuk-yan' if k and not k.sifre_degismeli }}">
 {% if cam_aktif %}<div class="cam-ortam" aria-hidden="true"></div>{% endif %}
 <header class="ust">
-  <a class="marka" href="/"><img src="/static/logo-64.png" alt="" width="32" height="32"><b>Dijital<span>Okul</span></b></a>
+  <a class="marka" href="/"><img src="/static/logo-64.png" alt="" width="30" height="30"><b>Dijital<span>Okul</span></b></a>
   {% if k %}
   <span class="kim">{{ k.ad_soyad }}<br>{{ ROL_ADLARI[k.rol] }}</span>
-  {% if k.rol != 'veli' and not k.sifre_degismeli %}<a class="profil-bag" href="/profil" title="Profilim">{{ vesikalik(k.id, k.foto, k.ad_soyad, 32) }}</a>{% endif %}
-  {% if push_etkin() and not k.sifre_degismeli %}<a class="bag bag-zil" href="/bildirimler" title="Bildirimler" aria-label="Bildirimler">🔔</a>{% endif %}
+  {% if cam_aktif %}
+  <button type="button" class="ust-ikon-tus" id="tema-degistir" title="Tema değiştir" aria-label="Tema değiştir">
+    <span class="tema-ikon-ay">{{ ikon('ay') }}</span>
+    <span class="tema-ikon-gunes">{{ ikon('gunes') }}</span>
+  </button>
+  {% endif %}
+  {% if push_etkin() and not k.sifre_degismeli %}
+  <a class="ust-ikon-tus" href="/bildirimler" title="Bildirimler" aria-label="Bildirimler">{{ ikon('zil') }}</a>
+  {% endif %}
+  {% if k.rol != 'veli' and not k.sifre_degismeli %}
+  <a class="profil-bag" href="/profil" title="Profilim ve hesap ayarları" aria-label="Profilim">{{ vesikalik(k.id, k.foto, k.ad_soyad, 34) }}</a>
+  {% endif %}
+  {% if k.rol != 'ogretmen' %}
   <form method="post" action="/cikis"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bag">Çıkış</button></form>
+  {% endif %}
   {% endif %}
 </header>
 
@@ -39,7 +53,7 @@
 <script src="/static/acil.js?v=2" defer></script>
 {% endif %}
 <main class="sayfa">
-{% if k and not k.sifre_degismeli and k.rol in ('ogretmen', 'yonetici') and request.url.path in ('/ogretmen', '/yonetici') %}
+{% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
 <a class="kart sohbet-kart" href="/sohbet">
   <b>Sohbet odası</b>{% if sohbet_okunmamis|default(0) %} <span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}
   <span class="soluk kucuk">Öğretmenler ve yöneticiler · mesajlar 30 gün sonra silinir</span>
@@ -63,30 +77,32 @@
   {% for c in cocuklar %}<a href="{{ request.url.path }}?ogr={{ c.id }}" class="{{ 'secili' if cocuk and c.id == cocuk.id }}">{{ c.ad_soyad.split(' ')[0] }} · {{ c.sinif }}</a>{% endfor %}
 </nav>
 {% endif %}
-{% if anket_bekleyen and not request.url.path.startswith('/anket') %}<a class="not anket-bildirim" href="/anket">📝 Yanıtlamanı bekleyen {{ anket_bekleyen }} anket var →</a>{% endif %}
+{% if anket_bekleyen and not request.url.path.startswith('/anket') %}<a class="not anket-bildirim" href="/anket">{{ ikon('gorev') }} Yanıtlamanı bekleyen {{ anket_bekleyen }} anket var →</a>{% endif %}
 {% block icerik %}{% endblock %}
-{% if k and not k.sifre_degismeli and k.rol in ('ogrenci', 'ogretmen') and request.url.path in ('/ogrenci', '/ogretmen') %}
-<a class="acil-dugme" style="margin:.6rem 0" href="tel:112">📞 112'yi ara<br><small style="font-weight:400">Acil Çağrı Merkezi · dokununca telefon açılır</small></a>
-{% endif %}
 {% if k and not k.sifre_degismeli and k.rol == 'ogrenci' and request.url.path == '/ogrenci' %}
-<a class="acil-dugme" style="margin:.6rem 0" href="/acil/ogrenci">🚨 Acil Durum Var Konumumu İdareye Gönder</a>
-{% endif %}
-{% if k and not k.sifre_degismeli and k.rol in ('ogrenci', 'ogretmen') and request.url.path in ('/ogrenci', '/ogretmen') %}
+<a class="acil-dugme" style="margin:.6rem 0" href="tel:112">{{ ikon('telefon') }} 112'yi ara<br><small style="font-weight:400">Acil Çağrı Merkezi · dokununca telefon açılır</small></a>
+<a class="acil-dugme" style="margin:.6rem 0" href="/acil/ogrenci">{{ ikon('acil') }} Acil Durum Var Konumumu İdareye Gönder</a>
 <a class="kart sohbet-kart" href="/kutu" style="background:#3b4048;border-color:#3b4048;color:#fff;text-align:center">
   <b>Dilek İstek Şikayet Kutusu</b>
   <span class="kucuk" style="color:#d5d9de">Yöneticiye yaz · yönetici adını görür</span>
 </a>
+{% endif %}
+{% if k and not k.sifre_degismeli and k.rol == 'ogretmen' and request.url.path == '/ogretmen' %}
+<div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
+  <a class="birincil-acil" href="/acil">{{ ikon('acil') }} Acil Durum</a>
+  <a href="tel:112">{{ ikon('telefon') }} 112'yi Ara</a>
+</div>
 {% endif %}
 {% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
 <a class="kart sohbet-kart" href="/yonetici/kutu" style="background:#3b4048;border-color:#3b4048;color:#fff;text-align:center">
   <b>Dilek İstek Şikayet Kutusu</b>{% if kutu_yeni|default(0) %} <span class="sayi-rozet">{{ kutu_yeni }} yeni</span>{% endif %}
   <span class="kucuk" style="color:#d5d9de">Öğrenci, öğretmen ve veli kayıtları</span>
 </a>
-{% endif %}
-{% if k and not k.sifre_degismeli and k.rol in ('ogretmen', 'yonetici') and request.url.path in ('/ogretmen', '/yonetici') %}
 <a class="acil-dugme" style="margin:.6rem 0" href="/acil">ACİL DURUM<br><small style="font-weight:400">Alarm başlat · konum gönder</small></a>
 {% endif %}
+{% if request.url.path in ('/giris', '/veli-giris', '/ogrenci', '/veli', '/ogretmen', '/yonetici') %}
 {% include "_kanallar.html" %}
+{% endif %}
 </main>
 
 {% if k and not k.sifre_degismeli %}
@@ -112,12 +128,36 @@
   {% if k.rol == 'ogretmen' and (request.url.path.startswith('/ogretmen/sinif/') or (request.url.path == '/ogretmen' and request.query_params.get('sekme') == 'siniflar')) %}{% set en.uzun = '/ogretmen?sekme=siniflar#siniflar' %}{% endif %}
   {% for yol, ad, ik in sekmeler %}
   {% set temel = yol if k.rol == 'ogretmen' else yol.split('?')[0] %}
-  <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }}>{{ ikon(ik) }}{{ ad }}</a>
+  {% set is_ekle = k.rol == 'ogretmen' and yol == '/ogretmen/islem' %}
+  <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}{{ ' sekme-ekle' if is_ekle and temel != en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }}{% if is_ekle and request.url.path != '/ogretmen/islem' %} data-sheet-ac="hizli-islem-sheet"{% endif %}>{{ ikon(ik) }}{{ ad }}</a>
   {% endfor %}
 </nav>
+
+{% if k.rol == 'ogretmen' %}
+<dialog id="hizli-islem-sheet" class="ui-sheet" aria-labelledby="hizli-sheet-baslik">
+  <div class="ui-sheet-tutamac" aria-hidden="true"><i></i></div>
+  <div class="ui-sheet-ust">
+    <h2 id="hizli-sheet-baslik">Hızlı işlem</h2>
+    <button type="button" class="ui-sheet-kapat" data-sheet-kapat aria-label="Kapat">{{ ikon('carpi') }}</button>
+  </div>
+  <div class="ui-sheet-govde">
+    <div class="ui-sheet-izgara">
+      <a class="ui-sheet-kart" href="/ogretmen/odev/yeni">{{ ikon('odev') }}<span>Ödev ver</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/duyuru">{{ ikon('duyuru') }}<span>Duyuru yaz</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/not/yeni">{{ ikon('not') }}<span>Not yaz</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/defter">{{ ikon('defter') }}<span>Ders defteri</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/tahtaya-gonder">{{ ikon('tahta') }}<span>Tahtaya gönder</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/pdf">{{ ikon('dosya') }}<span>PDF gönder</span></a>
+      <a class="ui-sheet-kart" href="/ogretmen/sinav-hazirla">{{ ikon('sinav') }}<span>Sınav hazırla</span></a>
+      <a class="ui-sheet-kart" href="/acil">{{ ikon('acil') }}<span>Acil Durum</span></a>
+    </div>
+  </div>
+</dialog>
+{% endif %}
 {% endif %}
 {% if k and not k.sifre_degismeli %}<script src="/static/nabiz.js?v=1" defer></script>{% endif %}
 {% if k and push_etkin() %}<script src="/static/push-cikis.js?v=1" defer></script>{% endif %}
+<script src="/static/ui-kabuk.js?v=1" defer></script>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(function () {});
 </script>

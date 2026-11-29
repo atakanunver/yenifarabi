@@ -1,33 +1,58 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Daha · Dijital Okul{% endblock %}
 {% block icerik %}
 <link rel="stylesheet" href="/static/kokpit.css?v=2">
 <h1>Daha</h1>
+
 <section class="kart">
   <h2>Sınıf ve ders</h2>
-  <div class="karo-izgara">
-    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/planlar">📄 Yıllık planlarım</a>{% endif %}
-    <a class="tus ikincil" href="/ogretmen/sinavlar">🗓️ Sınav takvimi</a>
-    <a class="tus ikincil" href="/ogretmen/sinav-hazirla">📝 Sınav hazırla</a>
-    <a class="tus ikincil" href="/ogretmen/program">📅 Ders programım</a>
-    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/rehber">🧭 Rehberlik</a>{% endif %}
-    <a class="tus ikincil" href="/ogretmen/onay">📋 Veli onayı iste</a>
-    {% if k.rol == 'ogretmen' %}<a class="tus ikincil" href="/ogretmen/tesekkur">💌 Teşekkür kartı gönder</a>{% endif %}
-  </div>
+  <ul class="ui-grup">
+    {% if k.rol == 'ogretmen' %}
+    <li><a class="ui-satir" href="/ogretmen/planlar"><span class="ui-satir-ikon">{{ ikon('dosya') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Yıllık planlarım</span><span class="ui-satir-alt">Haftalık kazanım ve plan dosyaları</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% endif %}
+    <li><a class="ui-satir" href="/ogretmen/sinavlar"><span class="ui-satir-ikon">{{ ikon('program') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Sınav takvimi</span><span class="ui-satir-alt">Yazılı ve deneme tarihleri</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    <li><a class="ui-satir" href="/ogretmen/sinav-hazirla"><span class="ui-satir-ikon">{{ ikon('sinav') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Sınav hazırla</span><span class="ui-satir-alt">Kazanım bazlı sınav kâğıdı taslağı</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    <li><a class="ui-satir" href="/ogretmen/program"><span class="ui-satir-ikon">{{ ikon('devam') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Ders programım</span><span class="ui-satir-alt">Haftalık çizelge ve zil saatleri</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% if k.rol == 'ogretmen' %}
+    <li><a class="ui-satir" href="/ogretmen/rehber"><span class="ui-satir-ikon">{{ ikon('pusula') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Rehberlik</span><span class="ui-satir-alt">Rehber sınıf takibi ve raporlar</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% endif %}
+    <li><a class="ui-satir" href="/ogretmen/onay"><span class="ui-satir-ikon">{{ ikon('gorev') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Veli onayı iste</span><span class="ui-satir-alt">Gezi ve etkinlik izin formları</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% if k.rol == 'ogretmen' %}
+    <li><a class="ui-satir" href="/ogretmen/tesekkur"><span class="ui-satir-ikon">{{ ikon('kalp') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Teşekkür kartı gönder</span><span class="ui-satir-alt">Öğrenci başarısını takdir et</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% endif %}
+  </ul>
 </section>
+
 <section class="kart">
-  <h2>Belgeler</h2>
-  <div class="karo-izgara">
-    <a class="tus ikincil" href="/ogretmen/pdf">📎 PDF gönder</a>
-    <a class="tus ikincil" href="/ogretmen/soru-katki">🧩 Soru havuzuna katkı</a>
-    {% if KUTUPHANE is defined %}<a class="tus ikincil" href="/kutuphane">📚 Kütüphane</a>{% endif %}
-  </div>
+  <h2>Belgeler ve araçlar</h2>
+  <ul class="ui-grup">
+    <li><a class="ui-satir" href="/ogretmen/pdf"><span class="ui-satir-ikon">{{ ikon('yukle') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">PDF gönder</span><span class="ui-satir-alt">Sınıflara çalışma kâğıdı paylaş</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    <li><a class="ui-satir" href="/ogretmen/tahtaya-gonder"><span class="ui-satir-ikon">{{ ikon('tahta') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Tahtaya dosya gönder</span><span class="ui-satir-alt">Akıllı tahtaya anında aktarım</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    <li><a class="ui-satir" href="/ogretmen/soru-katki"><span class="ui-satir-ikon">{{ ikon('parca') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Soru havuzuna katkı</span><span class="ui-satir-alt">Yeni soru ve PDF ekle</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% if KUTUPHANE is defined %}
+    <li><a class="ui-satir" href="/kutuphane"><span class="ui-satir-ikon">{{ ikon('kitap') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Kütüphane</span><span class="ui-satir-alt">Kitap kataloğu ve ödünç işlemleri</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% endif %}
+    <li><a class="ui-satir" href="/static/farabi-kilavuz.html"><span class="ui-satir-ikon">{{ ikon('bilgi') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Farabi kullanma kılavuzu</span><span class="ui-satir-alt">Tahta asistanı kullanım rehberi</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+  </ul>
 </section>
+
+<section class="kart">
+  <h2>İletişim ve güvenlik</h2>
+  <ul class="ui-grup">
+    <li><a class="ui-satir" href="/sohbet"><span class="ui-satir-ikon">{{ ikon('sohbet') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Sohbet odası</span><span class="ui-satir-alt">Öğretmenler ve yöneticiler</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% if k.rol == 'ogretmen' %}
+    <li><a class="ui-satir" href="/kutu"><span class="ui-satir-ikon">{{ ikon('kutu') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Dilek İstek Şikayet Kutusu</span><span class="ui-satir-alt">Yöneticiye doğrudan ilet</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    {% endif %}
+    <li><a class="ui-satir" href="/acil"><span class="ui-satir-ikon tehlike">{{ ikon('acil') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Acil Durum</span><span class="ui-satir-alt">Alarm başlat veya konum paylaş</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+  </ul>
+</section>
+
 <section class="kart">
   <h2>Oyun ve keşif</h2>
-  <div class="karo-izgara">
-    <a class="tus ikincil" href="/ogretmen/atlas">🗺️ Farabi Atlas</a>
-    <a class="tus ikincil" href="/ogretmen/cografya">🌍 Coğrafya Harita Oyunu</a>
-  </div>
+  <ul class="ui-grup">
+    <li><a class="ui-satir" href="/ogretmen/atlas"><span class="ui-satir-ikon">{{ ikon('harita') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Farabi Atlas</span><span class="ui-satir-alt">Çevrimdışı Türkiye ve Dünya haritaları</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+    <li><a class="ui-satir" href="/ogretmen/cografya"><span class="ui-satir-ikon">{{ ikon('dunya') }}</span><span class="ui-satir-govde"><span class="ui-satir-baslik">Coğrafya Harita Oyunu</span><span class="ui-satir-alt">Etkileşimli harita pratiği</span></span><span class="ui-satir-sag">{{ ikon('ok-sag') }}</span></a></li>
+  </ul>
 </section>
 {% endblock %}

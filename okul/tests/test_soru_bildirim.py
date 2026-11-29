@@ -183,5 +183,5 @@ def test_soru_isaretle_partial_tek_tik_dugmesi():
 
     html = deps.TEMPLATES.get_template("ogretmen/_soru_isaretle.html").render(soru_id=77, kaynak="odev")
     onde, _, details = html.partition("<details")
-    assert "🚩 Hatalı — iptal et" in onde and 'data-tur="sacma"' in onde and 'data-soru-id="77"' in onde
+    assert "Hatalı — iptal et" in onde and 'data-tur="sacma"' in onde and 'data-soru-id="77"' in onde
     assert "data-isaretle-kap" in onde and 'data-tur="cevap"' in details

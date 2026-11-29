@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import sinav_satiri %}
+{% from "_makrolar.html" import ikon, sinav_satiri %}
 {% block baslik %}Sınavlar — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Sınav takvimi</h1>
-<p><a class="tus ikincil" href="/ogretmen/sinav-hazirla">📝 Sınav kâğıdı hazırla</a></p>
+<p><a class="tus ikincil" href="/ogretmen/sinav-hazirla">{{ ikon('sinav', 'kucuk') }} Sınav kâğıdı hazırla</a></p>
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 
 <section class="kart">

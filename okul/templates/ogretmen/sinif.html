@@ -1,39 +1,69 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import vesikalik %}
+{% from "_makrolar.html" import ikon, vesikalik, bos_durum %}
 {% block baslik %}{{ sinif }} — Dijital Okul{% endblock %}
 {% block icerik %}
-<p class="kucuk"><a href="/ogretmen">← Sınıflarım</a></p>
+<p class="kucuk" style="margin:0 0 .4rem"><a href="/ogretmen?sekme=siniflar#siniflar" style="display:inline-flex;align-items:center;gap:.25rem;min-height:44px;text-decoration:none;">{{ ikon('ok-sol', 'kucuk') }} Sınıflarım</a></p>
 <h1>{{ sinif }} sınıf listesi</h1>
-{% if k.rol == 'ogretmen' %}<p><a class="tus ikincil" href="/ogretmen/tesekkur?sinif={{ sinif|urlencode }}">💌 Teşekkür kartı gönder</a></p>{% endif %}
-{% if MODULLER is defined %}<p><a class="tus ikincil" href="/ogretmen/gelisim/{{ sinif }}">📈 Gelişim raporu</a> <a class="tus ikincil" href="/ogretmen/liderlik/{{ sinif }}">🏆 Liderlik</a></p>{% endif %}
+
+<div class="tuslar" style="margin:0 0 .9rem;">
+  {% if k.rol == 'ogretmen' %}<a class="tus ikincil kucuk" href="/ogretmen/tesekkur?sinif={{ sinif|urlencode }}">{{ ikon('kalp', 'kucuk') }} Teşekkür kartı</a>{% endif %}
+  {% if MODULLER is defined %}
+  <a class="tus ikincil kucuk" href="/ogretmen/gelisim/{{ sinif }}">{{ ikon('grafik', 'kucuk') }} Gelişim</a>
+  <a class="tus ikincil kucuk" href="/ogretmen/liderlik/{{ sinif }}">{{ ikon('kupa', 'kucuk') }} Liderlik</a>
+  {% endif %}
+</div>
+
 {% if devamsiz is defined and devamsiz is not none %}
 <section class="kart" aria-labelledby="devamsizlik">
-  <h2 id="devamsizlik">Devamsızlık</h2>
+  <h2 id="devamsizlik">{{ ikon('devam') }} Devamsızlık</h2>
   <p style="margin:0"><b>Bugün yok:</b>
     {% for no, n in devamsiz.bugun %}{{ ad[no] }} ({{ n }} ders){{ ', ' if not loop.last }}{% else %}<span class="soluk">kayıt yok</span>{% endfor %}</p>
-  <p class="kucuk" style="margin:.5rem 0 0"><b>Son 14 günde 3+ gün yok:</b>
+  <p class="kucuk" style="margin:.45rem 0 0"><b>Son 14 günde 3+ gün yok:</b>
     {% for no, n in devamsiz.tekrar %}{{ ad[no] }} ({{ n }} gün){{ ', ' if not loop.last }}{% else %}<span class="soluk">yok</span>{% endfor %}</p>
-  <p class="kucuk soluk" style="margin:.5rem 0 0">Tahta yoklamasından, isim eşleşmesiyle. Eşleşmeyen ya da aynı isimli öğrenciler gösterilmez; izinli sayılmaz.</p>
+  <p class="kucuk soluk" style="margin:.45rem 0 0">Tahta yoklamasından, isim eşleşmesiyle. Eşleşmeyen ya da aynı isimli öğrenciler gösterilmez; izinli sayılmaz.</p>
 </section>
 {% endif %}
+
 {% set gozlemci = k.rol == 'ogretmen' and gozlem_bugun is defined %}
-{% if gozlemci %}<style>
-.gozlem-hizli { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; margin: 0; }
-.gozlem-hizli button { min-width: 40px; min-height: 40px; padding: .2rem; font-size: 1.25rem; border-radius: 10px; }
-tr.gozlendi td { background: var(--yesil-acik); }
-</style>
-<p class="kucuk soluk">Gözlemler (☹ 😐 😀 = katılım) yalnızca size görünür; yönetici, öğrenci ve veli göremez.</p>{% endif %}
+{% if gozlemci %}
+<p class="kucuk soluk" style="margin:0 0 .65rem">Katılım gözlemleri (zayıf / orta / iyi) yalnızca size görünür; yönetici, öğrenci ve veli göremez.</p>
+{% endif %}
+
 <section class="kart">
-  <div class="tablo-kap"><table>
-    <thead><tr><th></th><th class="sayi">No</th><th>Ad soyad</th><th class="sayi">Veli</th>{% if gozlemci %}<th>Gözlem</th>{% endif %}</tr></thead>
-    <tbody>
-    {% for o in ogrenciler %}{% set bugun_g = gozlem_bugun.get(o.id, []) if gozlemci else [] %}<tr id="o{{ o.id }}"{% if bugun_g %} class="gozlendi"{% endif %}><td>{{ vesikalik(o.kullanici_id, o.foto, o.ad_soyad, 36) }}</td><td class="sayi">{{ o.okul_no }}</td><td>{{ o.ad_soyad }}</td><td class="sayi">{{ o.veli_sayisi }}</td>
-      {%- if gozlemci %}<td><form class="gozlem-hizli" method="post" action="/ogretmen/gozlem"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogrenci_id" value="{{ o.id }}"><input type="hidden" name="tur" value="katilim"><input type="hidden" name="donus" value="sinif">
-        <button class="tus ikincil" name="deger" value="1" title="Katılım: zayıf" aria-label="{{ o.ad_soyad }} katılım zayıf">☹</button><button class="tus ikincil" name="deger" value="2" title="Katılım: orta" aria-label="{{ o.ad_soyad }} katılım orta">😐</button><button class="tus ikincil" name="deger" value="3" title="Katılım: iyi" aria-label="{{ o.ad_soyad }} katılım iyi">😀</button>
-        <a class="kucuk" href="/ogretmen/ogrenci/{{ o.id }}/gozlem">Gözlem/geçmiş</a></form>
-        {%- if bugun_g %}<div class="kucuk"><span class="etiket yesil">Bugün: {% for g in bugun_g %}{{ ['', '☹', '😐', '😀'][g.deger] if g.deger else '📝' }}{% endfor %}</span></div>{% endif %}</td>{% endif %}</tr>
-    {% else %}<tr><td colspan="{{ 5 if gozlemci else 4 }}" class="bos">Bu sınıfta kayıtlı öğrenci yok.</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
+  {% if ogrenciler %}
+  <ul class="ui-ogr-liste">
+  {% for o in ogrenciler %}
+    {% set bugun_g = gozlem_bugun.get(o.id, []) if gozlemci else [] %}
+    <li class="ui-ogr-satir{{ ' gozlendi' if bugun_g }}" id="o{{ o.id }}">
+      <div class="ui-ogr-ust">
+        {{ vesikalik(o.kullanici_id, o.foto, o.ad_soyad, 40) }}
+        <div style="min-width:0;flex:1;">
+          <div class="ui-ogr-ad">{{ o.ad_soyad }}</div>
+          <div class="ui-ogr-meta">No {{ o.okul_no }} · {{ o.veli_sayisi }} veli</div>
+        </div>
+        {% if bugun_g %}
+        <span class="etiket yesil">Bugün: {% for g in bugun_g %}{{ ['', 'Zayıf', 'Orta', 'İyi'][g.deger] if g.deger else 'Not' }}{{ ', ' if not loop.last }}{% endfor %}</span>
+        {% endif %}
+      </div>
+      {% if gozlemci %}
+      <div class="ui-ogr-alt">
+        <form class="ui-katilim-bar" method="post" action="/ogretmen/gozlem">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="ogrenci_id" value="{{ o.id }}">
+          <input type="hidden" name="tur" value="katilim">
+          <input type="hidden" name="donus" value="sinif">
+          <button type="submit" name="deger" value="1" title="Katılım: zayıf" aria-label="{{ o.ad_soyad }} katılım zayıf">{{ ikon('zayif') }}</button>
+          <button type="submit" name="deger" value="2" title="Katılım: orta" aria-label="{{ o.ad_soyad }} katılım orta">{{ ikon('orta') }}</button>
+          <button type="submit" name="deger" value="3" title="Katılım: iyi" aria-label="{{ o.ad_soyad }} katılım iyi">{{ ikon('iyi') }}</button>
+        </form>
+        <a class="tus ikincil kucuk" href="/ogretmen/ogrenci/{{ o.id }}/gozlem">Gözlem / geçmiş</a>
+      </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  {{ bos_durum('kisi', 'Bu sınıfta kayıtlı öğrenci yok.') }}
+  {% endif %}
 </section>
 {% endblock %}

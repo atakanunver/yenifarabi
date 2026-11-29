@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import vesikalik %}
+{% from "_makrolar.html" import ikon, vesikalik %}
 {% block baslik %}Profilim — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Profilim</h1>
@@ -62,7 +62,10 @@
 </section>
 <section class="kart">
   <h2>Hesap</h2>
-  <a class="tus ikincil" href="/sifre">Şifremi değiştir</a>
+  <div class="tuslar" style="margin-top:.5rem;">
+    <a class="tus ikincil" href="/sifre">Şifremi değiştir</a>
+    <form method="post" action="/cikis" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike">{{ ikon('cikis', 'kucuk') }} Oturumu kapat</button></form>
+  </div>
 </section>
 <script src="/static/foto.js?v=1" defer></script>
 {% endblock %}

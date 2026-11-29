@@ -58,7 +58,7 @@ def test_sinif_listesinden_tek_dokunus_ve_bugun_isareti(istemci, ornek, conn):
     r = ekle(istemci, csrf, ornek["ogr1"], donus="sinif", deger="2")
     assert r.status_code == 303 and r.headers["location"] == f"/ogretmen/sinif/9-A#o{ornek['ogr1']}"
     h = istemci.get("/ogretmen/sinif/9-A").text
-    assert 'class="gozlendi"' in h and "Bugün: 😐" in h
+    assert 'gozlendi' in h and "Bugün: Orta" in h
     # başka öğretmen aynı sınıf listesinde bu işareti görmez
     giris(istemci, "hoca2", "hoca2-sifre")
     h = istemci.get("/ogretmen/sinif/9-A").text
