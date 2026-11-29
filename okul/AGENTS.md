@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Dijital Okul (`okul/`)
 
 Öğrenciler, veliler, öğretmenler ve okul yöneticileri için mobil öncelikli okul portalı. Soru Maratonu, Bilgi Arenası, deneme sınav takibi, ödevler, izin dilekçeleri, anketler ve duyuruları içerir.
@@ -16,6 +20,7 @@ venv/bin/python -m pytest tests/test_odevler.py::test_adi -q  # tek test
 sudo systemctl restart farabi-okul                        # üretime alma
 journalctl -u farabi-okul.service -f                      # canlı loglar
 ```
+- Testler izoledir: `tests/conftest.py` (autouse) `AYAR` yollarını/anahtarlarını `tmp_path`'e ve boşa çeker; gerçek SMS/Telegram/internet tetiklenmez. Yeni dış uç/anahtar eklersen oraya da ekle.
 - İlk yönetici oluşturma: `venv/bin/python scripts/yonetici_olustur.py "Ad Soyad" kullanici_adi`
 - CRLF Uyarısı: `okul/` altındaki bazı dosyalar CRLF satır sonuna sahip olabilir; Python ile yazarken `newline=''` parametresi kullanılmalıdır.
 
@@ -37,6 +42,11 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `sohbet.py` | Öğretmen ve yönetici arası mesajlaşma odası |
 | `kaynaklar/` | Dış veri okuyucular (`program`, `yoklama`, `kazanim`, `soru`, `sms`, `zil`) |
 
+- Modül ayrıntıları (gayret, sudoku, push, izin, kütüphane vb. kuralları): `docs/moduller.md` — ilgili modüle dokunmadan önce oku, değişince güncelle.
+- Yeni rota modülü: `rotalar/<ad>.py` içinde `router` tanımla; `app.py`'de hem `from rotalar import (...)` listesine hem `include_router` döngüsündeki demete ekle.
+- Gizli/anahtarlar `config/gizli.json`'dadır (`gizli.example.json` şablon, repo PUBLIC); anahtar boşsa ilgili özellik/uç KAPALI (404) davranır, bu kasıtlıdır.
+- İki bağımsız systemd zamanlayıcısı `systemd/` altında (`odev-uyari`, `odul-kapat`); servis `0.0.0.0:9090` dinler.
+
 ## Uç Noktalar ve Rotalar (`rotalar/`)
 - **Genel & Kimlik:** `/giris`, `/cikis`, `/sifre-degistir`, `/profil`, `/bildirimler`
 - **Öğrenci & Veli:**
@@ -54,4 +64,4 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 1. **İki Arena Ayrımı:** smual.app üzerindeki "Bilgi Arenası" bireysel öğrenci yarışmasıdır (`okul.db`); tahtalardaki "Sınıf Arenası" ise `arenasinif/` servisidir (`veri/sonuclar.db`). İkisi birbirine bağlanmaz.
 2. **Şema Göçleri:** Veritabanı şeması `db.GOCLER` listesi üzerinden yürütülür. Mevcut göçler kesinlikle değiştirilmez; yeni göç her zaman listenin sonuna `V<N+1>` olarak eklenir ve `scripts/geri_al.py`'ye geri dönüşü yazılır.
 3. **Rol ve CSRF Kontrolü:** POST rotalarında `deps.rol(..., post=True)` ile CSRF token doğrulaması zorunludur. Yanlış role sahip kullanıcılar 404 ile karşılanır (bilgi sızdırılmaz).
-4. **Şablon ve Cache Güncellemeleri:** Şablon veya CSS/JS değişikliği yapıldığında `base.html` ve `sw.js` içindeki sürüm (`?v=N`) artırılmalıdır.
+4. **Şablon ve Cache Güncellemeleri:** Şablon veya CSS/JS değişikliği yapıldığında `base.html` içindeki `?v=` değerleri ve `sw.js` içindeki `SURUM` artırılmalıdır.
