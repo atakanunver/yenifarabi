@@ -233,3 +233,50 @@ def test_gelen_kutusu_turu_giden_kutusu_artiklarini_da_siler(monkeypatch):
     monkeypatch.setattr(sms_gonderici, "Client", lambda c: _Client())
     assert sms_gonderici.gelen_kutusunu_isle({}, lambda m: []) == 0
     assert silinenler == [40000]
+
+
+# --- Modem XML'inde geçersiz kontrol karakteri (2026-11-29 ExpatError) ---
+# Modem içeriğinde 0x06 (ACK) olan bir SMS'i XML'e ham koyuyor; XML 1.0'da
+# geçersiz olduğu için huawei_lte_api ayrıştırması tüm sayfayı düşürüyordu.
+
+def _sahte_xml_yanit(govde: bytes):
+    import requests
+
+    yanit = requests.Response()
+    yanit.status_code = 200
+    yanit.headers["Content-Type"] = "text/xml"
+    yanit._content = govde
+    return yanit
+
+
+def _sms_listesi_xml(icerik: bytes) -> bytes:
+    return (
+        b'<?xml version="1.0" encoding="UTF-8"?><response><Count>1</Count><Messages>'
+        b"<Message><Smstat>1</Smstat><Index>40001</Index><Phone>05550000001</Phone>"
+        b"<Content>" + icerik + b"</Content><Date>2026-11-29 10:00:00</Date>"
+        b"<SmsType>1</SmsType></Message></Messages></response>"
+    )
+
+
+def test_modem_xml_kontrol_karakteri_ayristirmayi_dusurmez():
+    from huawei_lte_api.Session import Session
+
+    yanit = _sahte_xml_yanit(_sms_listesi_xml(b"abc\x06def\x00\x1f\ttab"))
+    sonuc = Session._process_response_data(yanit)
+    mesajlar = sms_gonderici._yanittan_mesajlar(sonuc["response"])
+    assert len(mesajlar) == 1
+    assert mesajlar[0]["Index"] == "40001"
+    assert mesajlar[0]["Content"] == "abcdef\ttab"
+
+
+def test_xml_temizle_yalniz_gecersiz_kontrol_karakterlerini_siler():
+    ham = "a\x00\x06\x08\x0b\x0c\x0e\x1fb\t\n\rç€".encode()
+    assert sms_gonderici._xml_temizle(ham) == "ab\t\n\rç€".encode()
+
+
+def test_xml_yamasi_tek_kez_uygulanir():
+    import huawei_lte_api.Session as hl_session
+
+    onceki = hl_session.cesu8_fix
+    sms_gonderici._huawei_xml_yamasi()
+    assert hl_session.cesu8_fix is onceki

@@ -56,3 +56,4 @@ journalctl -u farabi-smssistemi.service -f                # canlı servis loglar
 2. **Fail-Closed Yoklama:** Yoklaması henüz alınmamış veya tahtası kapalı olan sınıfların velilerine yanlış devamsızlık SMS'i gönderilmez; sistem yalnızca `durum == 'alindi'` olan sınıfları işler.
 3. **Mükerrer Gönderim Koruması:** Otomasyon ve doğum günü SMS'leri gün/ders bazlı idempotency anahtarlarıyla korunur; aynı gün ikinci kez otomatik gönderim yapılmaz.
 4. **Gizli Bilgiler:** `config/gizli.json`, `config/modem.json`, `config/arac.json` ve `veri/` dizini git'e dahil edilmez; kişisel telefon numaraları testlere veya dokümantasyona yazılmaz.
+5. **Veli Mesajı Bildirimi:** `config/arac.json` içindeki `"veli_mesaj_bildirimi"` (bool, yoksa `true`) `false` ise poller velilerden gelen SMS'leri yine kaydeder/siler ama idareye özet SMS göndermez (modem kilidi alınmaz); bekleyen satırlar `bildirim_durum=2` olur.

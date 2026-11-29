@@ -13,8 +13,10 @@ yapıyor — modemin kendi Host kontrolü de böylece doğal şekilde geçiyor,
 eski `_kopru_session` Location-yeniden-yazma hack'ine gerek kalmadı.
 """
 
+import importlib
 import json
 import logging
+import re
 import threading
 import time
 from pathlib import Path
@@ -29,6 +31,42 @@ from huawei_lte_api.enums.sms import BoxTypeEnum, TextModeEnum
 from gonderim import is_ascii
 
 log = logging.getLogger("smssistemi.modem")
+
+
+# 2026-11-29: Modem, içeriğinde kontrol baytı (ör. 0x06 ACK) olan bir SMS'i
+# XML yanıtına ham koyuyor; XML 1.0'da geçersiz olduğundan expat "not
+# well-formed" atıp gelen kutusu sayfasının tamamını düşürüyordu (hiçbir
+# mesaj kaydedilmiyor/silinmiyor, kutu tıkanıyordu). Tab/LF/CR kalır.
+_XML_GECERSIZ = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _xml_temizle(blob: bytes) -> bytes:
+    return _XML_GECERSIZ.sub(b"", blob)
+
+
+def _huawei_xml_yamasi() -> None:
+    """huawei_lte_api'nin XML ayrıştırma öncesi çağırdığı `Session.cesu8_fix`
+    fonksiyonunu sarar (kütüphane dosyası değişmez). Kütüphane sürümüne
+    bağımlı: `Session._process_response_data` içinde
+    `xmltodict.parse(cesu8_fix(data))` çağrısı ve modül düzeyinde `cesu8_fix`
+    olmalı (huawei_lte_api 1.x'te doğrulandı); kütüphane güncellenirse bu
+    yama yeniden kontrol edilmeli. Tekrar çağrılırsa ikinci kez sarmaz."""
+    modul = importlib.import_module("huawei_lte_api.Session")
+    orijinal = getattr(modul, "cesu8_fix", None)
+    if orijinal is None:
+        log.warning("huawei_lte_api.Session.cesu8_fix yok; XML temizleme yaması uygulanamadı")
+        return
+    if getattr(orijinal, "_farabi_xml_yamasi", False):
+        return
+
+    def cesu8_fix_temiz(blob: bytes) -> bytes:
+        return orijinal(_xml_temizle(blob))
+
+    cesu8_fix_temiz._farabi_xml_yamasi = True
+    modul.cesu8_fix = cesu8_fix_temiz
+
+
+_huawei_xml_yamasi()
 
 # Modemde tek oturum olur: toplu_gonder, gelen kutusu okuma ve bildirim
 # gönderimi bu kilit altında bağlanır. RLock: bildirim akışı kilidi tutarken

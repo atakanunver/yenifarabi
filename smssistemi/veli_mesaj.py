@@ -229,6 +229,14 @@ def bildirim_gonder(conn, ayarlar: dict, yonetim: list[tuple[str, str]]) -> int:
     return len(ids)
 
 
+def bildirimleri_atla(conn) -> int:
+    """Bildirim kapalıyken bekleyen (0) satırları 'gerek yok' (2) yapar; ayar sonra
+    açılırsa birikmiş eski mesajlar için toplu SMS gitmez. Dönen: işaretlenen sayı."""
+    cur = conn.execute("UPDATE veli_mesajlari SET bildirim_durum = 2 WHERE bildirim_durum = 0")
+    conn.commit()
+    return cur.rowcount
+
+
 def tur_calistir() -> dict:
     """Tek poller turu (senkron). Dönen: sadece sayılar."""
     import arac_api  # geç içe aktarma: döngüsel bağımlılık riskini önler
@@ -249,7 +257,11 @@ def tur_calistir() -> dict:
     conn = db.baglanti()
     try:
         spam_temizle(conn)
-        ozet["bildirilen"] = bildirim_gonder(conn, ayarlar, yonetim)
+        # config/arac.json "veli_mesaj_bildirimi": yalnız açıkça false ise kapalı (yoksa açık).
+        if arac_api.ayar().get("veli_mesaj_bildirimi", True) is False:
+            bildirimleri_atla(conn)
+        else:
+            ozet["bildirilen"] = bildirim_gonder(conn, ayarlar, yonetim)
     finally:
         conn.close()
     return ozet

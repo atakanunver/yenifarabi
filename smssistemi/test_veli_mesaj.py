@@ -236,3 +236,57 @@ def test_spam_modemden_yalniz_dbye_yazildiktan_sonra_silinir(conn, monkeypatch):
     assert sms_gonderici.gelen_kutusunu_isle({}, iyi) == 2
     assert {c.args[0] for c in client.sms.delete_sms.call_args_list} == {7, 8}
     assert conn.execute("SELECT COUNT(*) FROM veli_mesajlari WHERE spam = 1").fetchone()[0] == 2
+
+
+# --- veli_mesaj_bildirimi ayarı (config/arac.json) ---
+
+def _tur_hazirla(monkeypatch, ayar_sozlugu, conn):
+    import arac_api
+
+    monkeypatch.setattr(arac_api, "ayar", lambda: ayar_sozlugu)
+    monkeypatch.setattr(arac_api, "yonetim_alicilari", lambda anahtar="yonetim": [("Y", "05551112233")])
+    monkeypatch.setattr(sms_gonderici, "modem_ayarlarini_yukle", dict)
+
+    def sahte_gelen(ayarlar, isleyici):
+        return len(isleyici([ham(1, "05550000002", "merhaba")]))
+
+    monkeypatch.setattr(sms_gonderici, "gelen_kutusunu_isle", sahte_gelen)
+    toplu = MagicMock(side_effect=lambda a, k, cb, b, s: [cb(i, t, m, "gonderildi", None) for i, t, m in k])
+    monkeypatch.setattr(sms_gonderici, "toplu_gonder", toplu)
+    return toplu
+
+
+def test_bildirim_kapaliyken_sms_gitmez_satirlar_gerek_yok(conn, monkeypatch):
+    toplu = _tur_hazirla(monkeypatch, {"veli_mesaj_bildirimi": False}, conn)
+    ozet = veli_mesaj.tur_calistir()
+    toplu.assert_not_called()
+    assert ozet == {"silinen": 1, "bildirilen": 0}
+    satir = conn.execute("SELECT bildirim_durum, metin FROM veli_mesajlari").fetchone()
+    assert satir["bildirim_durum"] == 2 and satir["metin"] == "merhaba"  # kayıt duruyor
+
+
+def test_bildirim_kapaliyken_modem_kilidi_alinmaz(conn, monkeypatch):
+    _tur_hazirla(monkeypatch, {"veli_mesaj_bildirimi": False}, conn)
+    kilit = MagicMock()
+    monkeypatch.setattr(sms_gonderici, "modem_kilidi", kilit)
+    veli_mesaj.tur_calistir()
+    kilit.acquire.assert_not_called()
+
+
+def test_bildirim_kapaliyken_cikis_talebi_yine_isaretlenir(conn, monkeypatch):
+    _tur_hazirla(monkeypatch, {"veli_mesaj_bildirimi": False}, conn)
+    monkeypatch.setattr(
+        sms_gonderici, "gelen_kutusunu_isle",
+        lambda a, isl: len(isl([ham(2, "05550000002", "listeden çıkarın")])),
+    )
+    veli_mesaj.tur_calistir()
+    assert conn.execute("SELECT cikis_talebi, bildirim_durum FROM veli_mesajlari").fetchone()[:] == (1, 2)
+
+
+@pytest.mark.parametrize("ayar_sozlugu", [{}, {"veli_mesaj_bildirimi": True}])
+def test_bildirim_ayar_yok_ya_da_acikken_eski_davranis(conn, monkeypatch, ayar_sozlugu):
+    toplu = _tur_hazirla(monkeypatch, ayar_sozlugu, conn)
+    ozet = veli_mesaj.tur_calistir()
+    toplu.assert_called_once()
+    assert ozet == {"silinen": 1, "bildirilen": 1}
+    assert conn.execute("SELECT bildirim_durum FROM veli_mesajlari").fetchone()[0] == 1
