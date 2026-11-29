@@ -4,13 +4,17 @@ Bir sınıfa tek rehber, bir öğretmene tek rehber sınıf. Atama yeni rehberi 
 öğretmenin önceki rehber sınıfı boşa çıkar. Veli telefonu = SMS kodlu giriş kimliği; rehber öğretmen telefonu
 yalnızca veli bütün çocuklarıyla kendi rehber sınıfındaysa ve numara başka hesapta yoksa anında değiştirir,
 aksi halde yönetici onayına talep düşer. Değişiklikte velinin oturumları ve eski/yeni numaranın SMS kodları silinir.
-smssistemi alıcı listesi ayrı veritabanındadır: buradaki düzeltme SMS'e yansımaz.
+smssistemi'nin kendi rehber listesi ayrı veritabanındadır: oradaki genel veli SMS'ine bu düzeltme yansımaz.
+Rehber öğretmenin SMS'inde ise telefon kaynağı PORTALDIR (sms_onizle/sms_gonder): alıcılar burada hesaplanıp
+smssistemi'ne tam liste olarak verilir.
 """
 
+import hashlib
 import sqlite3
 
 import yetki
 import zaman
+from kaynaklar import sms
 from metin import normalize_telefon
 
 SEBEPLER = {
@@ -233,3 +237,89 @@ def talep_karar(conn: sqlite3.Connection, yonetici: sqlite3.Row, talep_id: int, 
         conn.rollback()
         raise
     return sonuc
+
+
+# --- Rehber sınıf velilerine SMS (telefon kaynağı portal) -------------------------------------------------
+
+SMS_AZAMI = 300  # smssistemi VELI_AZAMI ile aynı
+SMS_HATALARI = {
+    "bos": "Mesaj boş.",
+    "uzun": f"Mesaj en fazla {SMS_AZAMI} karakter olabilir.",
+    "alici": "Bu sınıfta SMS gidebilecek geçerli telefonlu veli yok.",
+    "degisti": "Alıcılar önizlemeden sonra değişti (rehber ataması, sınıf listesi ya da bir telefon). Mesajı yeniden önizleyin.",
+}
+
+
+def sms_alicilari(conn: sqlite3.Connection, sinif: str) -> dict:
+    """Sınıfın aktif bağlı velilerinin SMS alıcıları: {'telefonlar': sıralı benzersiz geçerli numaralar,
+    'veli': veli sayısı, 'eksik': geçerli telefonu olmayan veli sayısı}. Ortak telefon tek SMS alır."""
+    veliler = conn.execute(
+        "SELECT DISTINCT u.id, u.telefon FROM veli_ogrenci vo JOIN kullanici u ON u.id = vo.veli_id"
+        " JOIN ogrenci o ON o.id = vo.ogrenci_id WHERE o.sinif = ? AND u.rol = 'veli' AND u.aktif = 1",
+        (sinif,),
+    ).fetchall()
+    telefonlar, eksik = set(), 0
+    for v in veliler:
+        tel = normalize_telefon(v["telefon"])
+        if tel is None:
+            eksik += 1
+        else:
+            telefonlar.add(tel)
+    return {"telefonlar": sorted(telefonlar), "veli": len(veliler), "eksik": eksik}
+
+
+def alici_ozeti(telefonlar: list[str]) -> str:
+    """Sözleşme (smssistemi arac_api.alici_ozeti ile aynı): sha256 hex(sıralı benzersiz telefonlar, '\\n' ile birleşik)."""
+    return hashlib.sha256("\n".join(sorted(set(telefonlar))).encode()).hexdigest()
+
+
+def _sms_sinifi(conn: sqlite3.Connection, k: sqlite3.Row) -> str:
+    sinif = yetki.rehber_sinifi(conn, k["id"]) if k["rol"] == "ogretmen" else None
+    if sinif is None:
+        raise PermissionError
+    return sinif
+
+
+def sms_metin(ham: str) -> str:
+    metin = " ".join((ham or "").split())
+    if not metin:
+        raise ValueError(SMS_HATALARI["bos"])
+    if len(metin) > SMS_AZAMI:
+        raise ValueError(SMS_HATALARI["uzun"])
+    return metin
+
+
+def sms_onizle(conn: sqlite3.Connection, k: sqlite3.Row, ham_metin: str, ip: str | None = None) -> dict:
+    """Sınıf öğretmenin rehber atamasından belirlenir (istemciden gelmez). Rehber değilse PermissionError (rota 404);
+    metin/alıcı sorunu ValueError; SMS servisi hatası sms.SmsHatasi. Dönüş: taslak_id, sinif, metin, alici, eksik, veli.
+    Telefon dönmez, taslağa telefon da gitmez (yalnız özet + sayı)."""
+    sinif = _sms_sinifi(conn, k)
+    metin = sms_metin(ham_metin)
+    a = sms_alicilari(conn, sinif)
+    if not a["telefonlar"]:
+        raise ValueError(SMS_HATALARI["alici"])
+    t = sms.rehber_taslak(k["id"], sinif, metin, alici_ozeti(a["telefonlar"]), len(a["telefonlar"]))
+    yetki.erisim_kaydet(conn, k, f"rehber_sms_onizle:{sinif}:{len(a['telefonlar'])}", None, ip)
+    return {
+        "taslak_id": t["taslak_id"], "sinif": sinif, "metin": metin,
+        "alici": len(a["telefonlar"]), "eksik": a["eksik"], "veli": a["veli"],
+    }
+
+
+def sms_gonder(conn: sqlite3.Connection, k: sqlite3.Row, taslak_id: str, ip: str | None = None) -> bool:
+    """Onay: sınıf ve alıcı kümesi ŞİMDİ yeniden hesaplanır; SMS servisi küme özetini taslaktakiyle karşılaştırır,
+    farklıysa ValueError('degisti'). Dönüş: True = yeni kuyruğa alındı, False = bu taslak zaten gönderilmişti."""
+    sinif = _sms_sinifi(conn, k)
+    a = sms_alicilari(conn, sinif)
+    if not a["telefonlar"]:
+        raise ValueError(SMS_HATALARI["alici"])
+    try:
+        s = sms.rehber_gonder(taslak_id, k["id"], sinif, a["telefonlar"])
+    except sms.SmsHatasi as e:
+        if e.kod == 404:  # taslak yok ya da başkasının/başka sınıfın: bilgi sızdırma
+            raise PermissionError from None
+        if e.kod == 409 and "değişti" in str(e):
+            raise ValueError(SMS_HATALARI["degisti"]) from None
+        raise
+    yetki.erisim_kaydet(conn, k, f"rehber_sms_gonder:{sinif}:{len(a['telefonlar'])}", None, ip)
+    return not s.get("tekrar")

@@ -14,6 +14,7 @@ mevcut modem göndericisiyle (sms_gonderici.toplu_gonder) yapılır, sonuçlar
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import json
 import logging
@@ -44,6 +45,7 @@ GEC_KALMA_SINIRI = timedelta(
 TASLAK_OMRU = timedelta(minutes=30)
 TUM_OKUL = "TÜM OKUL"  # veli/öğrenci taslaklarında tüm sınıflar (Personel hariç); gönderimde alıcı sayısı onayı ister
 PERSONEL_SINIF = "Personel"  # rehberdeki personel (öğretmenler dahil) sınıfı
+PORTAL_REHBER_AZAMI = 120  # portal rehber SMS'inde tek gönderimdeki en çok benzersiz telefon
 TOPLU_GUNLUK_AZAMI = 500  # bir günde taslak yoluyla (veli/öğrenci/personel) gidebilecek toplam alıcı; test gönderimleri sayılmaz
 _TUM_OKUL_YAZIMLARI = {"tüm", "tum", "tüm okul", "tum okul", "tümü", "tumu", "okul", "hepsi", "herkes"}
 ZAMAN_BICIMI = "%Y-%m-%d %H:%M"
@@ -77,6 +79,17 @@ CREATE TABLE IF NOT EXISTS kisisel_taslaklari (
     gonderim_id TEXT,
     test_telefon TEXT,
     kime TEXT NOT NULL DEFAULT 'hepsi'       -- hepsi|veli|ogrenci
+);
+CREATE TABLE IF NOT EXISTS portal_rehber_taslaklari (
+    id TEXT PRIMARY KEY,            -- aynı zamanda kalıcı idempotans anahtarı (taslak kimliği)
+    sahip_id INTEGER NOT NULL,      -- portaldaki rehber öğretmenin kullanıcı kimliği
+    sinif TEXT NOT NULL,
+    metin TEXT NOT NULL,
+    alici_sayisi INTEGER NOT NULL,
+    alici_ozeti TEXT NOT NULL,      -- sha256(sıralı benzersiz telefonlar, satır sonuyla birleşik); telefonlar saklanmaz
+    olusturma TEXT NOT NULL,        -- TR yerel saat
+    durum TEXT NOT NULL DEFAULT 'taslak',    -- taslak|gonderiliyor|gonderildi
+    gonderim_id TEXT
 );
 """
 
@@ -556,6 +569,138 @@ def personel_taslak(istek: PersonelTaslakIstek):
 @router.post("/personel-gonder", dependencies=[Depends(anahtar_dogrula)])
 def personel_gonder(istek: VeliGonderIstek):
     return _taslak_gonder(istek.taslak_id, "personel")
+
+
+# --- Portal rehber SMS'i (okul/ rehber öğretmeni → kendi sınıfının velileri; 2026-11-29) ---
+# Telefon kaynağı PORTALDIR (okul.db): alıcı listesini portal gönderir, bu servis kendi rehberinden
+# alıcı BULMAZ. İki adım: taslak (metin + alıcı özeti + sayı; telefon yok) → gönder (tam liste).
+# Gönderimde liste özeti taslaktakiyle eşleşmezse gönderilmez (409). Taslak kimliği kalıcı idempotans
+# anahtarıdır: aynı taslak ikinci kez gelirse yeniden gönderilmez, ilk gonderim_id döner.
+# Metin ve telefonlar loga yazılmaz.
+_OZET_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def alici_ozeti(telefonlar) -> str:
+    """Sözleşme: sha256 hex(sıralı benzersiz telefonlar, '\\n' ile birleşik)."""
+    return hashlib.sha256("\n".join(sorted(set(telefonlar))).encode()).hexdigest()
+
+
+class PortalRehberTaslakIstek(BaseModel):
+    sahip_id: int
+    sinif: str
+    metin: str
+    alici_ozeti: str
+    alici_sayisi: int
+
+
+@router.post("/portal-rehber-taslak", dependencies=[Depends(anahtar_dogrula)])
+def portal_rehber_taslak(istek: PortalRehberTaslakIstek):
+    metin = _metin(istek.metin, VELI_AZAMI)
+    sinif = istek.sinif.strip()
+    if istek.sahip_id < 1 or not sinif or len(sinif) > 20:
+        raise HTTPException(status_code=422, detail="Sahip ya da sınıf geçersiz.")
+    if not _OZET_RE.fullmatch(istek.alici_ozeti):
+        raise HTTPException(status_code=422, detail="Alıcı özeti geçersiz.")
+    if not 1 <= istek.alici_sayisi <= PORTAL_REHBER_AZAMI:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Alıcı sayısı 1-{PORTAL_REHBER_AZAMI} olmalı.",
+        )
+    tid = secrets.token_hex(8)
+    conn = db.baglanti()
+    try:
+        conn.execute(
+            "INSERT INTO portal_rehber_taslaklari "
+            "(id, sahip_id, sinif, metin, alici_sayisi, alici_ozeti, olusturma) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (tid, istek.sahip_id, sinif, metin, istek.alici_sayisi, istek.alici_ozeti,
+             simdi().strftime(ZAMAN_BICIMI)),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "taslak_id": tid,
+        "alici_sayisi": istek.alici_sayisi,
+        "gecerlilik_dk": int(TASLAK_OMRU.total_seconds() // 60),
+    }
+
+
+class PortalRehberGonderIstek(BaseModel):
+    taslak_id: str
+    sahip_id: int
+    sinif: str
+    telefonlar: list[str]
+
+
+def _portal_bugun_giden(conn) -> int:
+    bugun = simdi().strftime("%Y-%m-%d")
+    return conn.execute(
+        "SELECT COALESCE(SUM(alici_sayisi), 0) FROM portal_rehber_taslaklari"
+        " WHERE durum IN ('gonderiliyor', 'gonderildi') AND olusturma LIKE ?",
+        (bugun + "%",),
+    ).fetchone()[0]
+
+
+@router.post("/portal-rehber-gonder", dependencies=[Depends(anahtar_dogrula)])
+def portal_rehber_gonder(istek: PortalRehberGonderIstek):
+    conn = db.baglanti()
+    try:
+        t = conn.execute(
+            "SELECT * FROM portal_rehber_taslaklari WHERE id = ?", (istek.taslak_id,)
+        ).fetchone()
+        if t is None or t["sahip_id"] != istek.sahip_id or t["sinif"] != istek.sinif.strip():
+            raise HTTPException(status_code=404, detail="Böyle bir taslak yok; yeni taslak oluştur.")
+        if t["durum"] == "gonderildi":  # idempotans: ikinci onay yeniden göndermez
+            return {"gonderim_id": t["gonderim_id"], "alici_sayisi": t["alici_sayisi"], "tekrar": True}
+        if t["durum"] == "gonderiliyor":
+            raise HTTPException(status_code=409, detail="Bu taslak şu an gönderiliyor; birkaç saniye sonra bakın.")
+        if _suresi_doldu(t["olusturma"]):
+            raise HTTPException(status_code=410, detail="Taslağın süresi doldu; yeni taslak oluştur.")
+        telefonlar = set()
+        for ham in istek.telefonlar:
+            tel = gonderim.normalize_phone(ham)
+            if not gonderim.is_valid_phone(tel):
+                raise HTTPException(status_code=422, detail="Alıcı listesinde geçersiz telefon var.")
+            telefonlar.add(tel)
+        if not telefonlar:
+            raise HTTPException(status_code=422, detail="Alıcı listesi boş.")
+        if len(telefonlar) > PORTAL_REHBER_AZAMI:
+            raise HTTPException(status_code=422, detail=f"En çok {PORTAL_REHBER_AZAMI} alıcı gönderilebilir.")
+        if alici_ozeti(telefonlar) != t["alici_ozeti"] or len(telefonlar) != t["alici_sayisi"]:
+            raise HTTPException(
+                status_code=409, detail="Alıcı listesi önizlemeden sonra değişti; yeniden önizleyin."
+            )
+        if _bugun_giden(conn) + _portal_bugun_giden(conn) + len(telefonlar) > TOPLU_GUNLUK_AZAMI:
+            raise HTTPException(status_code=429, detail=f"Günlük toplu SMS sınırı ({TOPLU_GUNLUK_AZAMI} alıcı) aşılır.")
+        cur = conn.execute(
+            "UPDATE portal_rehber_taslaklari SET durum = 'gonderiliyor' WHERE id = ? AND durum = 'taslak'",
+            (t["id"],),
+        )
+        conn.commit()
+        if cur.rowcount != 1:  # eşzamanlı ikinci onay kaybetti: tek gönderim
+            k = conn.execute(
+                "SELECT durum, gonderim_id FROM portal_rehber_taslaklari WHERE id = ?", (t["id"],)
+            ).fetchone()
+            if k["durum"] == "gonderildi":
+                return {"gonderim_id": k["gonderim_id"], "alici_sayisi": t["alici_sayisi"], "tekrar": True}
+            raise HTTPException(status_code=409, detail="Bu taslak şu an gönderiliyor; birkaç saniye sonra bakın.")
+        etiket = f"{t['sinif']} veli"
+        try:
+            gid = gonder([(etiket, tel, t["metin"]) for tel in sorted(telefonlar)])
+        except Exception:  # noqa: BLE001 — hiçbir şey gitmediyse taslak serbest kalır
+            conn.execute("UPDATE portal_rehber_taslaklari SET durum = 'taslak' WHERE id = ?", (t["id"],))
+            conn.commit()
+            log.error("portal rehber gönderimi başlatılamadı: taslak %s", t["id"])
+            raise HTTPException(status_code=500, detail="Gönderim başlatılamadı.") from None
+        conn.execute(
+            "UPDATE portal_rehber_taslaklari SET durum = 'gonderildi', gonderim_id = ? WHERE id = ?",
+            (gid, t["id"]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    log.info("portal rehber gönderimi: %s, %d alıcı", gid, len(telefonlar))
+    return {"gonderim_id": gid, "alici_sayisi": len(telefonlar), "tekrar": False}
 
 
 # --- Kişiye özel SMS (okul_no ile öğrenci + velileri; {ad} doldurulur) ---

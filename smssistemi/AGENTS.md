@@ -45,6 +45,7 @@ journalctl -u farabi-smssistemi.service -f                # canlı servis loglar
 - **Makine & Entegrasyon API'leri:**
   - `POST /api/arac/{veli,ogrenci,personel}-taslak` → SMS taslağı oluşturma (alıcı sayısı ve önizleme döner)
   - `POST /api/arac/{veli,ogrenci,personel}-gonder` → Taslağı onaylayıp gönderme (`alici_sayisi` doğrulaması zorunlu)
+  - `POST /api/arac/portal-rehber-taslak` & `POST /api/arac/portal-rehber-gonder` → Portal (okul/) rehber öğretmeninin kendi sınıf velilerine SMS'i: alıcı listesini PORTAL gönderir (bu servis rehberinden alıcı bulmaz); taslak yalnız metin + alıcı özeti/sayısı alır, gönderim tam listeyi özetle doğrular (uyuşmazsa 409); taslak kimliği kalıcı idempotans anahtarıdır (`portal_rehber_taslaklari`), ikinci onay `tekrar: true` ile ilk `gonderim_id`'yi döner. Metin/telefon loga yazılmaz
   - `POST /api/arac/kod-sms` → Tek kullanımlık SMS onay kodu gönderme (hız sınırlamalı)
   - `POST /api/arac/hareket-uyari` & `POST /api/arac/acil` → Kamera hareket ve acil durum uyarı SMS'leri
   - `GET /api/panel/otomasyon-durum` → Dashboard Bugün sayfası kartı için günlük devamsızlık SMS özeti

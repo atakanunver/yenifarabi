@@ -7,9 +7,31 @@
 <p class="kart bos">Size rehber sınıf atanmamış. Rehberlik ataması okul yönetimi tarafından yapılır.</p>
 {% else %}
 <h1>{{ sinif }} · veli iletişim</h1>
-<p class="soluk kucuk">Bu bilgiler yalnızca rehber öğretmen olarak size görünür; her görüntüleme kayda geçer. Telefon velinin giriş kimliğidir: değişince velinin açık oturumları kapanır, yeni numarayla SMS koduyla girer. Buradaki düzeltme okul SMS listesine otomatik yansımaz.</p>
+<p class="soluk kucuk">Bu bilgiler yalnızca rehber öğretmen olarak size görünür; her görüntüleme kayda geçer. Telefon velinin giriş kimliğidir: değişince velinin açık oturumları kapanır, yeni numarayla SMS koduyla girer.</p>
 {% if mesaj %}<p class="kart bilgi" role="status">{{ mesaj }}</p>{% endif %}
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+<section class="kart" id="sms">
+  <h2>{{ sinif }} velilerine SMS</h2>
+  {% if onizleme %}
+  <p><b>{{ onizleme.alici }}</b> telefona gidecek{% if onizleme.eksik %} · <span class="etiket sari">{{ onizleme.eksik }} velinin geçerli telefonu yok, SMS gitmeyecek</span>{% endif %}</p>
+  <p style="white-space:pre-wrap">{{ onizleme.metin }}</p>
+  <p class="soluk kucuk">Aynı telefonu paylaşan veliler tek SMS alır. Onay anında liste yeniden hesaplanır; bu arada bir telefon, sınıf listesi ya da rehber atamanız değişirse gönderilmez ve yeniden önizlemeniz istenir. Taslak 30 dakika geçerlidir.</p>
+  <form method="post" action="/ogretmen/rehber/sms/gonder">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="taslak_id" value="{{ onizleme.taslak_id }}">
+    <div class="tuslar"><button class="tus tam">Gönder</button><a class="tus ikincil" href="/ogretmen/rehber#sms">Vazgeç</a></div>
+  </form>
+  {% else %}
+  <p class="soluk kucuk">Mesaj yalnızca kendi rehber sınıfınızın velilerine gider ve önce önizlenir.
+    {% if sms_alici %}Şu an {{ sms_alici.telefonlar|length }} telefona gidecek{% if sms_alici.eksik %}; {{ sms_alici.eksik }} velinin geçerli telefonu yok{% endif %}.{% endif %}</p>
+  <form method="post" action="/ogretmen/rehber/sms/onizle">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="sms-metin">Mesaj <span class="soluk kucuk">(en çok {{ sms_azami }} karakter)</span></label>
+    <textarea id="sms-metin" name="metin" rows="4" maxlength="{{ sms_azami }}" required>{{ sms_metin }}</textarea>
+    <div class="tuslar"><button class="tus tam">Önizle</button></div>
+  </form>
+  {% endif %}
+</section>
 {% for o in ogrenciler %}
 <section class="kart">
   <h2>{{ o.ad_soyad }} <span class="soluk kucuk">· {{ o.okul_no }}</span></h2>

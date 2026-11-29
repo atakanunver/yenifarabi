@@ -9,7 +9,7 @@ from kaynaklar import KaynakHatasi
 
 
 class SmsHatasi(KaynakHatasi):
-    pass
+    kod: int | None = None  # SMS servisinin HTTP durum kodu (yanıt geldiyse)
 
 
 def kod_gonder(telefon: str, metin: str) -> None:
@@ -95,13 +95,15 @@ def _panel(yontem: str, yol: str, json: dict | None = None):
             ayrinti = veri.get("detail") if isinstance(veri, dict) else None
         except ValueError:
             ayrinti = None
-        raise SmsHatasi(
+        hata = SmsHatasi(
             ayrinti
             if isinstance(ayrinti, str)
             else _PANEL_MESAJLARI.get(
                 r.status_code, f"SMS servisi hata verdi ({r.status_code})."
             )
         )
+        hata.kod = r.status_code
+        raise hata
     try:
         veri = r.json()
     except ValueError as e:
@@ -155,3 +157,27 @@ def gonderim(gonderim_id: str) -> dict:
 
 def tekrar(gonderim_id: str) -> dict:
     return _panel("POST", f"/gonderim/{_gid(gonderim_id)}/tekrar")
+
+
+# --- Rehber öğretmen SMS'i: telefon kaynağı PORTAL, alıcı listesini portal gönderir --------------------
+
+
+def rehber_taslak(sahip_id: int, sinif: str, metin: str, alici_ozeti: str, alici_sayisi: int) -> dict:
+    """Telefon göndermez: yalnız metin + alıcı kümesinin özeti/sayısı. Dönüş: taslak_id, alici_sayisi, gecerlilik_dk."""
+    return _panel(
+        "POST",
+        "/portal-rehber-taslak",
+        {"sahip_id": sahip_id, "sinif": sinif, "metin": metin, "alici_ozeti": alici_ozeti, "alici_sayisi": alici_sayisi},
+    )
+
+
+def rehber_gonder(taslak_id: str, sahip_id: int, sinif: str, telefonlar: list[str]) -> dict:
+    """Tam onaylı liste tek iş olarak kuyruğa girer. Dönüş: gonderim_id, alici_sayisi, tekrar (aynı taslak daha önce gitmişse True).
+    SmsHatasi.kod 409 = liste önizlemeden sonra değişti ya da taslak şu an gönderiliyor."""
+    if not re.fullmatch(r"[0-9a-f]{1,32}", taslak_id or ""):
+        raise SmsHatasi("Geçersiz taslak.")
+    return _panel(
+        "POST",
+        "/portal-rehber-gonder",
+        {"taslak_id": taslak_id, "sahip_id": sahip_id, "sinif": sinif, "telefonlar": telefonlar},
+    )
