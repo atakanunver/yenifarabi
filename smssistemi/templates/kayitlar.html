@@ -2,25 +2,73 @@
 {% block baslik_etiketi %}Kayıtlar — SMS Sistemi{% endblock %}
 {% block icerik %}
 <div class="sayfa-giris">
-  <p class="ust-yazi">Kayıtlar</p>
-  <h1 class="sayfa-baslik">Geçmiş Gönderimler</h1>
+  <p class="ust-yazi">Gönderim Arşivi</p>
+  <h1 class="sayfa-baslik">Mesaj Kayıtları</h1>
+  <p class="sayfa-aciklama">Gönderimleri alıcıya veya toplu pakete göre inceleyin.</p>
 </div>
-<section class="p-0">
-<div class="tablo-kaydir">
-<table>
-  <thead><tr><th>Tarih</th><th>Toplam</th><th>Başarılı</th><th>Hatalı</th><th></th></tr></thead>
-  <tbody>
-    {% for o in ozetler %}
-    <tr>
-      <td>{{ o.ilk_zaman }}</td>
-      <td>{{ o.toplam }}</td>
-      <td>{{ o.basarili }}</td>
-      <td>{{ o.hatali }}</td>
-      <td><a href="/durum/{{ o.gonderim_id }}">Detay</a></td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<nav class="kayit-sekmeler" aria-label="Kayıt görünümü">
+  <a class="sekme-btn {% if gorunum == 'mesajlar' %}aktif{% endif %}" href="/kayitlar?gorunum=mesajlar">Mesaj Kayıtları</a>
+  <a class="sekme-btn {% if gorunum == 'paketler' %}aktif{% endif %}" href="/kayitlar?gorunum=paketler">Toplu Paketler</a>
+</nav>
+<div class="kayit-kpi" aria-label="Kayıt özeti">
+  <div><span>Toplam Kayıt</span><strong class="tabular-nums">{{ kayitlar.istatistik.toplam or 0 }}</strong></div>
+  <div><span>Başarılı</span><strong class="tabular-nums kayit-yesil">{{ kayitlar.istatistik.basarili or 0 }}</strong></div>
+  <div><span>Hatalı</span><strong class="tabular-nums kayit-kirmizi">{{ kayitlar.istatistik.hatali or 0 }}</strong></div>
+  <div><span>Gönderen Hat</span><strong>{{ gonderen_hat or 'Modem SIM (otomatik)' }}</strong></div>
 </div>
+{% if gorunum == 'mesajlar' %}
+<form method="get" action="/kayitlar" class="kayit-filtre">
+  <input type="hidden" name="gorunum" value="{{ gorunum }}">
+  <label>Arama
+    <input type="search" name="q" value="{{ q }}" placeholder="Numara, isim veya mesaj">
+  </label>
+  <label>Durum
+    <select name="durum">
+      <option value="">Tümü</option>
+      <option value="gonderildi" {% if durum == 'gonderildi' %}selected{% endif %}>Başarılı</option>
+      <option value="hata" {% if durum == 'hata' %}selected{% endif %}>Hatalı</option>
+    </select>
+  </label>
+  <label>Tarih
+    <input type="date" name="tarih" value="{{ tarih }}">
+  </label>
+  <div class="kayit-filtre-eylem"><button type="submit">Filtrele</button><a class="ikincil-btn" href="/kayitlar?gorunum={{ gorunum }}">Temizle</a></div>
+</form>
+<section class="p-0 kayit-tablo-bolumu">
+  <div class="tablo-kaydir"><table class="kayit-tablosu">
+    <thead><tr><th>Tarih / Saat</th><th>Gönderen</th><th>Alıcı / Numara</th><th>Mesaj Özeti</th><th>Durum</th></tr></thead>
+    <tbody>
+    {% for k in kayitlar.satirlar %}
+      <tr>
+        <td class="tabular-nums kayit-zaman" title="{{ k.zaman }}">{{ k.tarih_saat }}</td>
+        <td><span class="kayit-mono">{{ k.gonderen or gonderen_hat or 'Modem SIM' }}</span><span class="kayit-kaynak">{{ k.kaynak }}</span></td>
+        <td><strong>{{ k.isim or '—' }}</strong><span class="kayit-mono">{{ k.telefon }}</span></td>
+        <td><details class="kayit-mesaj"><summary>{{ k.mesaj_ozet }}</summary><p>{{ k.mesaj }}</p></details></td>
+        <td><span class="durum-rozet {% if k.durum == 'gonderildi' %}basarili{% else %}hatali{% endif %}">{{ 'Başarılı' if k.durum == 'gonderildi' else 'Hatalı' }}</span>
+          {% if k.hata_metni %}<span class="kayit-hata">{{ k.hata_metni }}</span>{% endif %}
+          <a class="kayit-detay" href="/durum/{{ k.gonderim_id }}">Detay</a></td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="kayit-bos">Bu filtreyle eşleşen kayıt yok.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
 </section>
+<nav class="kayit-sayfalama" aria-label="Sayfalama">
+  {% set onceki = kayitlar.sayfa - 1 %}{% set sonraki = kayitlar.sayfa + 1 %}
+  <a class="ikincil-btn {% if kayitlar.sayfa <= 1 %}pasif{% endif %}" href="/kayitlar?gorunum={{ gorunum }}&q={{ q|urlencode }}&durum={{ durum }}&tarih={{ tarih }}&sayfa={{ onceki }}" aria-disabled="{{ 'true' if kayitlar.sayfa <= 1 else 'false' }}">Önceki</a>
+  <span>Sayfa <strong class="tabular-nums">{{ kayitlar.sayfa }}</strong> / <strong class="tabular-nums">{{ kayitlar.toplam_sayfa or 1 }}</strong></span>
+  <a class="ikincil-btn {% if kayitlar.sayfa >= kayitlar.toplam_sayfa %}pasif{% endif %}" href="/kayitlar?gorunum={{ gorunum }}&q={{ q|urlencode }}&durum={{ durum }}&tarih={{ tarih }}&sayfa={{ sonraki }}" aria-disabled="{{ 'true' if kayitlar.sayfa >= kayitlar.toplam_sayfa else 'false' }}">Sonraki</a>
+</nav>
+{% else %}
+<section class="p-0 kayit-tablo-bolumu"><div class="tablo-kaydir"><table class="kayit-tablosu">
+  <thead><tr><th>Tarih / Saat</th><th>Gönderen / Kaynak</th><th>Alıcı Özeti</th><th>Mesaj Özeti</th><th>Toplam / Başarılı / Hatalı</th><th></th></tr></thead>
+  <tbody>{% for o in ozetler %}<tr>
+    <td class="tabular-nums kayit-zaman">{{ o.ilk_zaman_kisa }}</td>
+    <td><span class="kayit-mono">{{ o.gonderen or gonderen_hat or 'Modem SIM' }}</span><span class="kayit-kaynak">{{ o.kaynak }}</span></td>
+    <td>{{ o.ilk_alici_isim or '—' }}<span class="kayit-mono">{{ o.ilk_alici_telefon }}</span>{% if o.toplam > 1 %}<span class="kayit-kaynak">+{{ o.toplam - 1 }} alıcı</span>{% endif %}</td>
+    <td><details class="kayit-mesaj"><summary>{{ o.mesaj_ozet }}</summary><p>{{ o.mesaj }}</p></details></td>
+    <td class="tabular-nums">{{ o.toplam }} / {{ o.basarili }} / {{ o.hatali }}</td>
+    <td><a href="/durum/{{ o.gonderim_id }}">Detay</a></td>
+  </tr>{% else %}<tr><td colspan="6" class="kayit-bos">Henüz paket kaydı yok.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endif %}
 {% endblock %}

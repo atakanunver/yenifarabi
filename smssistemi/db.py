@@ -2,10 +2,11 @@
 tahtayoklama/dashboard'un db.py deseninin bağımsız kopyası (kod paylaşımı
 yok, bkz. docs/superpowers/specs/2026-09-19-smssistemi-design.md)."""
 
+import calendar
 import re
 import shutil
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -32,6 +33,36 @@ def utc_str_to_istanbul_str(deger: str | None) -> str | None:
         return deger
     return an.astimezone(_ISTANBUL).strftime("%Y-%m-%d %H:%M:%S")
 
+
+def utc_str_to_istanbul_dakika(deger: str | None) -> str | None:
+    if not deger:
+        return deger
+    try:
+        an = datetime.strptime(deger, "%Y-%m-%d %H:%M:%S").replace(tzinfo=_UTC)
+    except ValueError:
+        return deger
+    return an.astimezone(_ISTANBUL).strftime("%d.%m.%Y %H:%M")
+
+
+def mesaj_ozetle(mesaj: str | None, azami: int = 110) -> str:
+    metin = re.sub(r"\s*https://smual\.app/\s*$", "", mesaj or "").strip()
+    metin = re.sub(r"\s+", " ", metin)
+    return metin if len(metin) <= azami else metin[:max(0, azami - 1)] + "…"
+
+
+def gonderim_kaynagi(gonderim_id: str | None, isim: str | None = None) -> str:
+    if gonderim_id and gonderim_id.startswith("oto"):
+        return "Otomasyon"
+    if gonderim_id and gonderim_id.startswith("dgm"):
+        return "Doğum Günü"
+    if gonderim_id and gonderim_id.startswith("vm_"):
+        return "Veli Bildirimi"
+    if isim == "Dijital Okul":
+        return "Dijital Okul"
+    if isim == "okul-izin":
+        return "Veli İzni"
+    return "Panel / API"
+
 # `kisiler` tablosunun KANONİK gövdesi — tek yerden yönetilir, hem SEMA
 # (sıfırdan kurulumda) hem migration (eski kurulumu bu şekle getirirken)
 # aynı tanımı kullanır. 2026-09-20'de 'personel' + `dogum_tarihi` eklendi
@@ -57,6 +88,7 @@ CREATE TABLE IF NOT EXISTS gonderimler (
     mesaj         TEXT NOT NULL,
     durum         TEXT NOT NULL,
     hata_metni    TEXT,
+    gonderen      TEXT,
     zaman         TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -202,6 +234,9 @@ def semayi_kur() -> None:
     conn = baglanti()
     try:
         conn.executescript(SEMA)
+        gonderim_sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(gonderimler)").fetchall()]
+        if "gonderen" not in gonderim_sutunlar:
+            conn.execute("ALTER TABLE gonderimler ADD COLUMN gonderen TEXT")
         mevcut_sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(kisiler)").fetchall()]
         if "ogrenci_kisi_id" not in mevcut_sutunlar:
             conn.execute("ALTER TABLE kisiler ADD COLUMN ogrenci_kisi_id INTEGER REFERENCES kisiler (id)")
@@ -219,6 +254,16 @@ def semayi_kur() -> None:
         if "veli_rol" not in mevcut_sutunlar:
             conn.execute("ALTER TABLE kisiler ADD COLUMN veli_rol TEXT")
             conn.commit()
+
+        for indeks in (
+            "CREATE INDEX IF NOT EXISTS idx_gonderimler_gid ON gonderimler (gonderim_id)",
+            "CREATE INDEX IF NOT EXISTS idx_gonderimler_zaman ON gonderimler (zaman DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_kisiler_sinif_tur ON kisiler (sinif_id, tur)",
+            "CREATE INDEX IF NOT EXISTS idx_kisiler_ogr ON kisiler (ogrenci_kisi_id)",
+            "CREATE INDEX IF NOT EXISTS idx_kisiler_okul_no ON kisiler (okul_no)",
+        ):
+            conn.execute(indeks)
+        conn.commit()
 
         # Spam engeli (2026-10-14): engelli_gonderenler + veli_mesajlari.spam/spam_neden
         conn.execute(
@@ -305,24 +350,30 @@ def gonderim_kaydet(
     mesaj: str,
     durum: str,
     hata_metni: str | None = None,
+    gonderen: str | None = None,
 ) -> None:
+    if gonderen is None:
+        gonderen = ayar_oku(conn, "modem_gonderen_numara") or None
     conn.execute(
-        "INSERT INTO gonderimler (gonderim_id, isim, telefon, mesaj, durum, hata_metni) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (gonderim_id, isim, telefon, mesaj, durum, hata_metni),
+        "INSERT INTO gonderimler (gonderim_id, isim, telefon, mesaj, durum, hata_metni, gonderen) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (gonderim_id, isim, telefon, mesaj, durum, hata_metni, gonderen),
     )
     conn.commit()
 
 
 def gonderim_satirlari(conn: sqlite3.Connection, gonderim_id: str) -> list[dict]:
     satirlar = conn.execute(
-        "SELECT isim, telefon, durum, hata_metni, zaman FROM gonderimler "
+        "SELECT isim, telefon, durum, hata_metni, zaman, mesaj, gonderen FROM gonderimler "
         "WHERE gonderim_id = ? ORDER BY id",
         (gonderim_id,),
     ).fetchall()
     sonuc = [dict(r) for r in satirlar]
     for r in sonuc:
-        r["zaman"] = utc_str_to_istanbul_str(r["zaman"])
+        ham_zaman = r["zaman"]
+        r["zaman"] = utc_str_to_istanbul_str(ham_zaman)
+        r["mesaj_ozet"] = mesaj_ozetle(r["mesaj"])
+        r["tarih_saat"] = utc_str_to_istanbul_dakika(ham_zaman)
     return sonuc
 
 
@@ -334,13 +385,21 @@ def gonderim_ozetleri(conn: sqlite3.Connection, limit: int = 30) -> list[dict]:
         "MIN(zaman) AS ilk_zaman, "
         "COUNT(*) AS toplam, "
         "SUM(CASE WHEN durum = 'gonderildi' THEN 1 ELSE 0 END) AS basarili, "
-        "SUM(CASE WHEN durum = 'hata' THEN 1 ELSE 0 END) AS hatali "
-        "FROM gonderimler GROUP BY gonderim_id ORDER BY ilk_zaman DESC LIMIT ?",
+        "SUM(CASE WHEN durum = 'hata' THEN 1 ELSE 0 END) AS hatali, "
+        "(SELECT mesaj FROM gonderimler x WHERE x.gonderim_id = g.gonderim_id ORDER BY id LIMIT 1) AS mesaj, "
+        "(SELECT gonderen FROM gonderimler x WHERE x.gonderim_id = g.gonderim_id ORDER BY id LIMIT 1) AS gonderen, "
+        "(SELECT isim FROM gonderimler x WHERE x.gonderim_id = g.gonderim_id ORDER BY id LIMIT 1) AS ilk_alici_isim, "
+        "(SELECT telefon FROM gonderimler x WHERE x.gonderim_id = g.gonderim_id ORDER BY id LIMIT 1) AS ilk_alici_telefon "
+        "FROM gonderimler g GROUP BY gonderim_id ORDER BY ilk_zaman DESC LIMIT ?",
         (limit,),
     ).fetchall()
     sonuc = [dict(r) for r in satirlar]
     for r in sonuc:
-        r["ilk_zaman"] = utc_str_to_istanbul_str(r["ilk_zaman"])
+        ham_zaman = r["ilk_zaman"]
+        r["ilk_zaman"] = utc_str_to_istanbul_str(ham_zaman)
+        r["ilk_zaman_kisa"] = utc_str_to_istanbul_dakika(ham_zaman)
+        r["mesaj_ozet"] = mesaj_ozetle(r["mesaj"])
+        r["kaynak"] = gonderim_kaynagi(r["gonderim_id"], r["ilk_alici_isim"])
     return sonuc
 
 
@@ -352,6 +411,55 @@ def gonderim_basarisizlari(conn: sqlite3.Connection, gonderim_id: str) -> list[t
         (gonderim_id,),
     ).fetchall()
     return [(r["isim"], r["telefon"], r["mesaj"]) for r in satirlar]
+
+
+def gonderim_kayitlari_ara(
+    conn: sqlite3.Connection, q: str = "", durum: str = "", tarih: str = "",
+    sayfa: int = 1, sayfa_boyutu: int = 50,
+) -> dict:
+    kosullar: list[str] = []
+    parametreler: list = []
+    if q:
+        kosullar.append("(telefon LIKE ? COLLATE NOCASE OR tr_norm(isim) LIKE ? OR tr_norm(mesaj) LIKE ? OR gonderen LIKE ? COLLATE NOCASE OR gonderim_id LIKE ? COLLATE NOCASE)")
+        parametreler.extend([f"%{q}%", f"%{_tr_norm(q)}%", f"%{_tr_norm(q)}%", f"%{q}%", f"%{q}%"])
+    if durum in ("gonderildi", "hata"):
+        kosullar.append("durum = ?")
+        parametreler.append(durum)
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", tarih):
+            raise ValueError("tarih YYYY-MM-DD biçiminde olmalı")
+        gun = date.fromisoformat(tarih)
+        bas = datetime.combine(gun, time.min, _ISTANBUL).astimezone(_UTC).strftime("%Y-%m-%d %H:%M:%S")
+        son = datetime.combine(gun + timedelta(days=1), time.min, _ISTANBUL).astimezone(_UTC).strftime("%Y-%m-%d %H:%M:%S")
+        kosullar.append("zaman >= ? AND zaman < ?")
+        parametreler.extend((bas, son))
+    except (ValueError, TypeError):
+        pass
+    where = " WHERE " + " AND ".join(kosullar) if kosullar else ""
+    ist = conn.execute(
+        "SELECT COUNT(*) AS toplam, SUM(durum='gonderildi') AS basarili, SUM(durum='hata') AS hatali FROM gonderimler" + where,
+        parametreler,
+    ).fetchone()
+    sayfa = max(1, int(sayfa))
+    sayfa_boyutu = max(1, int(sayfa_boyutu))
+    satirlar = conn.execute(
+        "SELECT id, gonderim_id, isim, telefon, gonderen, mesaj, durum, hata_metni, zaman FROM gonderimler" + where +
+        " ORDER BY id DESC LIMIT ? OFFSET ?",
+        (*parametreler, sayfa_boyutu, (sayfa - 1) * sayfa_boyutu),
+    ).fetchall()
+    sonuc = []
+    for ham in satirlar:
+        r = dict(ham)
+        r["zaman"] = utc_str_to_istanbul_str(r["zaman"])
+        r["tarih_saat"] = utc_str_to_istanbul_dakika(ham["zaman"])
+        r["mesaj_ozet"] = mesaj_ozetle(r["mesaj"])
+        r["kaynak"] = gonderim_kaynagi(r["gonderim_id"], r["isim"])
+        sonuc.append(r)
+    return {
+        "satirlar": sonuc, "toplam": ist["toplam"], "sayfa": sayfa, "sayfa_boyutu": sayfa_boyutu,
+        "toplam_sayfa": (ist["toplam"] + sayfa_boyutu - 1) // sayfa_boyutu,
+        "istatistik": {"toplam": ist["toplam"], "basarili": ist["basarili"] or 0, "hatali": ist["hatali"] or 0},
+    }
 
 
 # --- Rehber: sınıflar --------------------------------------------------
@@ -594,7 +702,7 @@ def kisi_dogum_tarihi_guncelle(conn: sqlite3.Connection, kisi_id: int, iso_tarih
     conn.commit()
 
 
-def dogum_gunu_olanlar(conn: sqlite3.Connection, ay: int, gun: int) -> list[dict]:
+def dogum_gunu_olanlar(conn: sqlite3.Connection, ay: int, gun: int, yil: int | None = None) -> list[dict]:
     """Verilen ay/gün (bugün) doğum günü olan öğrenci+personeli döner.
     Veli hariç tutulur (kullanıcı kararı — plan §10 madde 6). 29 Şubat'ta
     doğanlar, artık olmayan yıllarda 28 Şubat'ta da eşleşsin diye ayrıca
@@ -603,11 +711,16 @@ def dogum_gunu_olanlar(conn: sqlite3.Connection, ay: int, gun: int) -> list[dict
     kosullar = ["substr(k.dogum_tarihi, 6, 5) = ?"]
     degerler: list = [mm_gg]
     if ay == 2 and gun == 28:
-        kosullar[0] = "(substr(k.dogum_tarihi, 6, 5) = ? OR substr(k.dogum_tarihi, 6, 5) = '02-29')"
+        if yil is None:
+            yil = datetime.now(_ISTANBUL).year
+        if not calendar.isleap(yil):
+            kosullar[0] = "(substr(k.dogum_tarihi, 6, 5) = ? OR substr(k.dogum_tarihi, 6, 5) = '02-29')"
+    kosullar.append("s.ad != ?")
+    degerler.append(_BILINMEYEN_SINIF_ADI)
     satirlar = conn.execute(
         f"SELECT k.id, k.ad_soyad, k.telefon, k.tur, k.sinif_id, k.dogum_tarihi, s.ad AS sinif_ad "
         f"FROM kisiler k JOIN siniflar s ON s.id = k.sinif_id "
-        f"WHERE k.tur IN ('ogrenci', 'personel') AND {kosullar[0]} "
+        f"WHERE k.tur IN ('ogrenci', 'personel') AND {' AND '.join(kosullar)} "
         f"ORDER BY k.ad_soyad",
         degerler,
     ).fetchall()

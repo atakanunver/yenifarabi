@@ -145,6 +145,16 @@ def simdi() -> datetime:
     return otomasyon.simdi_istanbul().replace(tzinfo=None, second=0, microsecond=0)
 
 
+_SIMDI_VARSAYILAN = simdi
+
+
+def _simdi_tam() -> datetime:
+    # Testlerde aa.simdi patch'lenirse aynı saat kaynağını koru.
+    if simdi is not _SIMDI_VARSAYILAN:
+        return simdi()
+    return otomasyon.simdi_istanbul().replace(tzinfo=None)
+
+
 def gonder(kisiler: list[tuple[str, str, str]]) -> str:
     """Arka planda modemle gönderir; sonuçlar gonderimler tablosuna (/kayitlar)."""
     gonderim_id = uuid.uuid4().hex[:12]
@@ -152,12 +162,19 @@ def gonder(kisiler: list[tuple[str, str, str]]) -> str:
     def calis() -> None:
         conn = db.baglanti()
         try:
+            ayarlar = sms_gonderici.modem_ayarlarini_yukle()
+            gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
+
+            def kaydet(i, t, m, d, h):
+                nonlocal gonderen
+                if gonderen is None:
+                    gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
+                db.gonderim_kaydet(conn, gonderim_id, i, t, m, d, h, gonderen=gonderen)
+
             sms_gonderici.toplu_gonder(
-                sms_gonderici.modem_ayarlarini_yukle(),
+                ayarlar,
                 kisiler,
-                lambda i, t, m, d, h: db.gonderim_kaydet(
-                    conn, gonderim_id, i, t, m, d, h
-                ),
+                kaydet,
                 threading.Event(),
                 2.0,
             )
@@ -290,7 +307,20 @@ def vadesi_gelenleri_gonder(an: datetime | None = None) -> int:
                     "UPDATE hatirlatmalar SET durum = 'hata' WHERE id = ?", (r["id"],)
                 )
                 continue
-            gid = gonder([(ad, tel, r["metin"]) for ad, tel in alicilar])
+            cur = conn.execute(
+                "UPDATE hatirlatmalar SET durum = 'gonderiliyor' WHERE id = ? AND durum = 'bekliyor'",
+                (r["id"],),
+            )
+            conn.commit()
+            if cur.rowcount != 1:
+                continue
+            try:
+                gid = gonder([(ad, tel, r["metin"]) for ad, tel in alicilar])
+            except Exception:
+                conn.execute("UPDATE hatirlatmalar SET durum = 'hata' WHERE id = ?", (r["id"],))
+                conn.commit()
+                log.exception("hatırlatma #%s gönderilemedi", r["id"])
+                continue
             conn.execute(
                 "UPDATE hatirlatmalar SET durum = 'gonderildi', gonderim_id = ? WHERE id = ?",
                 (gid, r["id"]),
@@ -452,6 +482,19 @@ def _bugun_giden(conn) -> int:
     ).fetchone()[0]
 
 
+def _kisisel_bugun_giden(conn) -> int:
+    bugun = simdi().strftime("%Y-%m-%d")
+    return conn.execute(
+        "SELECT COALESCE(SUM(alici_sayisi), 0) FROM kisisel_taslaklari"
+        " WHERE durum IN ('gonderiliyor', 'gonderildi') AND test_telefon IS NULL AND olusturma LIKE ?",
+        (bugun + "%",),
+    ).fetchone()[0]
+
+
+def _toplam_bugun_giden(conn) -> int:
+    return _bugun_giden(conn) + _portal_bugun_giden(conn) + _kisisel_bugun_giden(conn)
+
+
 def _sahiplen(conn, tablo: str, taslak_id: str) -> None:
     """taslak → gonderiliyor, tek UPDATE ile: eşzamanlı ikinci onay 404 alır."""
     cur = conn.execute(
@@ -495,16 +538,22 @@ def _taslak_gonder(taslak_id: str, tur: str, onay_sayisi: int | None = None) -> 
                     "alici_sayisi olarak o sayıyı ver."
                 ),
             )
-        if not t["test_telefon"] and _bugun_giden(conn) + len(alicilar) > TOPLU_GUNLUK_AZAMI:
+        if not t["test_telefon"] and _toplam_bugun_giden(conn) + len(alicilar) > TOPLU_GUNLUK_AZAMI:
             raise HTTPException(
                 status_code=429,
                 detail=(
-                    f"Günlük toplu SMS sınırı ({TOPLU_GUNLUK_AZAMI} alıcı) aşılır; bugün {_bugun_giden(conn)} alıcıya "
+                    f"Günlük toplu SMS sınırı ({TOPLU_GUNLUK_AZAMI} alıcı) aşılır; bugün {_toplam_bugun_giden(conn)} alıcıya "
                     "gönderildi. Yarın dene ya da yönetici sınırı değiştirsin."
                 ),
             )
         _sahiplen(conn, "veli_taslaklari", t["id"])
-        gid = gonder([(ad, tel, t["metin"]) for ad, tel in alicilar])
+        try:
+            gid = gonder([(ad, tel, t["metin"]) for ad, tel in alicilar])
+        except Exception:
+            conn.execute("UPDATE veli_taslaklari SET durum = 'taslak' WHERE id = ?", (t["id"],))
+            conn.commit()
+            log.exception("taslak gönderimi başlatılamadı: %s", t["id"])
+            raise HTTPException(status_code=500, detail="Gönderim başlatılamadı.") from None
         conn.execute(
             "UPDATE veli_taslaklari SET durum = 'gonderildi', gonderim_id = ? WHERE id = ?",
             (gid, t["id"]),
@@ -670,7 +719,7 @@ def portal_rehber_gonder(istek: PortalRehberGonderIstek):
             raise HTTPException(
                 status_code=409, detail="Alıcı listesi önizlemeden sonra değişti; yeniden önizleyin."
             )
-        if _bugun_giden(conn) + _portal_bugun_giden(conn) + len(telefonlar) > TOPLU_GUNLUK_AZAMI:
+        if _toplam_bugun_giden(conn) + len(telefonlar) > TOPLU_GUNLUK_AZAMI:
             raise HTTPException(status_code=429, detail=f"Günlük toplu SMS sınırı ({TOPLU_GUNLUK_AZAMI} alıcı) aşılır.")
         cur = conn.execute(
             "UPDATE portal_rehber_taslaklari SET durum = 'gonderiliyor' WHERE id = ? AND durum = 'taslak'",
@@ -829,8 +878,16 @@ def kisisel_gonder(istek: KisiselGonderIstek):
         liste, _, _ = _kisisel_alicilar(conn, json.loads(t["ogeler"]), t["test_telefon"], t["kime"])
         if not liste:
             raise HTTPException(status_code=404, detail="Alıcı kalmadı.")
+        if not t["test_telefon"] and _toplam_bugun_giden(conn) + len(liste) > TOPLU_GUNLUK_AZAMI:
+            raise HTTPException(status_code=429, detail=f"Günlük toplu SMS sınırı ({TOPLU_GUNLUK_AZAMI} alıcı) aşılır.")
         _sahiplen(conn, "kisisel_taslaklari", t["id"])
-        gid = gonder([(ad, tel, metin) for _, ad, tel, metin in liste])
+        try:
+            gid = gonder([(ad, tel, metin) for _, ad, tel, metin in liste])
+        except Exception:
+            conn.execute("UPDATE kisisel_taslaklari SET durum = 'taslak' WHERE id = ?", (t["id"],))
+            conn.commit()
+            log.exception("kişisel taslak gönderimi başlatılamadı: %s", t["id"])
+            raise HTTPException(status_code=500, detail="Gönderim başlatılamadı.") from None
         conn.execute(
             "UPDATE kisisel_taslaklari SET durum = 'gonderildi', gonderim_id = ? WHERE id = ?",
             (gid, t["id"]),
@@ -867,7 +924,7 @@ def kod_sms(istek: KodSmsIstek):
     metin = istek.metin.strip()
     if not metin or len(metin) > 160:
         raise HTTPException(status_code=422, detail="Metin 1-160 karakter olmalı.")
-    an = simdi()
+    an = _simdi_tam()
     gecmis = [t for t in _kod_sms_gecmis.get(tel, []) if an - t < timedelta(hours=1)]
     if (gecmis and an - gecmis[-1] < KOD_SMS_DAKIKA) or len(gecmis) >= KOD_SMS_SAAT_AZAMI:
         raise HTTPException(status_code=429, detail="Bu numaraya çok sık kod gönderildi.")
@@ -892,7 +949,7 @@ def bildirim_sms(istek: KodSmsIstek):
     metin = istek.metin.strip()
     if not metin or len(metin) > BILDIRIM_SMS_AZAMI:
         raise HTTPException(status_code=422, detail=f"Metin 1-{BILDIRIM_SMS_AZAMI} karakter olmalı.")
-    an = simdi()
+    an = _simdi_tam()
     gecmis = [t for t in _bildirim_sms_gecmis.get(tel, []) if an - t < timedelta(hours=1)]
     if len(gecmis) >= BILDIRIM_SMS_SAAT_AZAMI:
         raise HTTPException(status_code=429, detail="Bu numaraya çok sık bildirim gönderildi.")
@@ -910,12 +967,6 @@ def gonderimler(limit: int = 50):
     conn = db.baglanti()
     try:
         ozetler = db.gonderim_ozetleri(conn, max(1, min(limit, 200)))
-        for o in ozetler:
-            s = conn.execute(
-                "SELECT mesaj FROM gonderimler WHERE gonderim_id = ? ORDER BY id LIMIT 1",
-                (o["gonderim_id"],),
-            ).fetchone()
-            o["mesaj"] = s["mesaj"] if s else ""
     finally:
         conn.close()
     return {"gonderimler": ozetler}

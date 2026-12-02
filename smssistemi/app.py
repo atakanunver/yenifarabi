@@ -6,7 +6,6 @@ bkz. docs/superpowers/specs/2026-09-19-smssistemi-design.md.
 """
 
 import asyncio
-from contextlib import asynccontextmanager
 import json
 import logging
 import os
@@ -14,24 +13,25 @@ import sys
 import threading
 import urllib.request
 import uuid
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-
+import arac_api
 import auth
 import db
 import dogum_mantik
 import gonderim
-import arac_api
-import rehber_api
 import otomasyon
 import panel_api
-import veli_mesaj
+import rehber_api
 import sms_gonderici
+import veli_mesaj
 import yoklama_kaynak
 import yoklama_mantik
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
 
 def log_ayarla() -> None:
@@ -53,6 +53,7 @@ def log_ayarla() -> None:
 
 
 log_ayarla()
+BASE_DIR = Path(__file__).resolve().parent
 
 
 @asynccontextmanager
@@ -72,10 +73,10 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(arac_api.router)  # /api/arac/* — Atos SMS aracı (anahtarlı)
 app.include_router(rehber_api.router)  # /api/arac/ogrenci-iletisim — Atos okul bilgisi (salt-okunur, anahtarlı)
 app.include_router(panel_api.router)  # /api/panel/* — dashboard veli mesajları (anahtarlı)
-app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="templates")
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
 # stil.css?v=<mtime>: tarayıcı eski CSS'i yeni şablonla birleştirmesin (dosya değişince restart gerekir).
-templates.env.globals["stil_surum"] = int(os.path.getmtime("static/stil.css"))
+templates.env.globals["stil_surum"] = int(os.path.getmtime(BASE_DIR / "static" / "stil.css"))
 
 _DURDUR_BAYRAKLARI: dict[str, threading.Event] = {}
 
@@ -224,13 +225,15 @@ async def gonder(
         siniflar = db.siniflar_listele(conn)
 
         # JS panelinden gelen seçim öncelikli olur
-        secilen_idler = [int(x) for x in secilen_kisi_ids.split(",") if x.strip().isdigit()]
+        secilen_idler = list(dict.fromkeys(int(x) for x in secilen_kisi_ids.split(",") if x.strip().isdigit()))
         kisiler = []
         if secilen_idler:
             secilen_db_kisiler = db.kisiler_id_ile(conn, secilen_idler)
             for k in secilen_db_kisiler:
                 isim = k["ad_soyad"]
-                tel = k["telefon"]
+                tel = gonderim.normalize_phone(k["telefon"] or "")
+                if not gonderim.is_valid_phone(tel):
+                    continue
                 ogr_adi = k["ogrenci_ad"] if k["tur"] == "veli" else k["ad_soyad"]
                 kisiler.append((isim, tel, gonderim.kisisellestir(mesaj, isim, ogr_adi or "")))
     finally:
@@ -264,6 +267,13 @@ async def gonder(
             ogr_adi = item[2] if len(item) > 2 else ""
             kisiler.append((isim, tel, gonderim.kisisellestir(mesaj, isim, ogr_adi)))
 
+    if not kisiler:
+        return templates.TemplateResponse(
+            request, "gonder.html",
+            {"hata": "Gönderilecek geçerli numara yok.", "onizleme_numaralar": numaralar, "siniflar": siniflar},
+            status_code=400,
+        )
+    bekleme_sn = 2.0 if not isinstance(bekleme_sn, (int, float, str)) else max(0.5, min(float(bekleme_sn), 30.0))
     gonderim_id = uuid.uuid4().hex[:12]
     thread = threading.Thread(
         target=_gonderim_calistir, args=(gonderim_id, kisiler, bekleme_sn), daemon=True
@@ -303,12 +313,17 @@ def _gonderim_calistir(gonderim_id: str, kisiler: list[tuple[str, str, str]], be
     bayrak = threading.Event()
     _DURDUR_BAYRAKLARI[gonderim_id] = bayrak
     conn = db.baglanti()
+    gonderen = None
 
     def kaydet(isim: str, telefon: str, mesaj: str, durum: str, hata_metni: str | None) -> None:
-        db.gonderim_kaydet(conn, gonderim_id, isim, telefon, mesaj, durum, hata_metni)
+        nonlocal gonderen
+        if gonderen is None:
+            gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
+        db.gonderim_kaydet(conn, gonderim_id, isim, telefon, mesaj, durum, hata_metni, gonderen=gonderen)
 
     try:
         ayarlar = sms_gonderici.modem_ayarlarini_yukle()
+        gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
         sms_gonderici.toplu_gonder(ayarlar, kisiler, kaydet, bayrak, bekleme_sn)
     finally:
         conn.close()
@@ -330,6 +345,7 @@ async def durdur(request: Request, gonderim_id: str):
 
 @app.post("/tekrar-gonder/{gonderim_id}")
 async def tekrar_gonder(request: Request, gonderim_id: str, bekleme_sn: float = Form(2.0)):
+    bekleme_sn = 2.0 if not isinstance(bekleme_sn, (int, float, str)) else max(0.5, min(float(bekleme_sn), 30.0))
     conn = db.baglanti()
     try:
         _oturum_sarti(request, conn)
@@ -366,23 +382,40 @@ async def durum_api(request: Request, gonderim_id: str):
     try:
         _oturum_sarti(request, conn)
         satirlar = db.gonderim_satirlari(conn, gonderim_id)
+        gonderen_hat = next((s.get("gonderen") for s in satirlar if s.get("gonderen")), None)
+        if not gonderen_hat:
+            try:
+                gonderen_hat = sms_gonderici.gonderen_numara_bul(conn=conn)
+            except Exception:  # noqa: BLE001
+                gonderen_hat = None
     finally:
         conn.close()
     devam_ediyor = gonderim_id in _DURDUR_BAYRAKLARI
-    return JSONResponse({"satirlar": satirlar, "devam_ediyor": devam_ediyor})
+    return JSONResponse({"satirlar": satirlar, "devam_ediyor": devam_ediyor, "gonderen_hat": gonderen_hat})
 
 
 @app.get("/kayitlar", response_class=HTMLResponse)
-async def kayitlar(request: Request):
+async def kayitlar(
+    request: Request, gorunum: str = "mesajlar", q: str = "", durum: str = "", tarih: str = "", sayfa: int = 1
+):
     conn = db.baglanti()
     try:
         yonlendirme = _oturum_yoksa_giris(request, conn)
-        ozetler = db.gonderim_ozetleri(conn) if yonlendirme is None else None
+        gorunum = gorunum if gorunum in ("mesajlar", "paketler") else "mesajlar"
+        kayitlar = db.gonderim_kayitlari_ara(conn, q=q, durum=durum, tarih=tarih, sayfa=sayfa, sayfa_boyutu=50) if yonlendirme is None else None
+        ozetler = db.gonderim_ozetleri(conn, limit=50) if yonlendirme is None else None
+        try:
+            gonderen_hat = sms_gonderici.gonderen_numara_bul(conn=conn) if yonlendirme is None else None
+        except Exception:  # noqa: BLE001
+            gonderen_hat = None
     finally:
         conn.close()
     if yonlendirme is not None:
         return yonlendirme
-    return templates.TemplateResponse(request, "kayitlar.html", {"ozetler": ozetler})
+    return templates.TemplateResponse(request, "kayitlar.html", {
+        "kayitlar": kayitlar, "ozetler": ozetler, "gonderen_hat": gonderen_hat,
+        "gorunum": gorunum, "q": q, "durum": durum, "tarih": tarih,
+    })
 
 
 # --- Rehber ----------------------------------------------------------------

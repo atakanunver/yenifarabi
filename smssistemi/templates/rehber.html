@@ -7,6 +7,8 @@
   <p class="sayfa-aciklama">Sınıflar, öğrenci, veli ve personel kayıtları.</p>
 </div>
 
+<div class="uyari-kutusu" role="note">Rehber verileri salt okunurdur. Değişiklikler Yoklama panelindeki <code>/admin/okul-verisi</code> ekranından yapılır.</div>
+
 {% if mesaj %}
   {% if mesaj == "sinif_kullanimda" %}
     <p class="hata">Bu sınıf silinemedi — içinde kayıtlı kişi var, önce onları taşıyın/silin.</p>
@@ -30,14 +32,14 @@
     <li>
       {{ s.ad }}
       <form method="post" action="/rehber/sinif/{{ s.id }}/sil" class="satir-form">
-        <button type="submit" onclick="return confirm('{{ s.ad }} silinsin mi?')">Sil</button>
+        <button type="submit" disabled title="Yoklama panelinden düzenleyin">Sil</button>
       </form>
     </li>
     {% endfor %}
   </ul>
   <form method="post" action="/rehber/sinif/ekle" class="sinif-ekle-form">
     <input type="text" name="ad" placeholder="ör. 13-A" required>
-    <button type="submit">Sınıf Ekle</button>
+    <button type="submit" disabled title="Yoklama panelinden düzenleyin">Sınıf Ekle</button>
   </form>
 </section>
 
@@ -103,11 +105,11 @@
         </td>
         <td class="satir-eylemler">
           <form id="duzenle-{{ k.id }}" method="post" action="/rehber/kisi/{{ k.id }}/duzenle"></form>
-          <button form="duzenle-{{ k.id }}" type="submit">Kaydet</button>
+          <button form="duzenle-{{ k.id }}" type="submit" disabled title="Yoklama panelinden düzenleyin">Kaydet</button>
           <form method="post" action="/rehber/kisi/{{ k.id }}/sil" class="satir-form">
             <input type="hidden" name="sinif_id" value="{{ secili_sinif_id or k.sinif_id }}">
             <input type="hidden" name="tur" value="{{ secili_tur or '' }}">
-            <button type="submit" class="sil-btn" onclick="return confirm('{{ k.ad_soyad }} silinsin mi?')">Sil</button>
+            <button type="submit" class="sil-btn" disabled title="Yoklama panelinden düzenleyin">Sil</button>
           </form>
         </td>
       </tr>
@@ -135,7 +137,7 @@
         <option value="veli" {% if secili_tur == "veli" %}selected{% endif %}>Veli</option>
       </select>
     </label>
-    <button type="submit">Ekle</button>
+    <button type="submit" disabled title="Yoklama panelinden düzenleyin">Ekle</button>
   </form>
 </section>
 
@@ -159,7 +161,8 @@
       </select>
     </label>
     <label>Dosya (.csv / .xlsx) <input type="file" name="dosya" accept=".csv,.xlsx,.xlsm" required></label>
-    <button type="submit">Yükle</button>
+    <button type="submit" disabled title="Yoklama panelinden düzenleyin">Yükle</button>
   </form>
+  <p class="ipucu">Dosya yükleme de merkezi veri yazma işlemidir; Yoklama panelini kullanın.</p>
 </section>
 {% endblock %}

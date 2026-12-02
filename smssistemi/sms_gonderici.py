@@ -28,7 +28,7 @@ from huawei_lte_api.Client import Client
 from huawei_lte_api.Connection import Connection
 from huawei_lte_api.enums.sms import BoxTypeEnum, TextModeEnum
 
-from gonderim import is_ascii
+from gonderim import is_ascii, normalize_phone
 
 log = logging.getLogger("smssistemi.modem")
 
@@ -80,7 +80,14 @@ _AZAMI_SAYFA = 20
 
 SMS_ALT_BILGI = "\nhttps://smual.app/"
 
+
+def _alt_bilgi_ekle(mesaj_ham: str) -> str:
+    if mesaj_ham.rstrip().endswith(SMS_ALT_BILGI.strip()):
+        return mesaj_ham
+    return mesaj_ham + SMS_ALT_BILGI
+
 MODEM_CONFIG_YOLU = Path(__file__).resolve().parent / "config" / "modem.json"
+_GONDEREN_NUMARA_ONBELLEK: str | None = None
 
 
 def modem_ayarlarini_yukle() -> dict:
@@ -93,7 +100,39 @@ def modem_ayarlarini_yukle() -> dict:
         "proxy_port": veri["proxy_port"],
         "proxy_user": veri["proxy_user"],
         "proxy_pass": veri["proxy_pass"],
+        "gonderen_numara": veri.get("gonderen_numara", veri.get("msisdn")),
     }
+
+
+def _gonderen_numara_guncelle(ham: str | None) -> str | None:
+    global _GONDEREN_NUMARA_ONBELLEK
+    if not ham:
+        return _GONDEREN_NUMARA_ONBELLEK
+    try:
+        temiz = normalize_phone(ham)
+    except (TypeError, ValueError):
+        temiz = str(ham).strip()
+    if temiz:
+        _GONDEREN_NUMARA_ONBELLEK = temiz
+    return _GONDEREN_NUMARA_ONBELLEK
+
+
+def gonderen_numara_bul(ayarlar: dict | None = None, conn=None) -> str | None:
+    if ayarlar is None:
+        try:
+            ayarlar = modem_ayarlarini_yukle()
+        except (OSError, ValueError, KeyError):
+            ayarlar = {}
+    ham = ayarlar.get("gonderen_numara") or ayarlar.get("msisdn")
+    bulunan = _gonderen_numara_guncelle(ham) if ham else _GONDEREN_NUMARA_ONBELLEK
+    if bulunan is None and conn is not None:
+        import db
+        bulunan = db.ayar_oku(conn, "modem_gonderen_numara")
+    elif bulunan and conn is not None:
+        import db
+        if db.ayar_oku(conn, "modem_gonderen_numara") != bulunan:
+            db.ayar_yaz(conn, "modem_gonderen_numara", bulunan)
+    return bulunan
 
 
 def _baglanti_url(ayarlar: dict) -> str:
@@ -147,7 +186,12 @@ def _baglan(ayarlar: dict, deneme: int = 8, bekleme_sn: float = 1.0) -> Connecti
         connection: Connection | None = None
         try:
             connection = Connection(_baglanti_url(ayarlar), requests_session=_proxy_session(ayarlar))
-            Client(connection).device.information()
+            info = Client(connection).device.information()
+            if isinstance(info, dict) and info.get("Msisdn"):
+                try:
+                    _gonderen_numara_guncelle(info["Msisdn"])
+                except Exception as exc:  # noqa: BLE001 - numara çıkarımı bağlantıyı bozmamalı
+                    log.debug("modem gönderici numarası okunamadı (%s)", type(exc).__name__)
             return connection
         except Exception as exc:  # noqa: BLE001 - kopru/modem'den gelen cesitli hatalar
             son_hata = exc
@@ -193,22 +237,48 @@ def _kutu_mesajlari(client: Client, kutu: BoxTypeEnum) -> list[dict]:
     return sonuc
 
 
-def giden_kutusunu_temizle(client: Client) -> int:
-    """Modemin GİDEN (LOCAL_SENT) kutusunu siler; gelen kutusuna dokunmaz.
-    Hata gönderimi bozmaz — loglanır, silinen sayı döner."""
-    silinen = 0
+def _kutu_sayilari(client: Client) -> dict[str, int] | None:
     try:
-        for _tur in range(_AZAMI_SAYFA):
-            mesajlar = _yanittan_mesajlar(
-                client.sms.get_sms_list(page=1, box_type=BoxTypeEnum.LOCAL_SENT, read_count=_SAYFA_BOYUTU)
-            )
-            if not mesajlar:
-                break
-            for m in mesajlar:
-                client.sms.delete_sms(int(m["Index"]))
-                silinen += 1
-    except Exception as exc:  # noqa: BLE001 - temizlik gönderimi bozmamalı
-        log.warning("giden kutusu temizliği başarısız (%s), silinen=%d", type(exc).__name__, silinen)
+        yanit = client.sms.sms_count()
+        if not isinstance(yanit, dict):
+            return None
+        anahtarlar = (
+            "LocalInbox", "LocalOutbox", "LocalDraft", "LocalDeleted",
+            "SimInbox", "SimOutbox", "SimDraft",
+        )
+        return {anahtar: int(yanit[anahtar]) for anahtar in anahtarlar if anahtar in yanit}
+    except Exception:  # noqa: BLE001 - eski modemler sms_count desteklemeyebilir
+        return None
+
+
+def giden_kutusunu_temizle(client: Client) -> int:
+    """Modemin giden, taslak ve çöp kutularını temizler; gelen kutusuna dokunmaz."""
+    silinen = 0
+    sayilar = _kutu_sayilari(client)
+    kutular = (
+        (BoxTypeEnum.LOCAL_SENT, "LocalOutbox"),
+        (BoxTypeEnum.LOCAL_DRAFT, "LocalDraft"),
+        (BoxTypeEnum.LOCAL_TRASH, "LocalDeleted"),
+        (BoxTypeEnum.SIM_SENT, "SimOutbox"),
+        (BoxTypeEnum.SIM_DRAFT, "SimDraft"),
+    )
+    secilenler = (
+        [kutu for kutu, anahtar in kutular if sayilar.get(anahtar, 0) > 0]
+        if sayilar is not None else [BoxTypeEnum.LOCAL_SENT]
+    )
+    for kutu in secilenler:
+        try:
+            for _tur in range(_AZAMI_SAYFA):
+                mesajlar = _yanittan_mesajlar(
+                    client.sms.get_sms_list(page=1, box_type=kutu, read_count=_SAYFA_BOYUTU)
+                )
+                if not mesajlar:
+                    break
+                for m in mesajlar:
+                    client.sms.delete_sms(int(m["Index"]))
+                    silinen += 1
+        except Exception as exc:  # noqa: BLE001 - bir kutu hatası diğerlerini durdurmasın
+            log.warning("giden kutusu temizliği başarısız (%s), silinen=%d", type(exc).__name__, silinen)
     return silinen
 
 
@@ -229,7 +299,18 @@ def gelen_kutusunu_isle(
             # Modem gönderilen mesajı kutuya gecikmeyle yazar; gönderim sonundaki
             # temizlik onu kaçırabilir. Her turda artıkları da burada süpür.
             giden_kutusunu_temizle(client)
-            mesajlar = _kutu_mesajlari(client, BoxTypeEnum.LOCAL_INBOX)
+            sayilar = _kutu_sayilari(client)
+            if sayilar is None:
+                kutular = [BoxTypeEnum.LOCAL_INBOX]
+            else:
+                kutular = []
+                if sayilar.get("LocalInbox", 0) > 0:
+                    kutular.append(BoxTypeEnum.LOCAL_INBOX)
+                if sayilar.get("SimInbox", 0) > 0:
+                    kutular.append(BoxTypeEnum.SIM_INBOX)
+                if not kutular:
+                    return 0
+            mesajlar = [m for kutu in kutular for m in _kutu_mesajlari(client, kutu)]
             if not mesajlar:
                 return 0
             silinecek = isleyici(mesajlar)
@@ -289,7 +370,7 @@ def _toplu_gonder_kilitli(
                 if durdur_bayragi.is_set():
                     durduruldu = True
                     break
-                mesaj = mesaj_ham + SMS_ALT_BILGI
+                mesaj = _alt_bilgi_ekle(mesaj_ham)
                 mode = TextModeEnum.SEVEN_BIT if is_ascii(mesaj) else TextModeEnum.UCS2
                 try:
                     client.sms.send_sms([telefon], mesaj, text_mode=mode)

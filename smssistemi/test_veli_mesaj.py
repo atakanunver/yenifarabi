@@ -44,6 +44,34 @@ def test_eslestirme_veli_ve_bilinmeyen(conn):
     assert veli_mesaj.rehber_eslestir(conn, "05559999999")["kisi_ad"] is None
 
 
+def test_coklu_mesaj_rehber_indeksi_tek_sorgu_ve_kardesleri_korur(conn):
+    sid = conn.execute("SELECT id FROM siniflar WHERE ad='9-A'").fetchone()["id"]
+    ogr = conn.execute("INSERT INTO kisiler (ad_soyad, sinif_id, tur) VALUES ('Kardes Ogrenci', ?, 'ogrenci')", (sid,)).lastrowid
+    conn.execute(
+        "INSERT INTO kisiler (ad_soyad, telefon, sinif_id, tur, ogrenci_kisi_id) "
+        "VALUES ('Test Veli 2', '+905550000002', ?, 'veli', ?)", (sid, ogr),
+    )
+    conn.commit()
+    sorgular = []
+    conn.set_trace_callback(sorgular.append)
+
+    sonuc = veli_mesaj.mesajlari_kaydet(
+        conn,
+        [ham(10, "05550000002", "ilk", zaman="2026-10-14 09:00:00"),
+         ham(11, "+905550000002", "ikinci", zaman="2026-10-14 09:01:00")],
+        set(),
+    )
+
+    conn.set_trace_callback(None)
+    assert sonuc == [10, 11]
+    eslesmeler = conn.execute("SELECT kisi_ad FROM veli_mesajlari ORDER BY id").fetchall()
+    assert [r["kisi_ad"] for r in eslesmeler] == [
+        "Test Veli (veli — Test Ogrenci, Kardes Ogrenci)",
+        "Test Veli (veli — Test Ogrenci, Kardes Ogrenci)",
+    ]
+    assert sum("FROM kisiler k JOIN siniflar" in q for q in sorgular) == 1
+
+
 def test_kaydet_dogrular_tekrarda_mukerrer_yok(conn):
     mesajlar = [ham(3, "+905550000002", "Merhaba hocam"), ham(4, "05559999999", "durdurun")]
     assert veli_mesaj.mesajlari_kaydet(conn, mesajlar, set()) == [3, 4]
@@ -58,8 +86,17 @@ def test_teslim_raporu_ve_idare_numarasi(conn):
     sonuc = veli_mesaj.mesajlari_kaydet(
         conn, [ham(1, "05550000002", "rapor", tur="7"), ham(2, "05558888888", "selam")], {"05558888888"}
     )
-    assert sonuc == [2]  # teslim raporu atlandı (modemde kalır)
+    assert sonuc == [1, 2]  # teslim raporu DB'ye yazılmaz, modemden temizlenir
     assert conn.execute("SELECT bildirim_durum FROM veli_mesajlari").fetchone()[0] == 2
+    assert conn.execute("SELECT COUNT(*) FROM veli_mesajlari").fetchone()[0] == 1
+
+
+def test_bos_mesaj_modemden_temizlenmek_uzere_doner(conn):
+    sonuc = veli_mesaj.mesajlari_kaydet(
+        conn, [ham(31, "", "icerik"), ham(32, "05550000002", "")], set()
+    )
+    assert sonuc == [31, 32]
+    assert conn.execute("SELECT COUNT(*) FROM veli_mesajlari").fetchone()[0] == 0
 
 
 def test_bildirim_metni_sinirlari():
@@ -81,9 +118,11 @@ def test_bildirim_basarili(conn, monkeypatch):
             cb(i, t, m, "gonderildi", None)
 
     monkeypatch.setattr(sms_gonderici, "toplu_gonder", sahte)
+    monkeypatch.setattr(sms_gonderici, "gonderen_numara_bul", lambda ayarlar, conn=None: "Hat")
     assert veli_mesaj.bildirim_gonder(conn, {}, [("Yonetici", "05551112233")]) == 1
     assert conn.execute("SELECT bildirim_durum FROM veli_mesajlari").fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(*) FROM gonderimler").fetchone()[0] == 1
+    assert conn.execute("SELECT gonderen FROM gonderimler").fetchone()[0] == "Hat"
     assert veli_mesaj.bildirim_gonder(conn, {}, [("Yonetici", "05551112233")]) == 0  # tekrar gitmez
 
 

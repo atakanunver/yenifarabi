@@ -7,8 +7,9 @@ ona yönlendirir — gerçek pano DB'sine hiç dokunulmaz.
 import json
 import sqlite3
 
-import db
 import pytest
+
+import db
 import yoklama_kaynak
 import yoklama_mantik
 
@@ -245,6 +246,21 @@ def test_gun_icinde_izinli_gorunen_ogrenci_isaretlenir(test_db, pano):
     assert kayit["yok_sayisi"] == 5
     assert kayit["izinli_mi"] is True
     assert ozet["izinli_sayisi"] == 1
+
+
+def test_izinli_okul_no_isim_farkinda_dersi_saymaz(test_db, pano):
+    ogr = _ogrenci_ekle(test_db, "Mert Can", "9-A", okul_no=237)
+    _veli_ekle(test_db, "Mert Can Annesi", "05553334455", "9-A", ogr)
+    for ders in range(1, 9):
+        pano(
+            "9-A", ders, yok=["Mert C."], yok_nolari=[237],
+            izinli_nolari=[237] if ders == 1 else [],
+        )
+
+    ozet = yoklama_mantik.devamsiz_ozet(test_db, tarih=TARIH, esik=7)
+    kayit = _ogrenci(ozet, "Mert C.")
+    assert kayit["yok_sayisi"] == 7
+    assert kayit["izinli_mi"] is True
 
 
 # --- Eşleşme ----------------------------------------------------------------

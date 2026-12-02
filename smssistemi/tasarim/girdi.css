@@ -47,6 +47,35 @@
 }
 
 @layer components {
+  .kayit-sekmeler { @apply mb-4 flex flex-wrap gap-2; }
+  .kayit-kpi { @apply mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4; }
+  .kayit-kpi > div { @apply flex min-h-20 flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.06] p-3; }
+  .kayit-kpi span { @apply text-xs font-medium text-white/60; }
+  .kayit-kpi strong { @apply break-words text-base font-semibold text-white; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .kayit-yesil { @apply text-emerald-300; }
+  .kayit-kirmizi { @apply text-rose-300; }
+  .kayit-filtre { @apply mb-4 grid grid-cols-1 items-end gap-3 rounded-2xl border border-white/15 bg-white/[0.04] p-4 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,2fr)_1fr_1fr_auto]; }
+  .kayit-filtre label { @apply mb-0; }
+  .kayit-filtre-eylem { @apply flex items-center gap-2; }
+  .kayit-tablo-bolumu { @apply min-w-0; }
+  .kayit-tablosu { @apply min-w-[760px]; }
+  .kayit-mono { @apply block font-mono text-xs text-white/75; }
+  .kayit-kaynak { @apply mt-1 inline-block rounded-md border border-indigo-300/20 bg-indigo-400/10 px-1.5 py-0.5 text-[11px] text-indigo-200; white-space: nowrap; }
+  .kayit-zaman { white-space: nowrap; }
+  .kayit-mesaj { @apply max-w-[22rem] text-sm; }
+  .kayit-mesaj summary { @apply overflow-hidden text-ellipsis whitespace-nowrap text-white/85; }
+  .kayit-mesaj p { @apply mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-white/70; }
+  .durum-rozet { @apply inline-flex rounded-full px-2 py-1 text-xs font-semibold; }
+  .durum-rozet.basarili { @apply bg-emerald-400/15 text-emerald-200; }
+  .durum-rozet.hatali { @apply bg-rose-400/15 text-rose-200; }
+  .kayit-hata { @apply mt-1 block max-w-48 text-xs text-rose-200; }
+  .kayit-detay { @apply mt-1 block text-xs; }
+  .kayit-bos { @apply py-8 text-center text-white/55; }
+  .kayit-sayfalama { @apply my-4 flex flex-wrap items-center justify-center gap-3 text-sm text-white/70; }
+  .kayit-sayfalama .pasif { @apply pointer-events-none opacity-40; }
+  .durum-tablosu { @apply min-w-[760px]; }
+
   /* Kabuk: solda menü, sağda sayfa; dar ekranda menü üstte yatay şerit */
   .kabuk { @apply min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]; }
   .kenar {

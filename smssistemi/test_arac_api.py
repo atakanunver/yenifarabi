@@ -89,6 +89,21 @@ def test_vadesi_gelen_gonderilir_bir_kez(ortam):
     ]
 
 
+def test_vadesi_gelen_atomik_sahiplenme_tekrar_cagrida_gondermez(ortam, monkeypatch):
+    giden, _ = ortam
+    _hat("Tek kez", "2026-10-17", "08:00")
+    tekrar = []
+
+    def sahiplenirken_tekrar(kisiler):
+        giden.append(kisiler)
+        tekrar.append(aa.vadesi_gelenleri_gonder(datetime(2026, 10, 17, 8, 0)))
+        return "g1"
+
+    monkeypatch.setattr(aa, "gonder", sahiplenirken_tekrar)
+    assert aa.vadesi_gelenleri_gonder(datetime(2026, 10, 17, 8, 0)) == 1
+    assert tekrar == [0] and len(giden) == 1
+
+
 def test_cok_gec_kalan_kacirildi_sayilir(ortam):
     giden, _ = ortam
     _hat("x", "2026-10-06")
@@ -366,6 +381,43 @@ def test_kisisel_sure_ve_capraz_kullanim(ortam):
     assert _kod(_kg, k) == 410 and giden == [] and o is None
 
 
+def test_kisisel_gonder_gunluk_kotayi_veliyle_paylasir(ortam, monkeypatch):
+    giden, _ = ortam
+    monkeypatch.setattr(aa, "TOPLU_GUNLUK_AZAMI", 3)
+    _k_ogrenci(411, "Kisi Bir", "05553330001", veliler=["05553330002"])
+    _veli_ekle(["05551112233", "05551112234"])
+    k = _kt([(411, "m")])
+    assert _kg(k["taslak_id"])["alici_sayisi"] == 2
+    v = _taslak()
+    assert _kod(_gonder, v["taslak_id"]) == 429
+    assert len(giden) == 1
+
+
+@pytest.mark.parametrize("tur", ["veli", "kisisel"])
+def test_taslak_gonder_hatasi_durumu_geri_alinir(ortam, monkeypatch, tur):
+    if tur == "veli":
+        _veli_ekle(["05551112233"])
+        tid = _taslak()["taslak_id"]
+        gonder = lambda: _gonder(tid)
+        tablo = "veli_taslaklari"
+    else:
+        _k_ogrenci(412, "Kisi", "05553330001")
+        tid = _kt([(412, "m")])["taslak_id"]
+        gonder = lambda: _kg(tid)
+        tablo = "kisisel_taslaklari"
+
+    def patla(_):
+        raise RuntimeError("başlatılamadı")
+
+    monkeypatch.setattr(aa, "gonder", patla)
+    assert _kod(gonder) == 500
+    conn = db.baglanti()
+    try:
+        assert conn.execute(f"SELECT durum FROM {tablo} WHERE id = ?", (tid,)).fetchone()[0] == "taslak"
+    finally:
+        conn.close()
+
+
 def test_kisisel_kime_yalniz_veli_ya_da_ogrenci(ortam):
     giden, _ = ortam
     _k_ogrenci(501, "Bes Ogr", "05554440001", veliler=["05554440002", "05554440003"])
@@ -413,6 +465,16 @@ def test_kod_sms_gonderir_ve_sinirlar(ortam):
     assert _kod(aa.kod_sms, istek) == 429  # saatte 5
     saat["an"] += timedelta(hours=1)
     aa.kod_sms(istek)
+
+
+def test_kod_sms_saniye_hassasiyetli_dakika_siniri(ortam):
+    _, saat = ortam
+    aa._kod_sms_gecmis.clear()
+    istek = aa.KodSmsIstek(telefon="05321112233", metin="Kod")
+    saat["an"] = datetime(2026, 10, 5, 10, 0, 59)
+    aa.kod_sms(istek)
+    saat["an"] = datetime(2026, 10, 5, 10, 1, 1)
+    assert _kod(aa.kod_sms, istek) == 429
 
 
 def test_kod_sms_dogrulama(ortam):

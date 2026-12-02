@@ -17,6 +17,70 @@ def test_semayi_kur_ve_gonderim_kaydet(tmp_path, monkeypatch):
     assert satirlar[1]["hata_metni"] == "baglanti hatasi"
 
 
+def test_gonderim_kaydet_gonderen_numarasini_ayardan_alir(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_YOLU", tmp_path / "gonderen.db")
+    db.semayi_kur()
+    conn = db.baglanti()
+    db.ayar_yaz(conn, "modem_gonderen_numara", "+905550000001")
+    db.gonderim_kaydet(conn, "b1", "Ali", "05550000001", "Selam", "gonderildi")
+    assert db.gonderim_satirlari(conn, "b1")[0]["gonderen"] == "+905550000001"
+    conn.close()
+
+
+def test_gonderim_kayitlari_ara_turkce_harfleri_normlar(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_YOLU", tmp_path / "turkce-ara.db")
+    db.semayi_kur()
+    conn = db.baglanti()
+    db.gonderim_kaydet(conn, "b1", "İlker Işık", "05550000001", "ÖĞRETMEN mesajı", "gonderildi")
+
+    assert db.gonderim_kayitlari_ara(conn, q="ilker")['toplam'] == 1
+    assert db.gonderim_kayitlari_ara(conn, q="öğretmen")['toplam'] == 1
+    conn.close()
+
+
+def test_gonderen_migration_ve_kaydet(tmp_path, monkeypatch):
+    yol = tmp_path / "old.db"
+    conn = sqlite3.connect(yol)
+    conn.execute("CREATE TABLE gonderimler (id INTEGER PRIMARY KEY, gonderim_id TEXT NOT NULL, isim TEXT, telefon TEXT NOT NULL, mesaj TEXT NOT NULL, durum TEXT NOT NULL, hata_metni TEXT, zaman TEXT NOT NULL DEFAULT (datetime('now')))")
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(db, "DB_YOLU", yol)
+    db.semayi_kur()
+    conn = db.baglanti()
+    db.gonderim_kaydet(conn, "vm_1", "Ali", "05550000001", "Merhaba", "gonderildi", gonderen="Okul")
+    assert db.gonderim_satirlari(conn, "vm_1")[0]["gonderen"] == "Okul"
+    conn.close()
+
+
+def test_gonderim_kayitlari_ara_filtre_tarih_sayfa_ve_alanlar(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_YOLU", tmp_path / "ara.db")
+    db.semayi_kur()
+    conn = db.baglanti()
+    conn.execute("INSERT INTO gonderimler (gonderim_id, isim, telefon, mesaj, durum, gonderen, zaman) VALUES ('vm_1','Dijital Okul','05550000001','Merhaba\nhttps://smual.app/','gonderildi','Dijital Okul','2026-09-28 22:00:00')")
+    conn.execute("INSERT INTO gonderimler (gonderim_id, isim, telefon, mesaj, durum, zaman) VALUES ('b2','Ali','05550000002','Hata mesajı','hata','2026-09-29 01:00:00')")
+    conn.commit()
+    sonuc = db.gonderim_kayitlari_ara(conn, q="Dijital", durum="gonderildi", tarih="2026-09-29", sayfa_boyutu=1)
+    assert sonuc["toplam"] == 1
+    assert sonuc["satirlar"][0]["tarih_saat"] == "29.09.2026 01:00"
+    assert sonuc["satirlar"][0]["mesaj_ozet"] == "Merhaba"
+    assert sonuc["satirlar"][0]["kaynak"] == "Veli Bildirimi"
+    assert sonuc["istatistik"] == {"toplam": 1, "basarili": 1, "hatali": 0}
+    conn.close()
+
+
+def test_gonderim_ozeti_yeni_alanlar(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "DB_YOLU", tmp_path / "ozet.db")
+    db.semayi_kur()
+    conn = db.baglanti()
+    db.gonderim_kaydet(conn, "dgm_1", "İlk alıcı", "05550000003", "Selam https://smual.app/", "gonderildi", gonderen="Modem")
+    ozet = db.gonderim_ozetleri(conn)[0]
+    assert ozet["mesaj_ozet"] == "Selam"
+    assert ozet["gonderen"] == "Modem"
+    assert ozet["ilk_alici_telefon"] == "05550000003"
+    assert ozet["ilk_zaman_kisa"]
+    conn.close()
+
+
 def test_utc_str_to_istanbul_str_donusturur():
     # Istanbul UTC+3 (DST yok, 2026 itibariyle sabit) — gün taşması dahil.
     assert db.utc_str_to_istanbul_str("2026-09-28 22:30:00") == "2026-09-29 01:30:00"
@@ -380,7 +444,7 @@ def test_dogum_gunu_olanlar(tmp_path, monkeypatch):
     conn.close()
 
 
-def test_dogum_gunu_olanlar_29_subat_28_subatta_da_eslesir(tmp_path, monkeypatch):
+def test_dogum_gunu_olanlar_29_subat_sadece_artik_olmayan_yilda(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_YOLU", tmp_path / "test_29subat.db")
     monkeypatch.setattr(db, "YEDEK_DIZINI", tmp_path / "yedek")
     db.semayi_kur()
@@ -389,9 +453,10 @@ def test_dogum_gunu_olanlar_29_subat_28_subatta_da_eslesir(tmp_path, monkeypatch
     kisi_id = db.kisi_ekle(conn, "Artık Yıl Çocuğu", None, sinif_id, "ogrenci")
     db.kisi_dogum_tarihi_guncelle(conn, kisi_id, "2008-02-29")
 
-    sonuc = db.dogum_gunu_olanlar(conn, 2, 28)
+    sonuc = db.dogum_gunu_olanlar(conn, 2, 28, yil=2025)
     assert len(sonuc) == 1
     assert sonuc[0]["ad_soyad"] == "Artık Yıl Çocuğu"
+    assert db.dogum_gunu_olanlar(conn, 2, 28, yil=2024) == []
     conn.close()
 
 

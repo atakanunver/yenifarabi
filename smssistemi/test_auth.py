@@ -45,3 +45,24 @@ def test_sifre_dogrula_yanlis_sifreyi_reddeder():
 
 def test_sifre_dogrula_bozuk_hash_formatinda_false_doner():
     assert auth.sifre_dogrula("herhangi", "gecersiz-format") is False
+
+
+def test_sifre_dogrula_bozuk_hex_false_doner():
+    assert auth.sifre_dogrula("herhangi", "zz$00") is False
+
+
+def test_sso_dogrula_eksik_dosyada_false_doner(tmp_path, monkeypatch):
+    monkeypatch.setattr(auth, "SSO_GIZLI_YOLU", tmp_path / "yok.json")
+    assert auth.sso_dogrula(str(int(time.time())), "imza") is False
+
+
+def test_oturum_gecerli_mi_30_gunu_gecen_oturumu_siler(tmp_path):
+    import sqlite3
+
+    conn = sqlite3.connect(tmp_path / "oturum.db")
+    conn.execute("CREATE TABLE oturumlar (token TEXT PRIMARY KEY, son_gorulme TEXT DEFAULT (datetime('now'))) ")
+    conn.execute("INSERT INTO oturumlar (token, son_gorulme) VALUES ('eski', datetime('now', '-31 days'))")
+    conn.commit()
+    assert auth.oturum_gecerli_mi(conn, "eski") is False
+    assert conn.execute("SELECT token FROM oturumlar").fetchone() is None
+    conn.close()

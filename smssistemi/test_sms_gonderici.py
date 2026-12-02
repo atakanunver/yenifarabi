@@ -18,6 +18,69 @@ def _bos_bayrak() -> Event:
     return Event()  # hiç set edilmez — "durdur" tetiklenmez
 
 
+def test_alt_bilgi_iki_kez_eklenmez():
+    altli = "Merhaba" + sms_gonderici.SMS_ALT_BILGI
+    assert sms_gonderici._alt_bilgi_ekle(altli) == altli
+    assert sms_gonderici._alt_bilgi_ekle("Merhaba") == altli
+
+
+def test_modem_gonderen_numarasi_config_onceligi_ve_onbellek(monkeypatch):
+    monkeypatch.setattr(sms_gonderici, "_GONDEREN_NUMARA_ONBELLEK", None)
+    assert sms_gonderici.gonderen_numara_bul({"msisdn": "+90 555 000 0001"}) == "+905550000001"
+    assert sms_gonderici.gonderen_numara_bul({}) == "+905550000001"
+
+
+def test_baglan_modem_msisdn_onbellege_alir(monkeypatch):
+    monkeypatch.setattr(sms_gonderici, "_GONDEREN_NUMARA_ONBELLEK", None)
+    monkeypatch.setattr(sms_gonderici, "Connection", lambda *a, **kw: object())
+    client = MagicMock()
+    client.device.information.return_value = {"Msisdn": "05550000002"}
+    monkeypatch.setattr(sms_gonderici, "Client", lambda connection: client)
+    monkeypatch.setattr(sms_gonderici, "_proxy_session", lambda ayarlar: None)
+    monkeypatch.setattr(sms_gonderici.time, "sleep", lambda *_: None)
+    sms_gonderici._baglan({"user": "u", "pass": "p", "modem_ip": "127.0.0.1"}, deneme=1)
+    assert sms_gonderici.gonderen_numara_bul({}) == "05550000002"
+
+
+def test_baglan_information_hatasinda_yeniden_dener(monkeypatch):
+    baglantilar = [MagicMock(), MagicMock()]
+    monkeypatch.setattr(sms_gonderici, "Connection", lambda *a, **kw: baglantilar.pop(0))
+    monkeypatch.setattr(sms_gonderici, "_proxy_session", lambda ayarlar: None)
+    info = MagicMock()
+    info.device.information.side_effect = [RuntimeError("geçici hata"), {"DeviceName": "Modem"}]
+    monkeypatch.setattr(sms_gonderici, "Client", lambda connection: info)
+    monkeypatch.setattr(sms_gonderici.time, "sleep", lambda *_: None)
+
+    sonuc = sms_gonderici._baglan(
+        {"user": "u", "pass": "p", "modem_ip": "127.0.0.1"}, deneme=2, bekleme_sn=0,
+    )
+
+    assert sonuc is not None
+    assert info.device.information.call_count == 2
+
+
+def test_gonderen_numara_bul_eksik_configte_db_ayarina_duser(monkeypatch):
+    import sqlite3
+
+    monkeypatch.setattr(sms_gonderici, "_GONDEREN_NUMARA_ONBELLEK", None)
+    monkeypatch.setattr(sms_gonderici, "modem_ayarlarini_yukle", lambda: (_ for _ in ()).throw(OSError("yok")))
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE ayarlar (anahtar TEXT PRIMARY KEY, deger TEXT)")
+    conn.execute("INSERT INTO ayarlar VALUES ('modem_gonderen_numara', '05550000009')")
+
+    assert sms_gonderici.gonderen_numara_bul(conn=conn) == "05550000009"
+    conn.close()
+
+
+def test_modem_ayarlarinda_gonderen_numarasi_aliasi(monkeypatch):
+    class Dosya:
+        def read_text(self, encoding):
+            return '{"user":"u","pass":"p","proxy_host":"h","proxy_port":1,"proxy_user":"u","proxy_pass":"p","msisdn":"05550000001"}'
+    monkeypatch.setattr(sms_gonderici, "MODEM_CONFIG_YOLU", Dosya())
+    assert sms_gonderici.modem_ayarlarini_yukle()["gonderen_numara"] == "05550000001"
+
+
 def test_baglanti_hatasinda_her_alici_kendi_bilgisiyle_hata_kaydedilir(monkeypatch):
     monkeypatch.setattr(sms_gonderici, "_baglan", lambda ayarlar: (_ for _ in ()).throw(
         RuntimeError("proxy erişilemedi")
@@ -233,6 +296,75 @@ def test_gelen_kutusu_turu_giden_kutusu_artiklarini_da_siler(monkeypatch):
     monkeypatch.setattr(sms_gonderici, "Client", lambda c: _Client())
     assert sms_gonderici.gelen_kutusunu_isle({}, lambda m: []) == 0
     assert silinenler == [40000]
+
+
+def test_kutu_sayilariyla_giden_kutular_temizlenir(monkeypatch):
+    from huawei_lte_api.enums.sms import BoxTypeEnum
+
+    client = MagicMock()
+    client.sms.sms_count.return_value = {
+        "LocalOutbox": "1", "LocalDraft": "2", "LocalDeleted": "3",
+        "SimOutbox": "4", "SimDraft": "5", "LocalInbox": "0", "SimInbox": "0",
+    }
+    kutular = {
+        BoxTypeEnum.LOCAL_SENT: "LocalOutbox", BoxTypeEnum.LOCAL_DRAFT: "LocalDraft",
+        BoxTypeEnum.LOCAL_TRASH: "LocalDeleted", BoxTypeEnum.SIM_SENT: "SimOutbox",
+        BoxTypeEnum.SIM_DRAFT: "SimDraft",
+    }
+
+    okunan = set()
+
+    def listele(page, box_type, read_count):
+        if page == 1 and box_type not in okunan:
+            okunan.add(box_type)
+            return {"Messages": {"Message": [{"Index": str(int(list(kutular).index(box_type)) + 1)}]}}
+        return {"Messages": None}
+
+    client.sms.get_sms_list.side_effect = listele
+    assert sms_gonderici.giden_kutusunu_temizle(client) == 5
+    assert {c.kwargs["box_type"] for c in client.sms.get_sms_list.call_args_list} == set(kutular)
+    assert [c.args[0] for c in client.sms.delete_sms.call_args_list] == [1, 2, 3, 4, 5]
+
+
+def test_kutusu_bos_olan_gidenlere_liste_istegi_atilmaz():
+    from huawei_lte_api.enums.sms import BoxTypeEnum
+
+    client = MagicMock()
+    client.sms.sms_count.return_value = {
+        "LocalOutbox": 0, "LocalDraft": 0, "LocalDeleted": 0,
+        "SimOutbox": 0, "SimDraft": 0,
+    }
+    assert sms_gonderici.giden_kutusunu_temizle(client) == 0
+    client.sms.get_sms_list.assert_not_called()
+    assert BoxTypeEnum.LOCAL_INBOX not in [c.kwargs["box_type"] for c in client.sms.get_sms_list.call_args_list]
+
+
+def test_sim_inbox_islenir_ve_dogrulanan_index_silinir(monkeypatch):
+    from huawei_lte_api.enums.sms import BoxTypeEnum
+
+    client = MagicMock()
+    client.sms.sms_count.return_value = {"LocalOutbox": 0, "SimOutbox": 0, "LocalInbox": 0, "SimInbox": 1}
+    client.sms.get_sms_list.side_effect = lambda page=1, box_type=None, **kw: (
+        {"Messages": {"Message": [{"Index": "91", "Content": "sim"}]}}
+        if box_type == BoxTypeEnum.SIM_INBOX else {"Messages": None}
+    )
+    monkeypatch.setattr(sms_gonderici, "_baglan", lambda ayarlar: MagicMock())
+    monkeypatch.setattr(sms_gonderici, "Client", lambda c: client)
+    teslim = []
+    assert sms_gonderici.gelen_kutusunu_isle({}, lambda ms: teslim.extend(ms) or [91]) == 1
+    assert teslim[0]["Index"] == "91"
+    client.sms.delete_sms.assert_called_once_with(91)
+
+
+def test_gelen_kutular_bossa_liste_istegi_atilmaz(monkeypatch):
+    client = MagicMock()
+    client.sms.sms_count.return_value = {"LocalOutbox": 0, "SimOutbox": 0, "LocalInbox": 0, "SimInbox": 0}
+    monkeypatch.setattr(sms_gonderici, "_baglan", lambda ayarlar: MagicMock())
+    monkeypatch.setattr(sms_gonderici, "Client", lambda c: client)
+    cagrilar = []
+    assert sms_gonderici.gelen_kutusunu_isle({}, lambda ms: cagrilar.append(ms) or []) == 0
+    assert not cagrilar
+    client.sms.get_sms_list.assert_not_called()
 
 
 # --- Modem XML'inde geçersiz kontrol karakteri (2026-11-29 ExpatError) ---

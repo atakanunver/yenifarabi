@@ -194,6 +194,21 @@ def test_gunluk_sinir(ortam):
     assert len(giden) == 4
 
 
+def test_portal_kota_kisisel_taslaklari_da_tuketir(ortam):
+    giden, _ = ortam
+    conn = db.baglanti()
+    conn.execute(
+        "INSERT INTO kisisel_taslaklari (id, ogeler, alici_sayisi, olusturma, durum) "
+        "VALUES ('kota', '[]', 498, ?, 'gonderildi')",
+        (aa.simdi().strftime(aa.ZAMAN_BICIMI),),
+    )
+    conn.commit()
+    conn.close()
+    tid = taslak()["taslak_id"]
+    assert _kod(gonder, tid) == 429
+    assert giden == []
+
+
 def test_loga_metin_ve_telefon_yazilmaz(ortam):
     kayitlar = []
 

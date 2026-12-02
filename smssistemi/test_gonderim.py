@@ -39,6 +39,11 @@ def test_csv_ayristir_baslik_satirini_atlar():
     assert sonuc == [("Ahmet Yilmaz", "05551234567")]
 
 
+def test_csv_ayristir_cp1254_turkceyi_cozer():
+    icerik = "isim,telefon\nÇağrı,05551234567\n".encode("cp1254")
+    assert gonderim.csv_ayristir(icerik) == [("Çağrı", "05551234567")]
+
+
 def test_kisisellestir_yer_tutuculari_degistirir():
     assert (
         gonderim.kisisellestir("Sayın {isim}, {ogrenci_adi} bugün gelmedi.", "Fatma Hanım", "Ali Çimen")

@@ -97,7 +97,7 @@ def _sinif_ozetleri(satirlar: list[dict]) -> tuple[dict, list[dict]]:
     for satir in satirlar:
         sinif = satir["sinif"]
         girdi = toplam.setdefault(
-            sinif, {"alinan": 0, "yok": {}, "izinli": set(), "durumlar": {}, "no_haritasi": {}}
+            sinif, {"alinan": 0, "yok": {}, "izinli": set(), "izinli_nolari": set(), "durumlar": {}, "no_haritasi": {}}
         )
         durum = satir["durum"]
         if durum != yoklama_kaynak.DURUM_ALINDI:
@@ -108,14 +108,17 @@ def _sinif_ozetleri(satirlar: list[dict]) -> tuple[dict, list[dict]]:
         # Aynı derste hem yok hem izinli görünemez; izinli önceliklidir
         # (kural 3) — izinli ders "yok" sayılmaz.
         izinliler = set(satir["izinli_isimleri"])
+        izinli_nolari = set(satir.get("izinli_nolari") or [])
         girdi["izinli"].update(izinliler)
+        girdi["izinli_nolari"].update(izinli_nolari)
         yok_isimleri = satir["yok_isimleri"]
         yok_nolari = satir.get("yok_nolari") or []
         es_uzunluk = len(yok_nolari) == len(yok_isimleri)
         for idx, isim in enumerate(yok_isimleri):
+            okul_no = yok_nolari[idx] if es_uzunluk else None
             if es_uzunluk:
-                girdi["no_haritasi"][isim] = yok_nolari[idx]
-            if isim in izinliler:
+                girdi["no_haritasi"][isim] = okul_no
+            if isim in izinliler or (okul_no is not None and okul_no in izinli_nolari):
                 continue
             girdi["yok"][isim] = girdi["yok"].get(isim, 0) + 1
 
@@ -256,7 +259,7 @@ def devamsiz_ozet(conn, tarih: str | None = None, esik: int = ESIK_VARSAYILAN) -
                     "okul_no": okul_no or (ogrenci["okul_no"] if ogrenci else None),
                     "yok_sayisi": yok_sayisi,
                     "alinan_sayisi": veri["alinan"],
-                    "izinli_mi": ad_soyad in veri["izinli"],
+                    "izinli_mi": ad_soyad in veri["izinli"] or (okul_no is not None and okul_no in veri["izinli_nolari"]),
                     "eslesme_durumu": durum,
                     "eslesme_notu": not_metni,
                     "ogrenci_kisi_id": ogrenci["id"] if ogrenci else None,

@@ -15,6 +15,7 @@ GIZLI_YOLU = Path(__file__).resolve().parent / "config" / "gizli.json"
 SSO_GIZLI_YOLU = Path(__file__).resolve().parent / "config" / "sso.json"
 COOKIE_ADI = "smssistemi_oturum"
 SSO_GECERLILIK_SN = 30
+OTURUM_OMRU_GUN = 30
 
 
 def sifre_hashle(sifre: str, tuz: bytes | None = None) -> str:
@@ -30,9 +31,12 @@ def sifre_dogrula(sifre: str, hash_str: str | None) -> bool:
         tuz_hex, dk_hex = hash_str.split("$", 1)
     except ValueError:
         return False
-    tuz = bytes.fromhex(tuz_hex)
-    beklenen = hashlib.scrypt(sifre.encode("utf-8"), salt=tuz, n=2**14, r=8, p=1)
-    return hmac.compare_digest(beklenen, bytes.fromhex(dk_hex))
+    try:
+        tuz = bytes.fromhex(tuz_hex)
+        beklenen = hashlib.scrypt(sifre.encode("utf-8"), salt=tuz, n=2**14, r=8, p=1)
+        return hmac.compare_digest(beklenen, bytes.fromhex(dk_hex))
+    except (ValueError, TypeError):
+        return False
 
 
 def _gizli_yukle() -> dict:
@@ -50,6 +54,7 @@ def giris_dene(sifre: str) -> bool:
 
 
 def oturum_olustur(conn) -> str:
+    conn.execute("DELETE FROM oturumlar WHERE son_gorulme < datetime('now', '-30 days')")
     token = secrets.token_urlsafe(32)
     conn.execute("INSERT INTO oturumlar (token) VALUES (?)", (token,))
     conn.commit()
@@ -64,8 +69,13 @@ def oturum_sil(conn, token: str) -> None:
 def oturum_gecerli_mi(conn, token: str | None) -> bool:
     if not token:
         return False
-    satir = conn.execute("SELECT token FROM oturumlar WHERE token = ?", (token,)).fetchone()
+    satir = conn.execute(
+        "SELECT token FROM oturumlar WHERE token = ? AND son_gorulme >= datetime('now', '-30 days')",
+        (token,),
+    ).fetchone()
     if satir is None:
+        conn.execute("DELETE FROM oturumlar WHERE token = ?", (token,))
+        conn.commit()
         return False
     conn.execute("UPDATE oturumlar SET son_gorulme = datetime('now') WHERE token = ?", (token,))
     conn.commit()
@@ -85,7 +95,10 @@ def sso_dogrula(zaman_str: str, imza: str) -> bool:
         return False
     if abs(time.time() - zaman) > SSO_GECERLILIK_SN:
         return False
-    gizli = json.loads(SSO_GIZLI_YOLU.read_text(encoding="utf-8"))
-    anahtar = bytes.fromhex(gizli["secret"])
+    try:
+        gizli = json.loads(SSO_GIZLI_YOLU.read_text(encoding="utf-8"))
+        anahtar = bytes.fromhex(gizli["secret"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
     beklenen = hmac.new(anahtar, zaman_str.encode("utf-8"), hashlib.sha256).hexdigest()
     return hmac.compare_digest(beklenen, imza)

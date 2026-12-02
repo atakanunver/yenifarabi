@@ -39,6 +39,15 @@ def is_ascii(text: str) -> bool:
         return False
 
 
+def _metin_coz(icerik: bytes) -> str:
+    for kodlama in ("utf-8-sig", "cp1254", "latin-1"):
+        try:
+            return icerik.decode(kodlama)
+        except UnicodeDecodeError:
+            continue
+    return icerik.decode("latin-1")
+
+
 def metinden_ayristir(numaralar_metni: str) -> tuple[list[tuple], list[str]]:
     gecerli: list[tuple] = []
     gecersiz: list[str] = []
@@ -71,7 +80,7 @@ def metinden_ayristir(numaralar_metni: str) -> tuple[list[tuple], list[str]]:
 
 
 def csv_ayristir(icerik: bytes) -> list[tuple]:
-    metin = icerik.decode("utf-8-sig")
+    metin = _metin_coz(icerik)
     ornek = metin[:2048]
     ayirici = ";" if ornek.count(";") > ornek.count(",") else ","
     okuyucu = csv.reader(io.StringIO(metin), delimiter=ayirici)
@@ -275,7 +284,7 @@ def rehber_dosyasindan_oku(dosya_adi: str, icerik: bytes, tur: str | None = None
         finally:
             calisma_kitabi.close()
     else:
-        metin = icerik.decode("utf-8-sig")
+        metin = _metin_coz(icerik)
         ornek = metin[:2048]
         ayirici = ";" if ornek.count(";") > ornek.count(",") else ","
         satirlar = list(csv.reader(io.StringIO(metin), delimiter=ayirici))

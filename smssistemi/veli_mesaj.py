@@ -72,43 +72,53 @@ def telefon_maskele(telefon: str) -> str:
     return "*******" + son4(telefon)
 
 
-def rehber_eslestir(conn, telefon: str) -> dict:
-    """Normalize numarayı rehberdeki kisiler.telefon ile eşler.
-    Dönen: {kisi_id, kisi_ad, kisi_tur, sinif} (eşleşme yoksa hepsi None)."""
-    bos = {"kisi_id": None, "kisi_ad": None, "kisi_tur": None, "sinif": None}
+def rehber_indeksi_olustur(conn) -> dict[str, dict]:
+    """Telefon başına ilk rehber eşleşmesini ve aynı numaralı veli öğrencilerini kurar."""
     satirlar = conn.execute(
         "SELECT k.id, k.ad_soyad, k.telefon, k.tur, s.ad AS sinif, o.ad_soyad AS ogrenci_ad "
         "FROM kisiler k JOIN siniflar s ON s.id = k.sinif_id "
         "LEFT JOIN kisiler o ON o.id = k.ogrenci_kisi_id "
         "WHERE k.telefon IS NOT NULL AND k.telefon != '' ORDER BY k.id"
     ).fetchall()
-    eslesen = [r for r in satirlar if ulusal(r["telefon"]) == telefon]
-    if not eslesen:
-        return bos
-    ilk = eslesen[0]
-    ad = ilk["ad_soyad"]
-    if ilk["tur"] == "veli":
-        ogrenciler = []
-        for r in eslesen:
-            if r["tur"] == "veli" and r["ogrenci_ad"] and r["ogrenci_ad"] not in ogrenciler:
-                ogrenciler.append(r["ogrenci_ad"])
-        if ogrenciler:
-            ad = f"{ad} (veli — {', '.join(ogrenciler)})"
-    return {"kisi_id": ilk["id"], "kisi_ad": ad, "kisi_tur": ilk["tur"], "sinif": ilk["sinif"]}
+    indeks = {}
+    for satir in satirlar:
+        telefon = ulusal(satir["telefon"])
+        esleme = indeks.get(telefon)
+        if esleme is None:
+            esleme = {
+                "kisi_id": satir["id"], "kisi_ad": satir["ad_soyad"],
+                "kisi_tur": satir["tur"], "sinif": satir["sinif"], "_ogrenciler": [],
+            }
+            indeks[telefon] = esleme
+        if satir["tur"] == "veli" and satir["ogrenci_ad"] and satir["ogrenci_ad"] not in esleme["_ogrenciler"]:
+            esleme["_ogrenciler"].append(satir["ogrenci_ad"])
+    for esleme in indeks.values():
+        if esleme["kisi_tur"] == "veli" and esleme["_ogrenciler"]:
+            esleme["kisi_ad"] = f"{esleme['kisi_ad']} (veli — {', '.join(esleme['_ogrenciler'])})"
+        del esleme["_ogrenciler"]
+    return indeks
+
+
+def rehber_eslestir(conn, telefon: str) -> dict:
+    """Normalize numarayı rehberdeki kisiler.telefon ile eşler.
+    Dönen: {kisi_id, kisi_ad, kisi_tur, sinif} (eşleşme yoksa hepsi None)."""
+    bos = {"kisi_id": None, "kisi_ad": None, "kisi_tur": None, "sinif": None}
+    return rehber_indeksi_olustur(conn).get(telefon, bos)
 
 
 def mesajlari_kaydet(conn, ham_mesajlar: list[dict], yonetim_telefonlari: set[str]) -> list[int]:
     """Ham modem mesajlarını DB'ye yazar, commit eder, DB'de olduğunu doğrular.
-    Dönen: DB'de doğrulanmış mesajların modem Index'leri (silinebilir olanlar).
-    Teslim raporları (SmsType 7/8) ve numarasız/boş mesajlar atlanır, modemde kalır."""
+    Dönen: DB'de doğrulanmış ve atılabilir kayıtların modem Index'leri."""
     yonetim_telefonlari = {ulusal(t) for t in yonetim_telefonlari}
     yazilacak = []
+    silinecek_cop = []
     for m in ham_mesajlar:
         try:
             index = int(m.get("Index"))
         except (TypeError, ValueError):
             continue
         if str(m.get("SmsType", "")) in ("7", "8"):
+            silinecek_cop.append(index)
             continue
         ham_tel = str(m.get("Phone") or "").strip()
         telefon = ulusal(ham_tel)
@@ -116,13 +126,15 @@ def mesajlari_kaydet(conn, ham_mesajlar: list[dict], yonetim_telefonlari: set[st
             telefon = ham_tel[:20]  # alfanümerik gönderen (ör. firma adı): spam kuralı (a) yakalar
         metin = str(m.get("Content") or "")
         if not telefon or not metin:
+            silinecek_cop.append(index)
             continue
         zaman = str(m.get("Date") or "") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         yazilacak.append((index, telefon, metin, zaman))
 
     engelliler = {r["telefon"] for r in conn.execute("SELECT telefon FROM engelli_gonderenler")}
+    rehber_indeksi = rehber_indeksi_olustur(conn) if yazilacak else {}
     for _index, telefon, metin, zaman in yazilacak:
-        e = rehber_eslestir(conn, telefon)
+        e = rehber_indeksi.get(telefon, {"kisi_id": None, "kisi_ad": None, "kisi_tur": None, "sinif": None})
         spam, spam_neden = 0, None
         if telefon not in yonetim_telefonlari:  # idare numaraları ASLA spam olmaz
             if telefon in engelliler:
@@ -144,7 +156,7 @@ def mesajlari_kaydet(conn, ham_mesajlar: list[dict], yonetim_telefonlari: set[st
         )
     conn.commit()
 
-    dogrulanan = []
+    dogrulanan = list(silinecek_cop)
     for index, telefon, metin, zaman in yazilacak:
         var = conn.execute(
             "SELECT 1 FROM veli_mesajlari WHERE telefon = ? AND modem_zaman = ? AND metin = ?",
@@ -201,7 +213,10 @@ def bildirim_gonder(conn, ayarlar: dict, yonetim: list[tuple[str, str]]) -> int:
         sonuclar: list[str] = []
 
         def cb(isim, telefon, mesaj, durum, hata):
-            db.gonderim_kaydet(conn, gid, isim, telefon, mesaj, durum, hata)
+            db.gonderim_kaydet(
+                conn, gid, isim, telefon, mesaj, durum, hata,
+                gonderen=sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn),
+            )
             sonuclar.append(durum)
 
         try:
