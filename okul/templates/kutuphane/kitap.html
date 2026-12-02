@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block baslik %}{{ eser.baslik }} — Kütüphane{% endblock %}
 {% block icerik %}
-{% if gorevli %}{% include "kutuphane/_ust.html" %}{% else %}<link rel="stylesheet" href="/static/kutuphane.css?v=1">{% endif %}
+{% if gorevli %}{% include "kutuphane/_ust.html" %}{% else %}<link rel="stylesheet" href="/static/kutuphane.css?v=2">{% endif %}
 <h1>{{ eser.baslik }}</h1>
 <p class="soluk">{{ eser.yazar or 'Yazar yok' }}{% if eser.yayinevi %} · {{ eser.yayinevi }}{% endif %}{% if eser.isbn %} · ISBN {{ eser.isbn }}{% endif %}</p>
 {% if hata %}<p class="hata" role="alert">{{ hata }}</p>{% endif %}

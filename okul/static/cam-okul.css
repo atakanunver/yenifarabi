@@ -27,6 +27,7 @@ html[data-cam] input, html[data-cam] select, html[data-cam] textarea { color: va
 html[data-cam] select option, html[data-cam] select optgroup { background-color: #1a1d2e; color: #fff; }  /* option içinde saydamlık çalışmaz */
 html[data-cam] .sayfa { min-width: 0; overflow-wrap: anywhere; }
 html[data-cam] table { max-width: 100%; }
+html[data-cam] table, html[data-cam] th, html[data-cam] td { overflow-wrap: normal; word-break: normal; }
 @media (max-width: 480px) {
   html[data-cam] .sekmeler a { min-width: 0; font-size: .58rem; text-align: center; overflow-wrap: normal; }
 }

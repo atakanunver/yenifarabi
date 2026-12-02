@@ -337,7 +337,7 @@ def test_yonetici_manuel_izin_onayli_olusur(istemci, conn, ornek, bildirimler):
     assert conn.execute("SELECT COUNT(*) FROM erisim_log WHERE eylem = ?", (f"izin_ekle:{t['id']}",)).fetchone()[0] == 1
     assert bildirimler == {"sms": [], "push": [], "push_sonuc": [], "telegram": []}
     liste = istemci.get("/yonetici/izinler").text
-    assert "İdare girişi" in liste and "🗑 İptal" in liste and "veli Müdür Bey" not in liste
+    assert "İdare girişi" in liste and "İptal" in liste and "veli Müdür Bey" not in liste
 
 
 def test_veli_talebi_idare_girisi_degil(istemci, conn, ornek, bildirimler):

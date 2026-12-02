@@ -1,13 +1,14 @@
 /* Kütüphane: laptopta geniş panel, telefonda büyük dokunma alanı. Renkler tema değişkenlerinden. */
 .sayfa:has(.ktp-nav) { max-width: 1100px; }
 .ktp-nav { display: flex; gap: .4rem; overflow-x: auto; margin: 0 0 .8rem; padding-bottom: .2rem; }
-.ktp-nav a { flex: none; padding: .45rem .8rem; border-radius: 999px; background: var(--mavi-acik); color: var(--mavi); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.ktp-nav a { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border-radius: 999px; background: var(--mavi-acik); color: var(--mavi); text-decoration: none; font-weight: 600; font-size: .9rem; }
 .ktp-nav a[aria-current] { background: var(--mavi); color: #fff; }
 .ktp-ana { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
 @media (min-width: 760px) { .ktp-ana { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 759px) { .ktp-ana > :last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: .65rem; } }
 .ktp-buyuk { display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-height: 96px; padding: .9rem; border-radius: var(--yaricap);
   background: var(--alan); border: 1px solid var(--kenar); box-shadow: var(--golge); color: var(--murekkep); text-decoration: none; font-weight: 700; font-size: 1.05rem; }
-.ktp-buyuk > span { font-size: 1.7rem; line-height: 1; }
+.ktp-buyuk > .ikon { width: 24px; height: 24px; }
 .ktp-buyuk b { font-size: 1.3rem; color: var(--mavi); }
 .ktp-buyuk.ver { background: var(--mavi); border-color: var(--mavi); color: #fff; }
 .ktp-buyuk.al { background: var(--yesil); border-color: var(--yesil); color: #fff; }

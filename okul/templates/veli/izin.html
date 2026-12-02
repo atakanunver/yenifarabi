@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}İzin talebi — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>📝 İzin talebi</h1>
+<h1>{{ ikon('not') }} İzin talebi</h1>
 <p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için devamsızlık izin dilekçesi. Dilekçe sizin adınıza oluşturulur, okul yönetimine iletilir.</p>
-{% if gonderildi %}<p class="kart" role="status">✔ Talebiniz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
+{% if gonderildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Talebiniz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 
 <section class="kart{{ ' uyari' if hak.kullanilan >= hak.hak }}">
   <h2>Özürlü devamsızlık hakkı</h2>
   <p>Bu öğretim yılında onaylanan izin: <b>{{ hak.kullanilan }} gün</b> · kalan: <b>{{ hak.kalan }} gün</b> (hak {{ hak.hak }} gün)</p>
-  {% if hak.kullanilan >= hak.hak %}<p class="hata" role="alert">⚠ Özürlü devamsızlık hakkı ({{ hak.hak }} gün) doldu. Talep gönderebilirsiniz; durum okul yönetimince değerlendirilir.</p>{% endif %}
+  {% if hak.kullanilan >= hak.hak %}<p class="hata" role="alert">{{ ikon('uyari', 'kucuk') }} Özürlü devamsızlık hakkı ({{ hak.hak }} gün) doldu. Talep gönderebilirsiniz; durum okul yönetimince değerlendirilir.</p>{% endif %}
 </section>
 
 <form class="kart" method="post" action="/veli/izin" enctype="multipart/form-data" id="izin-form">

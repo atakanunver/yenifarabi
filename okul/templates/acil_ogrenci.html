@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Acil durum — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Acil durum</h1>
@@ -25,6 +26,6 @@
 <p><a href="/ogrenci">Vazgeç</a></p>
 <script src="/static/acil.js?v=2" defer></script>
 {% endif %}
-<a class="acil-dugme" style="margin:.6rem 0" href="tel:112">📞 112'yi ara</a>
+<a class="acil-dugme" style="margin:.6rem 0" href="tel:112">{{ ikon('telefon') }} 112'yi ara</a>
 <p class="kucuk"><a href="/ogrenci">← Ana sayfa</a></p>
 {% endblock %}

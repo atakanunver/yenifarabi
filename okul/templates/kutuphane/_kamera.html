@@ -1,11 +1,12 @@
 {# Kamera bileşeni: görüntü tarayıcıda çözülür, sunucuya gönderilmez. Kamera açılmazsa elle giriş her zaman çalışır. #}
+{% from "_makrolar.html" import ikon %}
 <div class="ktp-kamera" data-kamera>
   <div class="ktp-video" hidden><video playsinline muted autoplay></video><span class="ktp-cerceve" aria-hidden="true"></span></div>
   <div class="tuslar">
-    <button type="button" class="tus" data-kamera-ac>📷 Kamerayı aç</button>
+    <button type="button" class="tus" data-kamera-ac>{{ ikon('kamera') }} Kamerayı aç</button>
     <button type="button" class="tus ikincil" data-kamera-kapat hidden>Kapat</button>
     <select data-kamera-sec aria-label="Kamera seç" hidden></select>
-    <button type="button" class="tus ikincil" data-foto>📸 Fotoğrafla oku</button>
+    <button type="button" class="tus ikincil" data-foto>{{ ikon('kamera') }} Fotoğrafla oku</button>
     <input type="file" accept="image/*" capture="environment" data-foto-dosya hidden>
   </div>
   <p class="kucuk soluk" data-kamera-durum role="status"></p>

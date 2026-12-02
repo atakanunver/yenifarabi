@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Günün Bilmecesi — Dijital Okul{% endblock %}
 {% block icerik %}
 <link rel="stylesheet" href="/static/mikro.css?v=1">
@@ -9,7 +10,7 @@
 {% if b.bugun or b.onceki or not b.acik %}
 {% include "_bilmece.html" %}
 {% else %}
-<section class="kart"><h1>🧩 Günün Bilmecesi</h1><p class="bos">Bugün için bilmece yok. Yarın tekrar bak!</p></section>
+<section class="kart"><h1>{{ ikon('parca') }} Günün Bilmecesi</h1><p class="bos">Bugün için bilmece yok. Yarın tekrar bak!</p></section>
 {% endif %}
 <p class="kucuk soluk">Her sabah {{ b.acilis }}'de yeni bir bilmece gelir. Ders konusu değil; genel kültür ve mantık soruları.</p>
 {% endblock %}

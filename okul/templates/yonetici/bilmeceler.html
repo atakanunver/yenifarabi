@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Günün Bilmecesi — Dijital Okul{% endblock %}
 {% block icerik %}
 <p class="kucuk"><a href="/yonetici">← Yönetim</a></p>
-<h1>🧩 Günün Bilmecesi havuzu</h1>
+<h1>{{ ikon('parca') }} Günün Bilmecesi havuzu</h1>
 <p class="soluk">Her gün 08:00'de havuzdan sırayla bir bilmece açılır (hiç sorulmamışlar önce; bitince en uzun süredir sorulmamış olan tekrar gelir). Öğrenci günde bir kez cevaplar; doğru cevap ertesi gün açıklanır ve doğru bilen 9-11. sınıf öğrencileri XP alır. Kısa, tek doğru cevabı olan sorular yazın.</p>
 <p class="kart {{ 'uyari' if sorulmamis < 7 else 'bilgi' }}">Hiç sorulmamış aktif bilmece: <b>{{ sorulmamis }}</b>{% if sorulmamis < 7 %} — havuz azalıyor, yeni bilmece ekleyin.{% endif %}</p>
 {% if request.query_params.get('eklendi') %}<p class="kart" role="status">Bilmece eklendi.</p>{% endif %}

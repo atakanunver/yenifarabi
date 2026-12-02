@@ -1,164 +1,293 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import kareler, kaynak_yok, odev_durum, sinav_satiri, vesikalik %}
+{% from "_makrolar.html" import ikon, kareler, kaynak_yok, odev_durum, sinav_satiri, vesikalik %}
+{% block stil %}
+<link rel="stylesheet" href="/static/rol-ana.css?v=2">
+{% if tesekkur is defined and tesekkur.son %}<link rel="stylesheet" href="/static/mikro.css?v=1">{% endif %}
+{% endblock %}
 {% block icerik %}
 {% include "_ana_ekran.html" %}
 {% include "_saat.html" %}
-<link rel="stylesheet" href="/static/rol-ana.css?v=1">
 <div class="rol-ana">
 {% if not cocuk %}
 <div class="kart bilgi">
   <h1>Hoş geldiniz</h1>
   <p>Telefon numaranıza bağlı bir öğrenci bulunamadı. Okul kaydındaki veli telefonunun güncel olduğundan emin olmak için okulla iletişime geçin.</p>
 </div>
+{% include "_belirli_gunler.html" %}
+{% include "_gunun_bilgisi.html" %}
 {% else %}
 <div class="profil-ust">
   {{ vesikalik(cocuk.kullanici_id, cocuk_foto, cocuk.ad_soyad, 64) }}
-  <div><h1 style="margin:0"><span class="fosfor">{{ cocuk.ad_soyad }}</span></h1>
-  <p class="soluk" style="margin:.2rem 0 0">{{ cocuk.sinif }} · Okul no {{ cocuk.okul_no }}</p></div>
+  <div>
+    <h1 class="veli-profil-ad"><span class="fosfor">{{ cocuk.ad_soyad }}</span></h1>
+    <p class="soluk veli-profil-meta">{{ cocuk.sinif }} · Okul no {{ cocuk.okul_no }}</p>
+  </div>
 </div>
 
 <div class="rol-pills">
-  {% if bugun_yok is defined and bugun_yok %}<a class="pill sari" href="/veli/devamsizlik?ogr={{ cocuk.id }}">Bugün devamsızlık <b>{{ bugun_yok|length }} ders</b></a>
+  {% if devamsizlik_mektup is defined and devamsizlik_mektup %}<a class="pill {{ 'kirmizi' if devamsizlik_mektup.kritik else 'sari' }}" href="/veli/devamsizlik?ogr={{ cocuk.id }}">e-Okul Devamsızlık <b>{{ devamsizlik_mektup.toplam_metin }} gün</b></a>
+  {% elif bugun_yok is defined and bugun_yok %}<a class="pill sari" href="/veli/devamsizlik?ogr={{ cocuk.id }}">Bugün devamsızlık <b>{{ bugun_yok|length }} ders</b></a>
   {% elif bugun_yok is defined %}<a class="pill yesil" href="/veli/devamsizlik?ogr={{ cocuk.id }}">Bugün devamsızlık yok <b>✓</b></a>{% endif %}
   {% if odevler %}<a class="pill" href="/veli/odevler?ogr={{ cocuk.id }}">Bekleyen ödev <b>{{ odevler|length }}{{ '+' if odevler|length >= 4 }}</b></a>{% endif %}
   {% if sinavlar %}<a class="pill mor" href="/veli/sinavlar?ogr={{ cocuk.id }}">Yaklaşan sınav <b>{{ sinavlar|length }}</b></a>{% endif %}
 </div>
-{% if deneme_sayisi %}
-<section class="kart bilgi">
-  <h2>Deneme sonuçları yayında <a href="/veli/deneme?ogr={{ cocuk.id }}">Sonuçlar</a></h2>
-  <p class="kucuk">{{ cocuk.ad_soyad.split(" ")[0] }} için yayınlanmış <b>{{ deneme_sayisi }}</b> deneme sonucu ve kişisel öneriler var.</p>
-  <a class="tus tam" href="/veli/deneme?ogr={{ cocuk.id }}">Sonuçları gör</a>
-</section>
-{% endif %}
 
-{# Büyük yazılı, sade düzen (yaşlı velilerin de rahat kullanması için): önce "şimdi", sonra "yapılması gerekenler", "bugün/yarın". #}
-{% if simdi is defined and simdi.baslik %}
-<section class="kart veli-simdi tur-{{ simdi.tur }}" aria-label="Şu an">
-  <p class="veli-etiket">ŞU AN</p>
-  <p class="veli-buyuk">{{ simdi.baslik }}</p>
-  {% if simdi.alt %}<p class="veli-alt">{{ simdi.alt }}</p>{% endif %}
-  {% if bugun_yok is defined and bugun_yok %}
-  <p class="veli-uyari">⚠ Bugün {{ bugun_yok|join(', ') }}. derste <b>yok</b> yazıldı.</p>
-  {% endif %}
-</section>
-{% elif bugun_yok is defined and bugun_yok %}
-<section class="kart uyari veli-simdi"><p class="veli-uyari">⚠ Bugün {{ bugun_yok|join(', ') }}. derste <b>yok</b> yazıldı.</p></section>
-{% endif %}
+<div class="ui-iki-sutun">
+  <div class="ui-sutun-ana">
+    {% if devamsizlik_mektup is defined and devamsizlik_mektup %}
+    <section class="kart {{ 'uyari' if devamsizlik_mektup.kritik else 'sari' }}">
+      <h2>Resmî Devamsızlık Mektubu <a href="/veli/devamsizlik?ogr={{ cocuk.id }}">Mektubu gör</a></h2>
+      <p class="kucuk" style="margin:.25rem 0 .6rem"><b>{{ devamsizlik_mektup.uyari_baslik }}</b> ({{ devamsizlik_mektup.belge_tarihi|tarih(False) }}): <b>{{ devamsizlik_mektup.ozursuz_metin }} gün</b> özürsüz, <b>{{ devamsizlik_mektup.ozurlu_metin }} gün</b> özürlü (toplam <b>{{ devamsizlik_mektup.toplam_metin }} gün</b>).</p>
+      <a class="tus tam" href="/veli/devamsizlik?ogr={{ cocuk.id }}">Devamsızlık mektubu ve ayrıntıları gör</a>
+    </section>
+    {% endif %}
 
-{% if veli_gorev is defined %}
-<section class="kart veli-gorevler" aria-label="Yapılması gerekenler">
-  <h2>📌 Yapılması gerekenler</h2>
-  {% if veli_gorev.gorevler %}
-  <ul class="veli-liste">
-    {% for g in veli_gorev.gorevler %}
-    <li><a class="veli-satir{{ ' acil' if g.acil }}" href="{{ g.href }}">
-      <span class="veli-rozet">{{ g.etiket }}</span>
-      <span class="veli-metin"><b>{{ g.baslik }}</b><span class="veli-alt">{{ g.alt }}</span></span>
-      <span class="veli-ok" aria-hidden="true">›</span></a></li>
-    {% endfor %}
-  </ul>
-  {% if veli_gorev.fazla %}<p class="veli-alt">Ayrıca {{ veli_gorev.fazla }} madde daha var.</p>{% endif %}
-  {% else %}
-  <p class="veli-bos">✔ Şu an sizi bekleyen bir şey yok.</p>
-  {% endif %}
-</section>
-{% endif %}
+    {# Büyük yazılı, sade düzen (yaşlı velilerin de rahat kullanması için): önce "şimdi", sonra "yapılması gerekenler", "bugün/yarın". #}
+    {% if simdi is defined and simdi.baslik %}
+    <section class="kart veli-simdi tur-{{ simdi.tur }}" aria-label="Şu an">
+      <p class="veli-etiket">ŞU AN</p>
+      <p class="veli-buyuk">{{ simdi.baslik }}</p>
+      {% if simdi.alt %}<p class="veli-alt">{{ simdi.alt }}</p>{% endif %}
+      {% if bugun_yok is defined and bugun_yok %}
+      <p class="veli-uyari">{{ ikon('uyari') }}<span>Bugün {{ bugun_yok|join(', ') }}. derste <b>yok</b> yazıldı.</span></p>
+      {% endif %}
+    </section>
+    {% elif bugun_yok is defined and bugun_yok %}
+    <section class="kart uyari veli-simdi"><p class="veli-uyari">{{ ikon('uyari') }}<span>Bugün {{ bugun_yok|join(', ') }}. derste <b>yok</b> yazıldı.</span></p></section>
+    {% endif %}
 
-{% if akis is defined and (akis.bugun or akis.yarin) %}
-<section class="kart veli-akis" aria-label="Bugün ve yarın">
-  <h2>📅 Ders programı</h2>
-  {% if akis.bugun %}
-  <h3>Bugün</h3>
-  <ul class="veli-liste">
-    {% for d in akis.bugun %}
-    <li class="veli-ders{{ ' simdi' if d.simdi }}{{ ' gecti' if d.gecti }}"><b>{{ d.no }}. ders</b> <span>{{ d.ders|baslik }}</span> <span class="veli-alt">{{ d.bas }}{% if d.bit %} - {{ d.bit }}{% endif %}</span>{% if d.simdi %} <span class="etiket yesil">şu an</span>{% endif %}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% if akis.yarin %}
-  <h3>{{ akis.yarin.etiket }}</h3>
-  <ul class="veli-liste">
-    {% for d in akis.yarin.dersler %}
-    <li class="veli-ders"><b>{{ d.no }}. ders</b> <span>{{ d.ders|baslik }}</span> <span class="veli-alt">{{ d.bas }}{% if d.bit %} - {{ d.bit }}{% endif %}</span></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-</section>
-{% endif %}
+    {% if veli_gorev is defined %}
+    <section class="kart veli-gorevler" aria-label="Yapılması gerekenler">
+      <h2>{{ ikon('pin') }} Yapılması gerekenler</h2>
+      {% if veli_gorev.gorevler %}
+      <ul class="veli-liste">
+        {% for g in veli_gorev.gorevler %}
+        <li><a class="veli-satir{{ ' acil' if g.acil }}" href="{{ g.href }}">
+          <span class="veli-rozet">{{ g.etiket }}</span>
+          <span class="veli-metin"><b>{{ g.baslik }}</b><span class="veli-alt">{{ g.alt }}</span></span>
+          <span class="veli-ok" aria-hidden="true">{{ ikon('ok-sag', 'buyuk') }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% if veli_gorev.fazla %}<p class="veli-alt">Ayrıca {{ veli_gorev.fazla }} madde daha var.</p>{% endif %}
+      {% else %}
+      <p class="veli-bos">{{ ikon('onay') }} Şu an sizi bekleyen bir şey yok.</p>
+      {% endif %}
+    </section>
+    {% endif %}
 
-{% if tesekkur is defined and tesekkur.son %}
-<link rel="stylesheet" href="/static/mikro.css?v=1">
-<section class="kart" aria-label="Teşekkür kartları">
-  <h2>💌 Öğretmenlerinden teşekkür <a href="/tesekkurler?ogr={{ cocuk.id }}">Tümü</a></h2>
-  {% set kartlar = tesekkur.son %}{% set xp_goster = false %}{% include "_tesekkur_kartlar.html" %}
-</section>
-{% endif %}
+    {% if akis is defined and (akis.bugun or akis.yarin) %}
+    <section class="kart veli-akis" aria-label="Bugün ve yarın">
+      <h2>{{ ikon('program') }} Ders programı <a href="/veli/program?ogr={{ cocuk.id }}">Tam program</a></h2>
+      {% if akis.bugun %}
+      <h3>Bugün</h3>
+      <ul class="veli-liste">
+        {% for d in akis.bugun %}
+        <li class="veli-ders{{ ' simdi' if d.simdi }}{{ ' gecti' if d.gecti }}"><b>{{ d.no }}. ders</b> <span>{{ d.ders|baslik }}</span> <span class="veli-alt">{{ d.bas }}{% if d.bit %} - {{ d.bit }}{% endif %}</span>{% if d.simdi %} <span class="etiket yesil">şu an</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if akis.yarin %}
+      <h3>{{ akis.yarin.etiket }}</h3>
+      <ul class="veli-liste">
+        {% for d in akis.yarin.dersler %}
+        <li class="veli-ders"><b>{{ d.no }}. ders</b> <span>{{ d.ders|baslik }}</span> <span class="veli-alt">{{ d.bas }}{% if d.bit %} - {{ d.bit }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% else %}
+    <section class="kart">
+      <a class="ui-satir" href="/veli/program?ogr={{ cocuk.id }}">
+        <span class="ui-satir-ikon">{{ ikon('program') }}</span>
+        <span class="ui-satir-govde">
+          <span class="ui-satir-baslik">Ders programı</span>
+          <span class="ui-satir-alt">Haftalık ders çizelgesini gör</span>
+        </span>
+        <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+      </a>
+    </section>
+    {% endif %}
+  </div>
 
-<section class="kart veli-eylemler">
-  <a class="tus tam veli-tus" href="/kutu">✉ Okula mesaj yazın</a>
-  <a class="tus tam ikincil veli-tus" href="/veli/izin?ogr={{ cocuk.id }}">📝 İzin talebi (dilekçe) ve taleplerim</a>
-  {% if izin_talepleri is defined and izin_talepleri %}
-  <ul class="liste">
-    {% for t in izin_talepleri %}<li><a class="satir" href="/veli/izin?ogr={{ cocuk.id }}"><span>İzin {{ t.baslangic_g }} – {{ t.bitis_g }} ({{ t.gun }} gün)</span><span class="sag"><span class="etiket{{ ' yesil' if t.durum == 'onaylandi' else (' kirmizi' if t.durum == 'reddedildi' else ' sari') }}">{{ t.durum_ad }}</span></span></a></li>{% endfor %}
-  </ul>
-  {% endif %}
-  <a class="tus tam ikincil veli-tus" href="/veli/onaylar?ogr={{ cocuk.id }}">📋 Onay bekleyen belgeler</a>
-  {% if KUTUPHANE is defined %}<a class="tus tam ikincil veli-tus" href="/kutuphane/benim?ogr={{ cocuk.id }}">📚 Kütüphane kitapları</a>{% endif %}
-</section>
+  <div class="ui-sutun-yan">
+    <section class="kart veli-hizli" aria-label="Hızlı işlemler">
+      <h2>Hızlı işlemler</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/kutu">
+            <span class="ui-satir-ikon birincil">{{ ikon('mesaj') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Okula mesaj yazın</span>
+              <span class="ui-satir-alt">Okul yönetimine doğrudan yazın</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/veli/izin?ogr={{ cocuk.id }}">
+            <span class="ui-satir-ikon">{{ ikon('odev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">İzin talebi (dilekçe)</span>
+              <span class="ui-satir-alt">Yeni dilekçe oluştur ve taleplerimi gör</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/veli/onaylar?ogr={{ cocuk.id }}">
+            <span class="ui-satir-ikon">{{ ikon('gorev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Onay bekleyen belgeler</span>
+              <span class="ui-satir-alt">Gezi ve etkinlik izin onayları</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        {% if KUTUPHANE is defined %}
+        <li>
+          <a class="ui-satir" href="/kutuphane/benim?ogr={{ cocuk.id }}">
+            <span class="ui-satir-ikon">{{ ikon('kitap') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Kütüphane kitapları</span>
+              <span class="ui-satir-alt">Ödünç alınan kitaplar</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+      {% if izin_talepleri is defined and izin_talepleri %}
+      <ul class="liste veli-izin-ozet">
+        {% for t in izin_talepleri %}<li><a class="satir" href="/veli/izin?ogr={{ cocuk.id }}"><span>İzin {{ t.baslangic_g }} – {{ t.bitis_g }} ({{ t.gun }} gün)</span><span class="sag"><span class="etiket{{ ' yesil' if t.durum == 'onaylandi' else (' kirmizi' if t.durum == 'reddedildi' else ' sari') }}">{{ t.durum_ad }}</span></span></a></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
 
-<h2 class="veli-baslik">Ayrıntılar</h2>
+    {% if deneme_sayisi %}
+    <section class="kart bilgi">
+      <h2>{{ ikon('grafik') }} Deneme sonuçları yayında <a href="/veli/deneme?ogr={{ cocuk.id }}">Sonuçlar</a></h2>
+      <p class="kucuk">{{ cocuk.ad_soyad.split(" ")[0] }} için yayınlanmış <b>{{ deneme_sayisi }}</b> deneme sonucu ve kişisel öneriler var.</p>
+      <a class="tus tam" href="/veli/deneme?ogr={{ cocuk.id }}">Sonuçları gör</a>
+    </section>
+    {% endif %}
 
-<section class="kart{{ ' uyari' if devamsizlik and devamsizlik|selectattr('tarih', 'equalto', bugun)|selectattr('tur', 'equalto', 'yok')|list }}">
-  <h2>Devamsızlık <a href="/veli/devamsizlik?ogr={{ cocuk.id }}">Ayrıntı</a></h2>
-  {% if devamsizlik is none %}{{ kaynak_yok("Yoklama bilgisi") }}
-  {% else %}
-    {% set bugunku = devamsizlik|selectattr('tarih', 'equalto', bugun)|selectattr('tur', 'equalto', 'yok')|list %}
-    {% if bugunku %}<p><b>Bugün {{ bugunku|length }} ders saatinde yok yazıldı</b> ({{ bugunku|map(attribute='ders_no')|join(', ') }}. ders).</p>
-    {% else %}<p>Bugün devamsızlık kaydı yok.</p>{% endif %}
-    {% set yok_30 = devamsizlik|selectattr('tur', 'equalto', 'yok')|list|length %}
-    {% set izinli_30 = devamsizlik|selectattr('tur', 'equalto', 'izinli')|list|length %}
-    <p class="soluk kucuk">Son 30 günde <b>{{ yok_30|gun }} gün</b> devamsızlık ({{ yok_30 }} ders saati), <b>{{ izinli_30|gun }} gün</b> izinli ({{ izinli_30 }} ders saati).</p>
-  {% endif %}
-</section>
+    {% if tesekkur is defined and tesekkur.son %}
+    <section class="kart" aria-label="Teşekkür kartları">
+      <h2>{{ ikon('kalp') }} Öğretmenlerinden teşekkür <a href="/tesekkurler?ogr={{ cocuk.id }}">Tümü</a></h2>
+      {% set kartlar = tesekkur.son %}{% set xp_goster = false %}{% include "_tesekkur_kartlar.html" %}
+    </section>
+    {% endif %}
 
-<section class="kart">
-  <h2>Yaklaşan sınavlar <a href="/veli/sinavlar?ogr={{ cocuk.id }}">Takvim</a></h2>
-  <ul class="liste sinavlar">
-  {% for s in sinavlar %}{{ sinav_satiri(s, kalan) }}
-  {% else %}<li class="bos">Önümüzdeki 14 günde sınav yok.</li>{% endfor %}
-  </ul>
-</section>
+    <h2 class="veli-baslik">Ayrıntılar</h2>
 
-<section class="kart">
-  <h2>Kazanımlar <a href="/veli/kazanim?ogr={{ cocuk.id }}">Ayrıntı</a></h2>
-  {% if not kazanim_erisildi %}{{ kaynak_yok("Kazanım testi sonuçları") }}{% endif %}
-  {% for ders, basarili, toplam in ders_ozeti %}
-  <div class="ders-satir"><span>{{ ders|baslik }}</span><span class="oran">{{ basarili }}/{{ toplam }}</span>{{ kareler(basarili, toplam) }}</div>
-  {% else %}<p class="bos">Henüz değerlendirilmiş bir kazanım yok.</p>{% endfor %}
-  {% if son_testler %}
-  <p class="kucuk soluk">Son test: {{ son_testler[0].ders|baslik }}, {{ son_testler[0].dogru }}/{{ son_testler[0].toplam }} doğru ({{ son_testler[0].tarih|tarih(False) }})</p>
-  {% endif %}
-</section>
+    {% set devam_uyari = (devamsizlik_mektup is defined and devamsizlik_mektup and devamsizlik_mektup.kritik) or (devamsizlik and devamsizlik|selectattr('tarih', 'equalto', bugun)|selectattr('tur', 'equalto', 'yok')|list) %}
+    <details class="kart veli-ayrinti{{ ' uyari' if devam_uyari }}"{{ ' open' if devam_uyari }}>
+      <summary>
+        {{ ikon('devam') }}
+        <span>Devamsızlık</span>
+        <span class="veli-ayrinti-sag">
+          {% if devamsizlik_mektup is defined and devamsizlik_mektup %}<span class="etiket {{ 'kirmizi' if devamsizlik_mektup.kritik else 'sari' }}">{{ devamsizlik_mektup.toplam_metin }} gün</span>{% endif %}
+          <span class="veli-ayrinti-ok" aria-hidden="true">{{ ikon('ok-sag') }}</span>
+        </span>
+      </summary>
+      <div class="veli-ayrinti-govde">
+        {% if devamsizlik_mektup is defined and devamsizlik_mektup %}
+          <p><b>Resmî e-Okul ({{ devamsizlik_mektup.belge_tarihi|tarih(False) }}):</b> {{ devamsizlik_mektup.ozursuz_metin }} gün özürsüz, {{ devamsizlik_mektup.ozurlu_metin }} gün özürlü (toplam <b>{{ devamsizlik_mektup.toplam_metin }} gün</b>).</p>
+          {% if devamsizlik %}
+            {% set bugunku = devamsizlik|selectattr('tarih', 'equalto', bugun)|selectattr('tur', 'equalto', 'yok')|list %}
+            {% if bugunku %}<p class="kucuk"><b>Bugün {{ bugunku|length }} ders saatinde yok yazıldı</b> ({{ bugunku|map(attribute='ders_no')|join(', ') }}. ders).</p>{% endif %}
+          {% endif %}
+        {% elif devamsizlik is none %}{{ kaynak_yok("Yoklama bilgisi") }}
+        {% else %}
+          {% set bugunku = devamsizlik|selectattr('tarih', 'equalto', bugun)|selectattr('tur', 'equalto', 'yok')|list %}
+          {% if bugunku %}<p><b>Bugün {{ bugunku|length }} ders saatinde yok yazıldı</b> ({{ bugunku|map(attribute='ders_no')|join(', ') }}. ders).</p>
+          {% else %}<p>Bugün devamsızlık kaydı yok.</p>{% endif %}
+          {% set yok_30 = devamsizlik|selectattr('tur', 'equalto', 'yok')|list|length %}
+          {% set izinli_30 = devamsizlik|selectattr('tur', 'equalto', 'izinli')|list|length %}
+          <p class="soluk kucuk">Son 30 günde <b>{{ yok_30|gun }} gün</b> devamsızlık ({{ yok_30 }} ders saati), <b>{{ izinli_30|gun }} gün</b> izinli ({{ izinli_30 }} ders saati).</p>
+        {% endif %}
+        <p class="veli-ayrinti-bag"><a href="/veli/devamsizlik?ogr={{ cocuk.id }}">Devamsızlık ayrıntıları →</a></p>
+      </div>
+    </details>
 
-<div class="izgara iki">
-<section class="kart">
-  <h2>Bekleyen ödevler <a href="/veli/odevler?ogr={{ cocuk.id }}">Tümü</a></h2>
-  <ul class="liste">
-  {% for o in odevler %}<li><span>{{ o.baslik }}<br><span class="soluk kucuk">{{ o.ders|baslik }}</span></span><span class="sag"><span class="etiket sari">{{ o.teslim|tarih }}</span></span></li>
-  {% else %}<li class="bos">Bekleyen ödev yok.</li>{% endfor %}
-  </ul>
-</section>
-<section class="kart">
-  <h2>Duyurular{% if duyuru_okunmamis|default(0) %} <span class="sayi-rozet">{{ duyuru_okunmamis }} yeni</span>{% endif %} <a href="/duyurular">Tümü</a></h2>
-  <ul class="liste">
-  {% for d in duyurular %}<li><span>{{ d.baslik }}<br><span class="soluk kucuk">{{ d.yayin|tarih }}</span></span></li>
-  {% else %}<li class="bos">Yeni duyuru yok.</li>{% endfor %}
-  </ul>
-</section>
+    <details class="kart veli-ayrinti">
+      <summary>
+        {{ ikon('sinav') }}
+        <span>Yaklaşan sınavlar</span>
+        <span class="veli-ayrinti-sag">
+          {% if sinavlar %}<span class="etiket mor">{{ sinavlar|length }}</span>{% endif %}
+          <span class="veli-ayrinti-ok" aria-hidden="true">{{ ikon('ok-sag') }}</span>
+        </span>
+      </summary>
+      <div class="veli-ayrinti-govde">
+        <ul class="liste sinavlar">
+        {% for s in sinavlar %}{{ sinav_satiri(s, kalan) }}
+        {% else %}<li class="bos">Önümüzdeki 14 günde sınav yok.</li>{% endfor %}
+        </ul>
+        <p class="veli-ayrinti-bag"><a href="/veli/sinavlar?ogr={{ cocuk.id }}">Sınav takvimi →</a></p>
+      </div>
+    </details>
+
+    <details class="kart veli-ayrinti">
+      <summary>
+        {{ ikon('odev') }}
+        <span>Bekleyen ödevler</span>
+        <span class="veli-ayrinti-sag">
+          {% if odevler %}<span class="etiket sari">{{ odevler|length }}</span>{% endif %}
+          <span class="veli-ayrinti-ok" aria-hidden="true">{{ ikon('ok-sag') }}</span>
+        </span>
+      </summary>
+      <div class="veli-ayrinti-govde">
+        <ul class="liste">
+        {% for o in odevler %}<li><span>{{ o.baslik }}<br><span class="soluk kucuk">{{ o.ders|baslik }}</span></span><span class="sag"><span class="etiket sari">{{ o.teslim|tarih }}</span></span></li>
+        {% else %}<li class="bos">Bekleyen ödev yok.</li>{% endfor %}
+        </ul>
+        <p class="veli-ayrinti-bag"><a href="/veli/odevler?ogr={{ cocuk.id }}">Tüm ödevler →</a></p>
+      </div>
+    </details>
+
+    <details class="kart veli-ayrinti"{{ ' open' if duyuru_okunmamis|default(0) }}>
+      <summary>
+        {{ ikon('duyuru') }}
+        <span>Duyurular</span>
+        <span class="veli-ayrinti-sag">
+          {% if duyuru_okunmamis|default(0) %}<span class="sayi-rozet">{{ duyuru_okunmamis }} yeni</span>{% endif %}
+          <span class="veli-ayrinti-ok" aria-hidden="true">{{ ikon('ok-sag') }}</span>
+        </span>
+      </summary>
+      <div class="veli-ayrinti-govde">
+        <ul class="liste">
+        {% for d in duyurular %}<li><span>{{ d.baslik }}<br><span class="soluk kucuk">{{ d.yayin|tarih }}</span></span></li>
+        {% else %}<li class="bos">Yeni duyuru yok.</li>{% endfor %}
+        </ul>
+        <p class="veli-ayrinti-bag"><a href="/duyurular">Tüm duyurular →</a></p>
+      </div>
+    </details>
+
+    <details class="kart veli-ayrinti">
+      <summary>
+        {{ ikon('kazanim') }}
+        <span>Kazanımlar</span>
+        <span class="veli-ayrinti-sag">
+          <span class="veli-ayrinti-ok" aria-hidden="true">{{ ikon('ok-sag') }}</span>
+        </span>
+      </summary>
+      <div class="veli-ayrinti-govde">
+        {% if not kazanim_erisildi %}{{ kaynak_yok("Kazanım testi sonuçları") }}{% endif %}
+        {% for ders, basarili, toplam in ders_ozeti %}
+        <div class="ders-satir"><span>{{ ders|baslik }}</span><span class="oran">{{ basarili }}/{{ toplam }}</span>{{ kareler(basarili, toplam) }}</div>
+        {% else %}<p class="bos">Henüz değerlendirilmiş bir kazanım yok.</p>{% endfor %}
+        {% if son_testler %}
+        <p class="kucuk soluk">Son test: {{ son_testler[0].ders|baslik }}, {{ son_testler[0].dogru }}/{{ son_testler[0].toplam }} doğru ({{ son_testler[0].tarih|tarih(False) }})</p>
+        {% endif %}
+        <p class="veli-ayrinti-bag"><a href="/veli/kazanim?ogr={{ cocuk.id }}">Kazanım ayrıntıları →</a></p>
+      </div>
+    </details>
+
+    {% include "_belirli_gunler.html" %}
+    {% include "_gunun_bilgisi.html" %}
+  </div>
 </div>
-<p><a class="tus ikincil tam" href="/veli/program?ogr={{ cocuk.id }}">Ders programı</a></p>
 {% endif %}
-{% include "_belirli_gunler.html" %}
-{% include "_gunun_bilgisi.html" %}
 </div>
 {% endblock %}

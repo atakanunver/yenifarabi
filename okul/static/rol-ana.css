@@ -30,3 +30,41 @@
 /* veli: büyük yazı düzeni korunur, hapların hedefi büyür */
 html.veli .rol-ana .pill { min-height: 3rem; font-size: 1rem; }
 html.veli .rol-ana .pill span { font-size: .85rem; }
+
+/* yönetici komuta merkezi */
+.rol-ana .rol-pills:has(> .ui-kpi-serit) { display: block; margin: 0 0 .85rem; }
+.rol-ana .rol-pills > .ui-kpi-serit { width: 100%; margin-bottom: 0; }
+.rol-ana .yonetici-kart-baslik { display: flex; align-items: center; gap: .4rem; margin: 0 0 .6rem; }
+.rol-ana .yonetici-kart-baslik h2 { margin: 0; }
+.rol-ana .kart > h2 .ikon,
+.rol-ana .yonetici-kart-baslik .ikon { color: var(--accent); }
+.rol-ana .kart.uyari > h2 .ikon { color: var(--err); }
+.rol-ana .kart.uyari .ui-satir-ikon { background: var(--surface); }
+.rol-ana .yonetici-alt-etiket { font-weight: 500; margin-left: .25rem; }
+.rol-ana .yonetici-sayac { color: var(--text); font-size: .95rem; font-variant-numeric: tabular-nums; }
+.rol-ana .yonetici-uyari-not { margin: .55rem 0 0; line-height: 1.4; }
+.rol-ana .yonetici-tablo th {
+  font-size: .78rem; font-weight: 600; color: var(--text-2);
+  border-bottom: 1px solid var(--border); padding: .5rem .6rem; text-align: left;
+}
+.rol-ana .yonetici-tablo td {
+  padding: .45rem .6rem; border-bottom: 1px solid var(--border);
+  transition: background .12s var(--ease-ui);
+}
+.rol-ana .yonetici-tablo tbody tr:last-child td { border-bottom: 0; }
+.rol-ana .yonetici-tablo tbody tr:hover td { background: var(--surface-2); }
+.rol-ana .yonetici-tablo .sayi { text-align: right; font-variant-numeric: tabular-nums; }
+.rol-ana .yonetici-tablo td a {
+  display: inline-flex; align-items: center; min-height: 36px;
+  font-weight: 600; color: var(--accent-text); text-decoration: none;
+}
+.rol-ana .yonetici-tablo td a:hover { text-decoration: underline; }
+.rol-ana .yonetici-alt-baglar { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 .85rem; }
+.rol-ana .yonetici-alt-baglar a {
+  display: inline-flex; align-items: center; gap: .4rem;
+  min-height: 44px; padding: .45rem .85rem; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  font-size: .84rem; font-weight: 600; text-decoration: none;
+  transition: background .15s var(--ease-ui), color .15s var(--ease-ui), border-color .15s var(--ease-ui);
+}
+.rol-ana .yonetici-alt-baglar a:hover { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }

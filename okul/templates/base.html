@@ -18,32 +18,37 @@
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 {% if cam_aktif %}<script>try{var m=localStorage.getItem("smual_mod");if(m==="acik"||m==="koyu")document.documentElement.setAttribute("data-mod",m);}catch(_){}</script>{% endif %}
 <link rel="stylesheet" href="/static/cam-tema.css?v=20261115c">
-<link rel="stylesheet" href="/static/okul.css?v=36">
+<link rel="stylesheet" href="/static/okul.css?v=37">
 <link rel="stylesheet" href="/static/temalar.css?v=3">
-{% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=1">{% endif %}
-<link rel="stylesheet" href="/static/cam-okul.css?v=20261115c">
-<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=2">
+{% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=2">{% endif %}
+<link rel="stylesheet" href="/static/cam-okul.css?v=20261202">
+<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=3">
+{% block stil %}{% endblock %}
 </head>
-<body class="{{ 'cam-sayfa' if cam_aktif }}{{ ' kabuk-yan' if k and not k.sifre_degismeli }}">
+<body class="{{ 'cam-sayfa' if cam_aktif }}{{ ' kabuk-yan' if k and not k.sifre_degismeli }}{{ ' giris-sayfa' if not k }}">
 {% if cam_aktif %}<div class="cam-ortam" aria-hidden="true"></div>{% endif %}
 <header class="ust">
   <a class="marka" href="/"><img src="/static/logo-64.png" alt="" width="30" height="30"><b>Dijital<span>Okul</span></b></a>
   {% if k %}
   <span class="kim">{{ k.ad_soyad }}<br>{{ ROL_ADLARI[k.rol] }}</span>
+  {% endif %}
   {% if cam_aktif %}
   <button type="button" class="ust-ikon-tus" id="tema-degistir" title="Tema değiştir" aria-label="Tema değiştir">
     <span class="tema-ikon-ay">{{ ikon('ay') }}</span>
     <span class="tema-ikon-gunes">{{ ikon('gunes') }}</span>
   </button>
   {% endif %}
+  {% if k %}
   {% if push_etkin() and not k.sifre_degismeli %}
   <a class="ust-ikon-tus" href="/bildirimler" title="Bildirimler" aria-label="Bildirimler">{{ ikon('zil') }}</a>
   {% endif %}
   {% if k.rol != 'veli' and not k.sifre_degismeli %}
   <a class="profil-bag" href="/profil" title="Profilim ve hesap ayarları" aria-label="Profilim">{{ vesikalik(k.id, k.foto, k.ad_soyad, 34) }}</a>
   {% endif %}
-  {% if k.rol != 'ogretmen' %}
+  {% if k.rol == 'veli' or k.sifre_degismeli %}
   <form method="post" action="/cikis"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="bag">Çıkış</button></form>
+  {% else %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
   {% endif %}
   {% endif %}
 </header>
@@ -55,8 +60,14 @@
 <main class="sayfa">
 {% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
 <a class="kart sohbet-kart" href="/sohbet">
-  <b>Sohbet odası</b>{% if sohbet_okunmamis|default(0) %} <span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}
-  <span class="soluk kucuk">Öğretmenler ve yöneticiler · mesajlar 30 gün sonra silinir</span>
+  <span class="ui-satir">
+    <span class="ui-satir-ikon">{{ ikon('sohbet') }}</span>
+    <span class="ui-satir-govde">
+      <span class="ui-satir-baslik">Sohbet odası</span>
+      <span class="ui-satir-alt">Öğretmenler ve yöneticiler · mesajlar 30 gün sonra silinir</span>
+    </span>
+    <span class="ui-satir-sag">{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
+  </span>
 </a>
 {% endif %}
 {% if k and not k.sifre_degismeli and push_etkin() and request.url.path in ('/ogrenci', '/veli', '/ogretmen', '/yonetici', '/duyurular') %}
@@ -80,12 +91,20 @@
 {% if anket_bekleyen and not request.url.path.startswith('/anket') %}<a class="not anket-bildirim" href="/anket">{{ ikon('gorev') }} Yanıtlamanı bekleyen {{ anket_bekleyen }} anket var →</a>{% endif %}
 {% block icerik %}{% endblock %}
 {% if k and not k.sifre_degismeli and k.rol == 'ogrenci' and request.url.path == '/ogrenci' %}
-<a class="acil-dugme" style="margin:.6rem 0" href="tel:112">{{ ikon('telefon') }} 112'yi ara<br><small style="font-weight:400">Acil Çağrı Merkezi · dokununca telefon açılır</small></a>
-<a class="acil-dugme" style="margin:.6rem 0" href="/acil/ogrenci">{{ ikon('acil') }} Acil Durum Var Konumumu İdareye Gönder</a>
-<a class="kart sohbet-kart" href="/kutu" style="background:#3b4048;border-color:#3b4048;color:#fff;text-align:center">
-  <b>Dilek İstek Şikayet Kutusu</b>
-  <span class="kucuk" style="color:#d5d9de">Yöneticiye yaz · yönetici adını görür</span>
-</a>
+<div class="kart ui-dilek-kart">
+  <a class="ui-satir" href="/kutu">
+    <span class="ui-satir-ikon">{{ ikon('kutu') }}</span>
+    <span class="ui-satir-govde">
+      <span class="ui-satir-baslik">Dilek İstek Şikayet Kutusu</span>
+      <span class="ui-satir-alt">Yöneticiye yaz · yönetici adını görür</span>
+    </span>
+    <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+  </a>
+</div>
+<div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
+  <a class="birincil-acil" href="/acil/ogrenci">{{ ikon('acil') }} Acil Durum · Konum Gönder</a>
+  <a href="tel:112">{{ ikon('telefon') }} 112'yi ara</a>
+</div>
 {% endif %}
 {% if k and not k.sifre_degismeli and k.rol == 'ogretmen' and request.url.path == '/ogretmen' %}
 <div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
@@ -94,11 +113,20 @@
 </div>
 {% endif %}
 {% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
-<a class="kart sohbet-kart" href="/yonetici/kutu" style="background:#3b4048;border-color:#3b4048;color:#fff;text-align:center">
-  <b>Dilek İstek Şikayet Kutusu</b>{% if kutu_yeni|default(0) %} <span class="sayi-rozet">{{ kutu_yeni }} yeni</span>{% endif %}
-  <span class="kucuk" style="color:#d5d9de">Öğrenci, öğretmen ve veli kayıtları</span>
-</a>
-<a class="acil-dugme" style="margin:.6rem 0" href="/acil">ACİL DURUM<br><small style="font-weight:400">Alarm başlat · konum gönder</small></a>
+<div class="kart ui-dilek-kart">
+  <a class="ui-satir" href="/yonetici/kutu">
+    <span class="ui-satir-ikon">{{ ikon('kutu') }}</span>
+    <span class="ui-satir-govde">
+      <span class="ui-satir-baslik">Dilek İstek Şikayet Kutusu</span>
+      <span class="ui-satir-alt">Öğrenci, öğretmen ve veli kayıtları</span>
+    </span>
+    <span class="ui-satir-sag">{% if kutu_yeni|default(0) %}<span class="sayi-rozet">{{ kutu_yeni }} yeni</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
+  </a>
+</div>
+<div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
+  <a class="birincil-acil" href="/acil">{{ ikon('acil') }} ACİL DURUM</a>
+  <a href="tel:112">{{ ikon('telefon') }} 112'yi Ara</a>
+</div>
 {% endif %}
 {% if request.url.path in ('/giris', '/veli-giris', '/ogrenci', '/veli', '/ogretmen', '/yonetici') %}
 {% include "_kanallar.html" %}

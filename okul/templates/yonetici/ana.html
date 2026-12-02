@@ -1,67 +1,293 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import kaynak_yok %}
+{% from "_makrolar.html" import ikon, kaynak_yok %}
+{% block stil %}<link rel="stylesheet" href="/static/rol-ana.css?v=2">{% endblock %}
 {% block icerik %}
 {% include "_ana_ekran.html" %}
 {% include "_saat.html" %}
-<link rel="stylesheet" href="/static/rol-ana.css?v=1">
 <div class="rol-ana">
 <h1>Okul özeti</h1>
-<div class="rol-pills">
-  {% for r, ad in ROL_ADLARI.items() %}<a class="pill" href="/yonetici/kullanicilar">{{ ad }} <b>{{ sayilar.get(r, 0) }}</b></a>{% endfor %}
-</div>
-<div class="kisayollar">
-  <a class="tus ikincil" href="/static/farabi-kilavuz.html">Farabi kullanma kılavuzu</a>
-  <a class="tus ikincil" href="/ogretmen/tahtaya-gonder">📁 Tahtaya dosya gönder</a>
-  <a class="tus ikincil" href="/yonetici/planlar">📄 Yıllık planlar</a>
-  <a class="tus ikincil" href="/ogretmen/sinavlar">🗓️ Sınav takvimi</a>
-  <a class="tus ikincil" href="/yonetici/duyurular">📢 Duyuru okuma durumu</a>
-  <a class="tus ikincil" href="/yonetici/analitik">📊 Kullanım analitiği</a>
-  <a class="tus ikincil" href="/yonetici/sms">💬 SMS gönder / kayıtlar</a>
-  <a class="tus ikincil" href="/ogretmen/onay">📋 Veli onay istekleri</a>
-  <a class="tus ikincil" href="/yonetici/soru-bildirimleri">🚩 Soru bildirimleri</a>
-  <a class="tus ikincil" href="/yonetici/bilmeceler">🧩 Günün Bilmecesi</a>
-  <a class="tus ikincil" href="/ogretmen/liderlik">🏁 Yarışmalar ve liderlik</a>
-  <a class="tus ikincil" href="/ogretmen/liderlik/maraton">XP ve Soru Maratonu yarışları</a>
-  {% if KUTUPHANE is defined %}<a class="tus ikincil" href="/kutuphane">📚 Kütüphane</a>{% endif %}
-  <a class="tus ikincil" href="/ogretmen/deneme">📑 Deneme sonuçları</a>
-  {% if MODULLER is defined %}<a class="tus ikincil" href="/yonetici/gelisim">📈 Akademik gelişim</a>
-  <a class="tus ikincil" href="/yonetici/anketler">📝 Anketler</a>
-  <a class="tus ikincil" href="/yonetici/oduller">🏆 Haftalık ödüller</a>{% endif %}
-</div>
-<section class="kart">
-  <h2>İZİN</h2>
-  <div class="kisayollar">
-    <a class="tus ikincil" href="/yonetici/izinler">📝 Veli izin talepleri{% if izin_bekleyen|default(0) %} <span class="sayi-rozet">{{ izin_bekleyen }} bekleyen</span>{% endif %}</a>
-    <a class="tus ikincil" href="/yonetici/izinler/ekle">➕ Manuel izin ekle</a>
-  </div>
-</section>
-<section class="kart{{ ' uyari' if degismemis }}">
-  <h2>Dikkat edilecekler</h2>
-  <ul class="liste">
-    <li><a class="satir" href="/yonetici/kullanicilar?degismemis=1"><span>İlk şifresini değiştirmemiş hesap</span><span class="sag"><b>{{ degismemis }}</b></span></a></li>
-    <li><a class="satir" href="/yonetici/eslesmeyen"><span>Eşleşmeyen yoklama kaydı</span><span class="sag"><b>{{ eslesmeyen if eslesmeyen is not none else '?' }}</b></span></a></li>
-  </ul>
-  {% if degismemis %}<p class="kucuk soluk">İlk şifreler tahmin edilebilir (ad + 123). Bu hesaplar sahipleri giriş yapana kadar risk taşır.</p>{% endif %}
-</section>
+<div class="rol-pills"><div class="ui-kpi-serit">
+  {% for r, ad in ROL_ADLARI.items() %}<a class="ui-kpi" href="/yonetici/kullanicilar"><span class="ui-kpi-etiket">{{ ad }}</span><span class="ui-kpi-deger">{{ sayilar.get(r, 0) }}</span></a>{% endfor %}
+</div></div>
 
-<section class="kart">
-  <h2>Sınıflar <span class="soluk kucuk">son 30 gün</span></h2>
-  {% if yok is none %}{{ kaynak_yok("Yoklama verisi") }}{% endif %}
-  <div class="tablo-kap"><table>
-    <thead><tr><th>Sınıf</th><th class="sayi">Mevcut</th><th class="sayi">Yok (ders saati)</th><th class="sayi">Ödev</th><th class="sayi">Teslim oranı</th></tr></thead>
-    <tbody>
-    {% for s in siniflar %}
-      {% set beklenen = s.odev * s.mevcut %}
-      <tr><td><a href="/ogretmen/sinif/{{ s.sinif }}">{{ s.sinif }}</a></td><td class="sayi">{{ s.mevcut }}</td>
-        <td class="sayi">{{ yok.get(s.sinif, 0) if yok is not none else '—' }}</td><td class="sayi">{{ s.odev }}</td>
-        <td class="sayi">{{ ('%' ~ ((100 * s.teslim / beklenen)|round|int)) if beklenen else '—' }}</td></tr>
-    {% else %}
-      <tr><td colspan="5" class="bos">Henüz öğrenci aktarılmadı. <a href="/yonetici/aktarim">Excel'den aktarın</a>.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-</section>
-{% include "_belirli_gunler.html" %}
-<p class="kucuk"><a href="/yonetici/erisim">Erişim kaydı (KVKK) →</a> · <a href="/ogretmen">Ödevler →</a></p>
+<div class="ui-iki-sutun">
+  <div class="ui-sutun-ana">
+    <section class="kart">
+      <div class="yonetici-kart-baslik">{{ ikon('odev') }}<h2>İZİN</h2></div>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/yonetici/izinler">
+            <span class="ui-satir-ikon{{ ' tehlike' if izin_bekleyen|default(0) }}">{{ ikon('odev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Veli izin talepleri</span>
+              <span class="ui-satir-alt">Onay bekleyen ve geçmiş dilekçeler</span>
+            </span>
+            <span class="ui-satir-sag">{% if izin_bekleyen|default(0) %}<span class="sayi-rozet">{{ izin_bekleyen }} bekleyen</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/yonetici/izinler/ekle">
+            <span class="ui-satir-ikon yesil">{{ ikon('arti-sade') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Manuel izin ekle</span>
+              <span class="ui-satir-alt">Okul yönetimi adına doğrudan kayıt</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="kart{{ ' uyari' if degismemis }}">
+      <h2>{{ ikon('uyari') }} Dikkat edilecekler</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/yonetici/kullanicilar?degismemis=1">
+            <span class="ui-satir-ikon{{ ' tehlike' if degismemis }}">{{ ikon('kisi') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">İlk şifresini değiştirmemiş hesap</span>
+              <span class="ui-satir-alt">Varsayılan parolayla bekleyen hesaplar</span>
+            </span>
+            <span class="ui-satir-sag"><b class="yonetici-sayac">{{ degismemis }}</b>{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/yonetici/eslesmeyen">
+            <span class="ui-satir-ikon{{ ' tehlike' if eslesmeyen }}">{{ ikon('devam') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Eşleşmeyen yoklama kaydı</span>
+              <span class="ui-satir-alt">Öğrenci listesiyle eşleşmeyen son 30 gün</span>
+            </span>
+            <span class="ui-satir-sag"><b class="yonetici-sayac">{{ eslesmeyen if eslesmeyen is not none else '?' }}</b>{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+      </ul>
+      {% if degismemis %}<p class="kucuk soluk yonetici-uyari-not">İlk şifreler tahmin edilebilir (ad + 123). Bu hesaplar sahipleri giriş yapana kadar risk taşır.</p>{% endif %}
+    </section>
+
+    <section class="kart">
+      <h2>{{ ikon('kisi') }} Sınıflar <span class="soluk kucuk yonetici-alt-etiket">son 30 gün</span></h2>
+      {% if yok is none %}{{ kaynak_yok("Yoklama verisi") }}{% endif %}
+      <div class="tablo-kap"><table class="yonetici-tablo">
+        <thead><tr><th>Sınıf</th><th class="sayi">Mevcut</th><th class="sayi">Yok (ders saati)</th><th class="sayi">Ödev</th><th class="sayi">Teslim oranı</th></tr></thead>
+        <tbody>
+        {% for s in siniflar %}
+          {% set beklenen = s.odev * s.mevcut %}
+          <tr><td><a href="/ogretmen/sinif/{{ s.sinif }}">{{ s.sinif }}</a></td><td class="sayi">{{ s.mevcut }}</td>
+            <td class="sayi">{{ yok.get(s.sinif, 0) if yok is not none else '—' }}</td><td class="sayi">{{ s.odev }}</td>
+            <td class="sayi">{{ ('%' ~ ((100 * s.teslim / beklenen)|round|int)) if beklenen else '—' }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="bos">Henüz öğrenci aktarılmadı. <a href="/yonetici/aktarim">Excel'den aktarın</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
+
+    {% include "_belirli_gunler.html" %}
+
+    <nav class="yonetici-alt-baglar" aria-label="Alt sistem bağlantıları">
+      <a href="/yonetici/erisim">{{ ikon('dosya', 'kucuk') }} Erişim kaydı (KVKK)</a>
+      <a href="/ogretmen">{{ ikon('odev', 'kucuk') }} Ödevler</a>
+    </nav>
+  </div>
+
+  <div class="ui-sutun-yan">
+    <section class="kart">
+      <h2>{{ ikon('duyuru') }} İletişim ve İdare</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/yonetici/duyurular">
+            <span class="ui-satir-ikon">{{ ikon('duyuru') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Duyuru okuma durumu</span>
+              <span class="ui-satir-alt">Yayındaki duyurular ve erişim takibi</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/yonetici/sms">
+            <span class="ui-satir-ikon">{{ ikon('mesaj') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">SMS gönder / kayıtlar</span>
+              <span class="ui-satir-alt">Toplu veli ve öğretmen bilgilendirme</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/onay">
+            <span class="ui-satir-ikon">{{ ikon('gorev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Veli onay istekleri</span>
+              <span class="ui-satir-alt">Gezi ve etkinlik onay formları</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% if MODULLER is defined %}
+        <li>
+          <a class="ui-satir" href="/yonetici/anketler">
+            <span class="ui-satir-ikon">{{ ikon('kalem') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Anketler</span>
+              <span class="ui-satir-alt">Okul anketleri ve yanıt özetleri</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% endif %}
+        <li>
+          <a class="ui-satir" href="/yonetici/analitik">
+            <span class="ui-satir-ikon">{{ ikon('grafik') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Kullanım analitiği</span>
+              <span class="ui-satir-alt">Anonim portal etkileşim raporları</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="kart">
+      <h2>{{ ikon('sinav') }} Akademik ve Sınav</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/yonetici/planlar">
+            <span class="ui-satir-ikon">{{ ikon('dosya') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Yıllık planlar</span>
+              <span class="ui-satir-alt">Ders planları ve haftalık kazanımlar</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/sinavlar">
+            <span class="ui-satir-ikon">{{ ikon('program') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Sınav takvimi</span>
+              <span class="ui-satir-alt">Yazılı ve ortak sınav tarihleri</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/deneme">
+            <span class="ui-satir-ikon">{{ ikon('acik-kitap') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Deneme sonuçları</span>
+              <span class="ui-satir-alt">Sınıf karneleri ve eksik kazanımlar</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% if MODULLER is defined %}
+        <li>
+          <a class="ui-satir" href="/yonetici/gelisim">
+            <span class="ui-satir-ikon">{{ ikon('grafik') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Akademik gelişim</span>
+              <span class="ui-satir-alt">Sınıf ve düzey bazlı ilerleme</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% endif %}
+        <li>
+          <a class="ui-satir" href="/yonetici/soru-bildirimleri">
+            <span class="ui-satir-ikon">{{ ikon('bayrak') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Soru bildirimleri</span>
+              <span class="ui-satir-alt">Hatalı işaretlenen havuz soruları</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="kart">
+      <h2>{{ ikon('tahta') }} Öğrenci, Kütüphane ve Tahta</h2>
+      <ul class="ui-grup">
+        {% if KUTUPHANE is defined %}
+        <li>
+          <a class="ui-satir" href="/kutuphane">
+            <span class="ui-satir-ikon">{{ ikon('kitap') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Kütüphane</span>
+              <span class="ui-satir-alt">Kitap kataloğu ve ödünç işlemleri</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% endif %}
+        <li>
+          <a class="ui-satir" href="/ogretmen/tahtaya-gonder">
+            <span class="ui-satir-ikon">{{ ikon('tahta') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Tahtaya dosya gönder</span>
+              <span class="ui-satir-alt">Sınıf akıllı tahtasına hızlı aktarım</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/liderlik">
+            <span class="ui-satir-ikon">{{ ikon('kupa') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Yarışmalar ve liderlik</span>
+              <span class="ui-satir-alt">Haftalık sınıf ve öğrenci sıralaması</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/liderlik/maraton">
+            <span class="ui-satir-ikon">{{ ikon('simsek') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">XP ve Soru Maratonu yarışları</span>
+              <span class="ui-satir-alt">Bireysel soru çözümü ve XP takibi</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/yonetici/bilmeceler">
+            <span class="ui-satir-ikon">{{ ikon('parca') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Günün Bilmecesi</span>
+              <span class="ui-satir-alt">Günlük bilmece havuzu ve yönetimi</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% if MODULLER is defined %}
+        <li>
+          <a class="ui-satir" href="/yonetici/oduller">
+            <span class="ui-satir-ikon">{{ ikon('odul') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Haftalık ödüller</span>
+              <span class="ui-satir-alt">Kazananlar ve ödül teslim takibi</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+        {% endif %}
+        <li>
+          <a class="ui-satir" href="/static/farabi-kilavuz.html">
+            <span class="ui-satir-ikon">{{ ikon('bilgi') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Farabi kullanma kılavuzu</span>
+              <span class="ui-satir-alt">Akıllı tahta asistanı rehberi</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
 </div>
 {% endblock %}

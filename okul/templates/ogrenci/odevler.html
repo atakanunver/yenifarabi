@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import odev_durum %}
+{% from "_makrolar.html" import ikon, odev_durum %}
 {% block baslik %}Ödevler — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Ödevlerim</h1>
-<p class="kucuk"><a href="/ogrenci/dosyalar">📎 Öğretmenlerin gönderdiği dosyalar</a></p>
+<p class="kucuk"><a href="/ogrenci/dosyalar">{{ ikon('atas', 'kucuk') }} Öğretmenlerin gönderdiği dosyalar</a></p>
 <section class="kart">
   <ul class="liste">
   {% for o in odevler %}

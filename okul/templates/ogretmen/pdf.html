@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}PDF gönder — Dijital Okul{% endblock %}
 {% block icerik %}
 <p class="kucuk"><a href="/ogretmen">← Sınıflarım</a></p>
@@ -42,7 +43,7 @@
   <h2>Gönderdiklerim</h2>
   <ul class="liste">
   {% for p in pdfler %}
-    <li class="satir"><span><a href="/pdf/{{ p.id }}" target="_blank">📄 {{ p.baslik }}</a><br><span class="soluk kucuk">{{ p.sinif }} · {{ p.ders|baslik }} · {{ (p.boyut / 1024)|round|int }} KB · {{ p.zaman|tarih }}</span></span>
+    <li class="satir"><span><a href="/pdf/{{ p.id }}" target="_blank">{{ ikon('dosya', 'kucuk') }} {{ p.baslik }}</a><br><span class="soluk kucuk">{{ p.sinif }} · {{ p.ders|baslik }} · {{ (p.boyut / 1024)|round|int }} KB · {{ p.zaman|tarih }}</span></span>
       <span class="sag"><a class="tus ikincil kucuk" href="/ogretmen/pdf/{{ p.id }}/odev">Ödev ver</a></span>
       {% if p.soru_durum in ('bekliyor', 'isleniyor') %}<span class="etiket sari">Eski soru üretim isteği: işlenmeyecek</span>
       {% elif p.soru_durum == 'bitti' %}<span class="etiket yesil">Önceki soru üretimi: {{ p.soru_onayli }} soru onaylandı</span>

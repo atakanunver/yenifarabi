@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import kaynak_yok %}
+{% from "_makrolar.html" import ikon, kaynak_yok %}
 {% block baslik %}Soru Maratonu · Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Soru <span class="fosfor">Maratonu</span></h1>
@@ -13,7 +13,7 @@
 </section>
 
 {% if kilit %}
-<div class="not maraton-kilit" role="status">🔒 {{ kilit_mesaj.format(bit=kilit.bit) }}</div>
+<div class="not maraton-kilit" role="status">{{ ikon('kilit', 'kucuk') }} {{ kilit_mesaj.format(bit=kilit.bit) }}</div>
 {% endif %}
 
 {% if acik %}

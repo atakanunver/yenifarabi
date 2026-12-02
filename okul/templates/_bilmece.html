@@ -1,9 +1,10 @@
 {# Günün Bilmecesi kartı. Bağlam: b = bilmece.kart() {bugun|None, onceki|None, xp, yeni_xp, acilis, acik}; tam_sayfa (bool).
    Bugünün doğru şıkkı burada YOKTUR (sunucu göndermez); yalnızca dünkü açıklanır. #}
+{% from "_makrolar.html" import ikon %}
 {% set harf = "ABCD" %}
 <section class="kart bilmece" aria-labelledby="bilmece-b">
-  <h2 id="bilmece-b"><span>🧩 Günün Bilmecesi</span>{% if not tam_sayfa|default(false) %} <a href="/ogrenci/bilmece">Aç</a>{% endif %}</h2>
-  {% if b.yeni_xp %}<p class="bilmece-durum" role="status">🎉 Doğru bildiğin bilmece için <b class="bilmece-xp">+{{ b.yeni_xp }} XP</b> kazandın!</p>{% endif %}
+  <h2 id="bilmece-b"><span>{{ ikon('parca') }} Günün Bilmecesi</span>{% if not tam_sayfa|default(false) %} <a href="/ogrenci/bilmece">Aç</a>{% endif %}</h2>
+  {% if b.yeni_xp %}<p class="bilmece-durum" role="status">{{ ikon('yildiz', 'kucuk') }} Doğru bildiğin bilmece için <b class="bilmece-xp">+{{ b.yeni_xp }} XP</b> kazandın!</p>{% endif %}
   {% if b.bugun %}
     <span class="bilmece-etiket">Bugün · genel kültür / mantık</span>
     <p class="bilmece-soru">{{ b.bugun.soru }}</p>
@@ -28,7 +29,7 @@
     <p class="bilmece-durum">✓ Cevabın kaydedildi. Doğru cevap yarın burada açıklanacak.</p>
     {% endif %}
   {% elif not b.acik %}
-    <p class="bilmece-durum">⏰ Bugünün bilmecesi saat {{ b.acilis }}'de açılır.</p>
+    <p class="bilmece-durum">{{ ikon('devam', 'kucuk') }} Bugünün bilmecesi saat {{ b.acilis }}'de açılır.</p>
   {% endif %}
 
   {% if b.onceki %}{% set o = b.onceki %}

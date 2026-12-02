@@ -1,31 +1,31 @@
 /* Öğrenci ana ekranı (ogrenci/ana_yeni.html) — yalnızca bu sayfada yüklenir, .ogr-ana altına kapsanır.
-   Renkler tema değişkenlerinden (okul.css/temalar.css); 8pt ritim, ≥44px dokunma hedefi. */
+   Renkler tema değişkenlerinden (okul.css/temalar.css/tasarim-sistemi.css); 8pt ritim, ≥44px dokunma hedefi. */
 
-.ogr-ana .saat-kart { padding: 1.5rem 1rem; gap: 1rem; margin-bottom: 1rem; box-shadow: 0 12px 28px -16px rgba(75, 31, 111, .9); }
-.ogr-ana .saat-durum { font-size: 1rem; padding: .5rem 1rem; }
+.ogr-ana .ui-sutun-ana,
+.ogr-ana .ui-sutun-yan { min-width: 0; }
 
 /* ders şeridi: yatay kaydırma, kartlar hizaya oturur */
-.ogr-serit { margin: 0 0 1rem; }
-.serit-ust { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; }
-.serit-ust h2 { margin: 0; }
+.ogr-serit { margin: 0 0 .9rem; }
+.serit-ust { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .45rem; }
+.serit-ust h2 { margin: 0; display: inline-flex; align-items: center; gap: .4rem; }
 .serit-ust a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .5rem; font-size: .9rem; font-weight: 600; }
 .serit-liste {
-  display: flex; gap: .5rem; list-style: none; margin: 0 -1rem; padding: 0 1rem .5rem;
+  display: flex; gap: .5rem; list-style: none; margin: 0 -1rem; padding: 0 1rem .45rem;
   overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 1rem; -webkit-overflow-scrolling: touch;
 }
 .serit-ders {
-  flex: none; scroll-snap-align: start; min-width: 8.5rem; max-width: 12rem; min-height: 64px;
-  display: flex; align-items: center; gap: .5rem; padding: .5rem 1rem .5rem .5rem;
+  flex: none; scroll-snap-align: start; min-width: 8.5rem; max-width: 12rem; min-height: 60px;
+  display: flex; align-items: center; gap: .5rem; padding: .5rem .9rem .5rem .55rem;
   background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge);
 }
-.serit-ad { font-weight: 600; font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere; }
+.serit-ad { font-weight: 600; font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
 
 /* bilgi hapları */
-.ogr-pills { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.ogr-pills { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .9rem; }
 .pill {
-  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem 1rem;
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .45rem .95rem;
   border-radius: 999px; border: 1px solid var(--cizgi); background: var(--mavi-acik); color: var(--mavi);
-  font-size: .9rem; font-weight: 600; text-decoration: none;
+  font-size: .88rem; font-weight: 600; text-decoration: none;
 }
 .pill span { font-size: .75rem; font-weight: 500; opacity: .85; }
 .pill.yesil { background: var(--yesil-acik); color: var(--yesil); }
@@ -35,9 +35,198 @@
 /* sınav yeri */
 .yer-liste .sag { line-height: 1.6; }
 
-/* dokunma hedefleri: sayfadaki kart başlığı bağlantıları ve satırlar */
+/* Arena oyun kutuları: Günlük Görev tam genişlik birincil, altında 2x2 dengeli ikincil ızgara.
+   Gökkuşağı gradyanı yok — koyu indigo yüzey (#131c44) + ince 1px renkli kenarlık + yüksek kontrast (>= 7:1). */
+.ogr-ana .arena.oyun-alani {
+  margin: 0 0 .9rem;
+  border: 1px solid #26346e;
+}
+.ogr-ana .arena .oyun-kutulari {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin: .9rem 0;
+}
+.ogr-ana .arena .oyun-kutu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: .55rem;
+  min-height: 98px;
+  padding: .85rem .9rem;
+  border-radius: 14px;
+  background: #131c44;
+  border: 1px solid #2a3a7a;
+  color: #f3f6ff;
+  text-decoration: none;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+.ogr-ana .arena .oyun-kutu:hover { background: #192558; }
+.ogr-ana .arena .oyun-kutu:active { transform: scale(.985); }
+.ogr-ana .arena .oyun-kutu b {
+  color: #f3f6ff;
+  font-size: .96rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ogr-ana .arena .oyun-kutu .kucuk {
+  color: #b7c6eb;
+  font-size: .8rem;
+  line-height: 1.3;
+}
+.ogr-ana .arena .oyun-kutu svg.ikon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  opacity: 1;
+}
+.ogr-ana .oyun-ikon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(34, 211, 238, .15);
+  color: #22d3ee;
+}
+.ogr-ana .oyun-govde {
+  display: flex;
+  flex-direction: column;
+  gap: .18rem;
+  min-width: 0;
+}
+.ogr-ana .oyun-ok {
+  margin-left: auto;
+  color: #93a8d8;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Günlük Görev: tam genişlik yatay birincil kart */
+.ogr-ana .arena .oyun-kutu.gorev {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: .85rem;
+  min-height: 76px;
+  padding: .9rem 1rem;
+  background: #172357;
+  border-color: rgba(34, 211, 238, .55);
+}
+.ogr-ana .arena .oyun-kutu.gorev:hover {
+  background: #1d2c6b;
+  border-color: rgba(34, 211, 238, .8);
+}
+.ogr-ana .arena .oyun-kutu.gorev .oyun-ikon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(34, 211, 238, .18);
+  color: #22d3ee;
+}
+.ogr-ana .arena .oyun-kutu.gorev b { font-size: 1.04rem; }
+.ogr-ana .arena .oyun-kutu.gorev.bitti {
+  background: #131c44;
+  border-color: rgba(52, 211, 153, .48);
+}
+.ogr-ana .arena .oyun-kutu.gorev.bitti .oyun-ikon {
+  background: rgba(52, 211, 153, .16);
+  color: #34d399;
+}
+
+/* 2x2 ikincil oyun kutuları: koyu indigo yüzey + ince renkli kenarlık ve sol ikon rozeti */
+.ogr-ana .arena .oyun-kutu.hizli {
+  background: #131c44;
+  border-color: rgba(251, 191, 36, .42);
+}
+.ogr-ana .arena .oyun-kutu.hizli:hover { background: #192558; border-color: rgba(251, 191, 36, .72); }
+.ogr-ana .arena .oyun-kutu.hizli .oyun-ikon { background: rgba(251, 191, 36, .15); color: #fbbf24; }
+
+.ogr-ana .arena .oyun-kutu.cografya {
+  background: #131c44;
+  border-color: rgba(52, 211, 153, .42);
+}
+.ogr-ana .arena .oyun-kutu.cografya:hover { background: #192558; border-color: rgba(52, 211, 153, .72); }
+.ogr-ana .arena .oyun-kutu.cografya .oyun-ikon { background: rgba(52, 211, 153, .15); color: #34d399; }
+
+.ogr-ana .arena .oyun-kutu.atlas {
+  background: #131c44;
+  border-color: rgba(96, 165, 250, .45);
+}
+.ogr-ana .arena .oyun-kutu.atlas:hover { background: #192558; border-color: rgba(96, 165, 250, .75); }
+.ogr-ana .arena .oyun-kutu.atlas .oyun-ikon { background: rgba(96, 165, 250, .15); color: #60a5fa; }
+
+.ogr-ana .arena .oyun-kutu.sudoku {
+  background: #131c44;
+  border-color: rgba(167, 139, 250, .45);
+}
+.ogr-ana .arena .oyun-kutu.sudoku:hover { background: #192558; border-color: rgba(167, 139, 250, .75); }
+.ogr-ana .arena .oyun-kutu.sudoku .oyun-ikon { background: rgba(167, 139, 250, .15); color: #a78bfa; }
+
+.ogr-ana .arena .yaris-baslik {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+}
+.ogr-ana .arena .yaris-mesaj svg.ikon { color: var(--altin); }
+
+/* dokunma hedefleri ve kart başlıkları */
+.ogr-ana .kart > h2 { display: flex; align-items: center; gap: .45rem; }
 .ogr-ana .kart > h2 a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .5rem; }
 .ogr-ana .liste a.satir { min-height: 44px; }
 .ogr-ana .tus { min-height: 44px; }
 
-@media (min-width: 640px) { .serit-liste { margin: 0; padding: 0 0 .5rem; } }
+/* Bugün ne yapacağım? alt alan */
+.ogr-ana .bugun-hedef {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .2rem 0;
+  margin-bottom: .5rem;
+  text-decoration: none;
+  color: inherit;
+}
+.ogr-ana .bugun-hedef .oran-cubuk { margin-top: 0; }
+.ogr-ana .bugun-alt .tuslar { margin-top: .5rem; }
+.ogr-ana .bugun-not { margin: .5rem 0 0; }
+
+/* EBA dış bağlantı kartı */
+.ogr-eba a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  text-decoration: none;
+  color: inherit;
+}
+.ogr-eba-metin {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+/* YKS geri sayım kartı */
+.ogr-yks {
+  padding-top: .75rem;
+  text-align: center;
+}
+.ogr-yks h2 { justify-content: center; margin-bottom: .25rem; }
+.ogr-yks-sayi {
+  margin: .1rem 0 .25rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.ogr-yks-alt { margin: 0; }
+
+@media (min-width: 640px) { .serit-liste { margin: 0; padding: 0 0 .45rem; } }

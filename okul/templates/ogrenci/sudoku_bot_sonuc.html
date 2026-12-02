@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Sudoku · Bot sonucu · Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Sudoku <span class="fosfor">sonucu</span></h1>
 <section class="kart">
-  <p><b>{{ b.zorluk_ad }}</b> · rakip: Bot 🤖</p>
-  <p><b>{{ {'galibiyet': 'Botu yendin! 🎉', 'beraberlik': 'Berabere.', 'maglubiyet': 'Bot bu sefer önde.'}[sonuc] }}</b>
+  <p><b>{{ b.zorluk_ad }}</b> · rakip: Bot {{ ikon('robot', 'kucuk') }}</p>
+  <p><b>{% if sonuc == 'galibiyet' %}{{ ikon('yildiz', 'kucuk') }} Botu yendin!{% elif sonuc == 'beraberlik' %}Berabere.{% else %}Bot bu sefer önde.{% endif %}</b>
     {% if kazanc.toplam %}· toplam <b>+{{ kazanc.toplam }} puan</b>{% endif %}</p>
   {% if kazanc.galibiyet %}<p>+{{ kazanc.galibiyet }} günün ilk bot galibiyeti</p>
   {% elif sonuc == 'galibiyet' %}<p class="soluk kucuk">Bugünkü bot galibiyeti puanını zaten aldın, bu oyun antrenman.</p>{% endif %}
-  {% if kazanc.gelisim %}<p>+{{ kazanc.gelisim }} kendi rekorunu geliştirdin 🚀 (önceki en iyi skorun {{ kazanc.onceki_en_iyi }} → şimdi {{ benim_skor }})</p>{% endif %}
+  {% if kazanc.gelisim %}<p>+{{ kazanc.gelisim }} kendi rekorunu geliştirdin {{ ikon('roket', 'kucuk') }} (önceki en iyi skorun {{ kazanc.onceki_en_iyi }} → şimdi {{ benim_skor }})</p>{% endif %}
   <p>Sen: <b>{{ benim_skor }}</b> ({{ benim.sure_sn }} sn + {{ benim.hata }} hata × {{ ceza }}{% if benim.ipucu %} + {{ benim.ipucu }} ipucu × {{ ipucu_ceza }}{% endif %}) · Bot: <b>{{ bot_skor }}</b> ({{ benim.bot_sure_sn }} sn + {{ benim.bot_hata }} hata × {{ ceza }})</p>
 </section>
 <form method="post" action="/ogrenci/sudoku/bot" class="sudoku-form">

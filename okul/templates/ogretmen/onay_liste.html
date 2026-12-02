@@ -29,7 +29,7 @@
 {% for t in talepler %}
 <section class="kart">
   <a class="satir" href="/ogretmen/onay/{{ t.id }}"><span><b>{{ t.baslik }}</b><br><span class="soluk kucuk">{{ 'Tüm okul' if t.hedef_tur == 'okul' else t.hedef }} · son tarih {{ t.son_tarih[8:] }}.{{ t.son_tarih[5:7] }}.{{ t.son_tarih[:4] }}{% if k.rol == 'yonetici' %} · {{ t.yazar }}{% endif %}</span></span>
-    <span class="kucuk">✔ {{ t.evet }} · ✘ {{ t.hayir }} · ⏳ {{ t.bekleyen }}</span></a>
+    <span class="kucuk">{{ ikon('onay', 'kucuk') }} {{ t.evet }} · {{ ikon('carpi', 'kucuk') }} {{ t.hayir }} · {{ ikon('devam', 'kucuk') }} {{ t.bekleyen }}</span></a>
 </section>
 {% else %}
 <div class="kart"><p class="bos">Henüz istek göndermediniz.</p></div>

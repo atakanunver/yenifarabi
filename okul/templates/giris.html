@@ -4,12 +4,12 @@
 <div class="giris">
   <img class="okul-logo" src="/static/logo-192.png" alt="Şehit Murat Ustaoğlu Anadolu Lisesi logosu" width="96" height="96">
   <p class="okul-adi">Şehit Murat Ustaoğlu Anadolu Lisesi</p>
-  <p class="baslik">Okulun <span class="fosfor">cebinde.</span></p>
+  <h1 class="baslik">Okulun <span class="fosfor">cebinde.</span></h1>
   <p class="soluk">Ödevler, kazanımlar, devamsızlık ve duyurular tek yerde.</p>
-  <div class="sekme-sec">
-    <a href="/giris" class="secili">Öğrenci / Öğretmen</a>
+  <nav class="sekme-sec" aria-label="Giriş türü">
+    <a href="/giris" class="secili" aria-current="page">Öğrenci / Öğretmen</a>
     <a href="/veli-giris">Veli</a>
-  </div>
+  </nav>
   <div class="kart">
     {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
     <form method="post" action="/giris">

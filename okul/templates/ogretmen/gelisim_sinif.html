@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% from "_gelisim_makro.html" import kaynak_notu, trend, cubuk %}
 {% block baslik %}{{ r.sinif }} · Gelişim raporu{% endblock %}
 {% block icerik %}
-<p class="yazdirma-gizle"><a href="/ogretmen/sinif/{{ r.sinif }}">← {{ r.sinif }}</a> <button type="button" class="tus ikincil yazdirma-gizle" onclick="window.print()">🖨 Yazdır / PDF</button></p>
+<p class="yazdirma-gizle"><a href="/ogretmen/sinif/{{ r.sinif }}">← {{ r.sinif }}</a> <button type="button" class="tus ikincil yazdirma-gizle" onclick="window.print()">{{ ikon('yazdir', 'kucuk') }} Yazdır / PDF</button></p>
 <h1>{{ r.sinif }} gelişim raporu</h1>
 {{ kaynak_notu(r) }}
 <p class="kucuk soluk">Kaynaklar: platform içi test ödevleri ve Google Form kazanım testleri. {{ r.verili_ogrenci }} / {{ r.mevcut }} öğrencinin test verisi var. Verisi olan öğrenci sayısı {{ r.esik_n }}'ten az olan gruplar gösterilmez.</p>

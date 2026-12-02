@@ -618,3 +618,15 @@ def test_yonetici_kullanici_ekler_ve_siler(istemci, ornek, conn):
     # kendini silemez
     mid = conn.execute("SELECT id FROM kullanici WHERE kullanici_adi = 'mudur'").fetchone()[0]
     assert istemci.post(f"/yonetici/kullanici/{mid}/sil", data={"csrf": csrf}).status_code == 400
+
+
+def test_tarih_filtresi_iso_destegi():
+    from deps import _tarih
+
+    assert _tarih("2026-12-03T23:59") == "03.12.2026 23:59"
+    assert _tarih("2026-12-03T23:59:15") == "03.12.2026 23:59"
+    assert _tarih("2026-12-03 23:59") == "03.12.2026 23:59"
+    assert _tarih("2026-12-03T23:59", saatli=False) == "03.12.2026"
+    assert _tarih("2026-12-03") == "03.12.2026"
+    assert _tarih(None) == ""
+    assert _tarih("gecersiz") == "gecersiz"

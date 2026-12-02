@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Acil durum — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Acil durum</h1>
@@ -14,7 +15,7 @@
 </div>
 {% endif %}
 
-<a class="acil-dugme" href="tel:112">📞 112'yi ara (Acil Çağrı Merkezi)</a>
+<a class="acil-dugme" href="tel:112">{{ ikon('telefon') }} 112'yi ara (Acil Çağrı Merkezi)</a>
 
 <h2>Alarm başlat</h2>
 <p class="kucuk soluk">Her düğme iki onay ister; ikincisinde şifreni yazarsın.</p>

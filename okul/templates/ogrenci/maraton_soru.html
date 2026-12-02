@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Soru Maratonu · Dijital Okul{% endblock %}
 {% block icerik %}
 <div class="oyun" id="oyun">
@@ -11,7 +12,7 @@
   </div>
 
   {% if kilit %}
-  <div class="not maraton-kilit" role="status">🔒 {{ kilit_mesaj.format(bit=kilit.bit) }}</div>
+  <div class="not maraton-kilit" role="status">{{ ikon('kilit', 'kucuk') }} {{ kilit_mesaj.format(bit=kilit.bit) }}</div>
   <p><a class="tus tam ikincil" href="/ogrenci/maraton">Geri dön</a></p>
   {% else %}
   <div class="sayac" id="sayac" data-sure="{{ sure }}" data-kalan="{{ soru.kalan }}">

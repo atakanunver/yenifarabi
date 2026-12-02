@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Teşekkür kartları — Dijital Okul{% endblock %}
 {% block icerik %}
 <link rel="stylesheet" href="/static/mikro.css?v=1">
 <p class="kucuk"><a href="/{{ k.rol }}{{ ('?ogr=' ~ ogrenci.id) if k.rol == 'veli' }}">← Ana sayfa</a></p>
-<h1>💌 Teşekkür kartları</h1>
+<h1>{{ ikon('mesaj') }} Teşekkür kartları</h1>
 <p class="soluk">{% if k.rol == 'veli' %}{{ ogrenci.ad_soyad }} için öğretmenlerinin gönderdiği teşekkür kartları (son 60 gün).{% else %}Öğretmenlerinin sana gönderdiği teşekkür kartları (son 60 gün). Kartlar avatarına XP kazandırır.{% endif %}</p>
 <section class="kart">
   {% if kartlar %}{% set xp_goster = k.rol == 'ogrenci' %}{% include "_tesekkur_kartlar.html" %}

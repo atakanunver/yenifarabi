@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% from "ogrenci/_arena_makro.html" import rozet_ikon %}
 {% block baslik %}Haftalık hedefim · Dijital Okul{% endblock %}
 {% block icerik %}
@@ -48,7 +49,7 @@
   <h2 id="odul-b">Haftalık ödüllerim</h2>
   <p class="kucuk soluk">Her hafta okulda duyurulur: <b>En çok etkinlik</b> (Günlük Görev + Hızlı Mod + test ödevi, en az {{ odul_kurallari[0] }}; kazanan 1 Nescafe kahve alır), <b>Soru Maratonu birincisi</b> (haftanın en yüksek Maraton puanı; o da 1 Nescafe kahve alır) ve <b>en katılımcı sınıf</b>. Cuma geçici, pazartesi kesin sonuç. Çok kısa süren turlar ve Hızlı Mod'da günde 2'den fazla tur sayılmaz.</p>
   {% if oduller %}
-  <ul class="liste">{% for o in oduller %}<li><span><b>{{ o.ad }}</b> <span class="soluk kucuk">{{ o.hafta_basi|tarih }} haftası · {{ o.ayrinti }}</span>{% if o.kahve %}<br><span class="kucuk">{% if o.kahve_teslim %}☕ Kahve ödülün verildi{% else %}☕ Nescafe kahve ödülünü kazandın{% endif %}</span>{% endif %}</span></li>{% endfor %}</ul>
+  <ul class="liste">{% for o in oduller %}<li><span><b>{{ o.ad }}</b> <span class="soluk kucuk">{{ o.hafta_basi|tarih }} haftası · {{ o.ayrinti }}</span>{% if o.kahve %}<br><span class="kucuk">{% if o.kahve_teslim %}{{ ikon('fincan', 'kucuk') }} Kahve ödülün verildi{% else %}{{ ikon('fincan', 'kucuk') }} Nescafe kahve ödülünü kazandın{% endif %}</span>{% endif %}</span></li>{% endfor %}</ul>
   {% else %}<p class="bos">Henüz haftalık ödülün yok. Bu hafta sen kazanabilirsin!</p>{% endif %}
 </section>
 {% endif %}

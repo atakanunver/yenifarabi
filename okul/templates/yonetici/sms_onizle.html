@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}SMS önizleme — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Göndermeden önce kontrol edin</h1>
@@ -15,6 +16,6 @@
   <label for="alici_sayisi">Onay için alıcı sayısını yazın ({{ t.alici_sayisi }})</label>
   <input id="alici_sayisi" name="alici_sayisi" inputmode="numeric" required>
   {% endif %}
-  <div class="tuslar"><button class="tus tam">📤 Gönder</button><a class="tus ikincil" href="/yonetici/sms">Vazgeç</a></div>
+  <div class="tuslar"><button class="tus tam">{{ ikon('odunc-ver') }} Gönder</button><a class="tus ikincil" href="/yonetici/sms">Vazgeç</a></div>
 </form>
 {% endblock %}

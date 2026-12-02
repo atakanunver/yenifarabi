@@ -12,6 +12,32 @@
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --nav-h: 60px;
   --rail-w: 236px;
+
+  /* Özel temalar (temalar.css / okul.css) için ui-* token köprüsü */
+  --bg: var(--kagit);
+  --surface: var(--kart);
+  --surface-2: var(--mavi-acik);
+  --border: var(--cizgi);
+  --border-strong: var(--kenar);
+  --text: var(--murekkep);
+  --text-2: var(--soluk);
+  --text-3: var(--soluk);
+  --accent: var(--mavi);
+  --accent-hover: var(--mor-orta);
+  --accent-soft: var(--mavi-acik);
+  --accent-text: var(--mavi);
+  --ok: var(--yesil);
+  --ok-soft: var(--yesil-acik);
+  --warn: var(--sari-yazi);
+  --warn-soft: var(--sari-bg);
+  --warn-border: var(--sari-kenar);
+  --err: var(--kirmizi);
+  --err-soft: var(--kirmizi-acik);
+  --bar-bg: var(--sekme-bg, var(--kart));
+  --shadow-sm: var(--golge);
+  --shadow-md: var(--golge);
+  --tus-bg: var(--mavi);
+  --tus-yazi: #ffffff;
 }
 
 /* --- Varsayılan modern tema: AÇIK (sistem tercihi veya elle seçim) --- */
@@ -177,6 +203,9 @@ html[data-cam] .ust {
   padding: calc(.45rem + env(safe-area-inset-top)) .85rem .45rem;
   gap: .45rem;
 }
+.marka { min-height: 44px; }
+body.giris-sayfa .ust .marka { visibility: hidden; }
+body.giris-sayfa .ust #tema-degistir { margin-left: auto; }
 html[data-cam] .marka { color: var(--text); font-weight: 700; font-size: .98rem; letter-spacing: -.02em; }
 html[data-cam] .marka span { color: var(--accent); }
 html[data-cam] .ust .kim { color: var(--text-2); opacity: 1; font-size: .78rem; line-height: 1.2; }
@@ -184,7 +213,7 @@ html[data-cam] .ust .bag {
   color: var(--text);
   border: 1px solid var(--border);
   background: var(--surface);
-  min-height: 40px; min-width: 40px;
+  min-height: 44px; min-width: 44px;
   padding: .35rem .65rem;
   border-radius: var(--r-pill);
   display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
@@ -257,6 +286,16 @@ html[data-cam] h2 {
   font-size: 1rem; font-weight: 650; letter-spacing: -.01em;
   margin: 0 0 .6rem; color: var(--text);
 }
+html[data-cam] .arena h1,
+html[data-cam] .arena h2 { color: var(--murekkep); }
+html[data-cam] .arena .kart:not(.sudoku) {
+  background: var(--kart);
+  border-color: var(--cizgi);
+  color: var(--murekkep);
+}
+html[data-cam] .arena .kart.neon { border-color: var(--cyan); }
+.giris .sekme-sec a { display: flex; align-items: center; justify-content: center; min-height: 44px; }
+html[data-cam] .giris .baslik { font-size: 1.85rem; margin: 0 0 .35rem; }
 html[data-cam] .tus {
   border: 1px solid transparent;
   box-shadow: none;
@@ -310,6 +349,21 @@ html[data-cam] textarea:focus {
   box-shadow: 0 0 0 3px var(--halka);
   outline: none;
 }
+html[data-cam] .sik input[type=checkbox],
+html[data-cam] .sik input[type=radio] {
+  min-height: auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+}
+html[data-cam] table,
+html[data-cam] th,
+html[data-cam] td { overflow-wrap: normal; word-break: normal; }
+.tablo-kap th,
+.tablo-kap td { white-space: nowrap; }
 html[data-cam] .etiket {
   font-size: .75rem; font-weight: 600;
   padding: .18rem .55rem; border-radius: var(--r-pill);
@@ -357,6 +411,7 @@ html[data-cam] .sekmeler a.sekme-ekle {
     padding-left: calc(var(--rail-w) + 1.5rem);
     padding-right: 1.5rem;
   }
+  body.kabuk-yan .ust .marka { display: none; }
   body.kabuk-yan .sayfa {
     margin-left: var(--rail-w);
     margin-right: auto;
@@ -441,8 +496,8 @@ html[data-cam] .tur-teneffus .saat-durum,
 html[data-cam] .tur-ogle .saat-durum { background: var(--ok-soft); color: var(--ok); }
 html[data-cam] .tur-tatil .saat-durum { background: var(--surface-2); color: var(--text-2); }
 
-/* --- Kompakt öğretmen dijital saat şeridi (saat.js className'i saat-kart'a çevirse de kompakt kalır) --- */
-.rol-ana #saat-kart,
+/* --- Kompakt dijital saat şeridi (saat.js className'i saat-kart'a çevirse de tüm rollerde kompakt kalır) --- */
+#saat-kart,
 .ui-saat-serit {
   display: flex !important; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: .45rem .75rem;
@@ -450,30 +505,32 @@ html[data-cam] .tur-tatil .saat-durum { background: var(--surface-2); color: var
   padding: .7rem 1rem; margin-bottom: .85rem; box-shadow: var(--shadow-sm);
 }
 .ui-saat-sol { display: flex; align-items: baseline; gap: .55rem; flex-wrap: wrap; min-width: 0; }
-.rol-ana #saat-kart .saat-dijital,
+#saat-kart .saat-dijital,
 .ui-saat-serit .saat-dijital {
   font-size: 1.3rem !important; font-weight: 750; letter-spacing: -.02em;
   font-variant-numeric: tabular-nums; color: var(--text); line-height: 1; white-space: nowrap;
 }
-.rol-ana #saat-kart .saat-tarih,
+#saat-kart .saat-tarih,
 .ui-saat-serit .saat-tarih { margin: 0; font-size: .84rem; color: var(--text-2); opacity: 1; white-space: nowrap; }
-.rol-ana #saat-kart .saat-durum,
+#saat-kart .saat-durum,
 .ui-saat-serit .saat-durum {
   margin: 0; padding: .24rem .65rem; border-radius: var(--r-pill);
   font-size: .8rem; font-weight: 600; background: var(--surface-2); color: var(--text); white-space: nowrap;
 }
-.rol-ana #saat-kart.tur-ders .saat-durum,
+#saat-kart.tur-ders .saat-durum,
 .ui-saat-serit.tur-ders .saat-durum { background: var(--accent-soft); color: var(--accent-text); }
-.rol-ana #saat-kart.tur-teneffus .saat-durum,
-.rol-ana #saat-kart.tur-ogle .saat-durum,
+#saat-kart.tur-teneffus .saat-durum,
+#saat-kart.tur-ogle .saat-durum,
 .ui-saat-serit.tur-teneffus .saat-durum,
 .ui-saat-serit.tur-ogle .saat-durum { background: var(--ok-soft); color: var(--ok); }
-.rol-ana #saat-kart .saat-ilerleme,
+#saat-kart.tur-tatil .saat-durum,
+.ui-saat-serit.tur-tatil .saat-durum { background: var(--surface-2); color: var(--text-2); }
+#saat-kart .saat-ilerleme,
 .ui-saat-serit .saat-ilerleme {
   flex: 1 0 100%; margin: .15rem 0 0; height: 4px; border-radius: 999px;
   background: var(--surface-2); overflow: hidden;
 }
-.rol-ana #saat-kart .saat-ilerleme i,
+#saat-kart .saat-ilerleme i,
 .ui-saat-serit .saat-ilerleme i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .9s linear; }
 
 /* --- Öğretmen Bugün başlığı & kompakt şeritler --- */
@@ -484,12 +541,50 @@ html[data-cam] .tur-tatil .saat-durum { background: var(--surface-2); color: var
 .ui-baslik-satir h1 { margin: 0; }
 .ui-sohbet-hap {
   display: inline-flex; align-items: center; gap: .4rem;
-  min-height: 40px; padding: .35rem .75rem; border-radius: var(--r-pill);
+  min-height: 44px; padding: .35rem .75rem; border-radius: var(--r-pill);
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
   font-size: .84rem; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
 .ui-sohbet-hap:hover { background: var(--surface-2); }
 .ui-sohbet-hap .sayi-rozet { margin-left: .15rem; background: var(--accent); color: #fff; }
+
+/* --- Kompakt KPI özet şeridi & dilek/sohbet tek satır kartları --- */
+.ui-kpi-serit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  margin-bottom: .85rem;
+  box-shadow: var(--shadow-sm);
+}
+@media (min-width: 640px) {
+  .ui-kpi-serit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.ui-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .2rem;
+  min-height: 64px;
+  padding: .75rem .9rem;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: -1px -1px 0 0 var(--border);
+  transition: background .15s var(--ease-ui);
+}
+a.ui-kpi:hover { background: var(--surface-2); }
+.ui-kpi-etiket { font-size: 12px; font-weight: 500; color: var(--text-2); line-height: 1.25; }
+.ui-kpi-deger { font-size: 22px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+
+.ui-dilek-kart,
+.kart.sohbet-kart {
+  display: block;
+  padding: .25rem .85rem;
+  text-decoration: none;
+}
 
 /* Canlı ders hero kartı */
 .ui-ders-hero { border-left: 4px solid var(--accent); }

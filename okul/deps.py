@@ -44,7 +44,7 @@ TEMPLATES = Jinja2Templates(directory=str(KOK / "templates"))
 def _tarih(s: str | None, saatli: bool = True) -> str:
     if not s:
         return ""
-    for bicim in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+    for bicim in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
         try:
             dt = datetime.strptime(s, bicim)
             break

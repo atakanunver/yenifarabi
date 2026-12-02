@@ -3,6 +3,7 @@
    hizli{kilit,seri}, son{gun,dogru,soru_sayisi,xp}|None, tekrar[{kod,metin}]|None, hafta{tur,dogru,xp}|None.
    gorev.durum: hazir | devam | tamam | kilit | yetersiz | kaynak_yok #}
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% from "ogrenci/_arena_makro.html" import xp_cubuk %}
 {% block baslik %}Bilgi Arenası · Dijital Okul{% endblock %}
 {% block icerik %}
@@ -16,7 +17,7 @@
     <div class="avatar-satir">
       <a href="/ogrenci/avatar" aria-label="Avatarımı değiştir">{{ avatar_svg(avatar_cfg, seviye.no, 84) }}</a>
       <div>{{ xp_cubuk(seviye) }}
-        {% if avatar_siradaki %}<p class="sonraki-acilis">🔓 <b>Seviye {{ avatar_siradaki[0] }}</b>'de: {{ avatar_siradaki[1]|join(', ') }}</p>{% endif %}
+        {% if avatar_siradaki %}<p class="sonraki-acilis">{{ ikon('kilit-acik', 'kucuk') }} <b>Seviye {{ avatar_siradaki[0] }}</b>'de: {{ avatar_siradaki[1]|join(', ') }}</p>{% endif %}
         <a class="tus ikincil kucuk" href="/ogrenci/avatar">Avatarımı değiştir</a>
         <a class="tus ikincil kucuk" href="/ogrenci/arena/liderlik">Liderlik</a></div>
     </div>

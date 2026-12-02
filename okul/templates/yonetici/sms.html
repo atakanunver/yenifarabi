@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}SMS — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>SMS gönder</h1>
@@ -24,7 +25,7 @@
 {% if liste_hata %}<div class="kart uyari"><p>{{ liste_hata }}</p></div>{% endif %}
 {% for g in kayitlar %}
 <a class="kart satir" href="/yonetici/sms/{{ g.gonderim_id }}" style="display:block">
-  <p class="soluk kucuk">{{ g.ilk_zaman }} · {{ g.toplam }} alıcı · ✅ {{ g.basarili }}{% if g.hatali %} · <b>❌ {{ g.hatali }}</b>{% endif %}</p>
+  <p class="soluk kucuk">{{ g.ilk_zaman }} · {{ g.toplam }} alıcı · {{ ikon('onay', 'kucuk') }} {{ g.basarili }}{% if g.hatali %} · <b>{{ ikon('carpi', 'kucuk') }} {{ g.hatali }}</b>{% endif %}</p>
   <p>{{ g.mesaj|truncate(120) }}</p>
 </a>
 {% else %}

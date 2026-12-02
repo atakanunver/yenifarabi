@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block baslik %}Kitap Listesi — Kütüphane{% endblock %}
 {% block icerik %}
-{% if gorevli %}{% include "kutuphane/_ust.html" %}{% else %}<link rel="stylesheet" href="/static/kutuphane.css?v=1">{% endif %}
+{% if gorevli %}{% include "kutuphane/_ust.html" %}{% else %}<link rel="stylesheet" href="/static/kutuphane.css?v=2">{% endif %}
 <h1>Kütüphane kataloğu</h1>
 <form class="kart ktp-ara" method="get" action="/kutuphane/katalog" role="search">
   <label for="q">Kitap, yazar, yayınevi ya da ISBN</label>

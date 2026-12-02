@@ -1,200 +1,231 @@
 {# Öğrenci ana ekranı (sadeleştirilmiş). Bağlam: ogrenci, bugun{gorevler,fazla_odev,tamamlanan,arena}, seviye|None, hafta{hedef,yapilan,yuzde,tamamlandi},
    arena_acik(bool), dersler, devamsiz(int|None, son 14 gün 'yok' günü), yerlesimler(Kelebek: tarih,ders_no,ders,salon,koltuk,sutun,sira), duyurular, ders_ozeti, kazanim_erisildi, simdi, sinavlar, kalan, maraton, deneme_sayisi, yks{tarih,kalan}|None. #}
 {% extends "base.html" %}
-{% from "_makrolar.html" import kaynak_yok, odev_durum, sinav_satiri %}
+{% from "_makrolar.html" import ikon, kaynak_yok, odev_durum, sinav_satiri %}
+{% block stil %}
+<link rel="stylesheet" href="/static/ogrenci-ana.css?v=2">
+{% if (bilmece is defined and (bilmece.bugun or bilmece.onceki)) or (tesekkur is defined and tesekkur.son) %}<link rel="stylesheet" href="/static/mikro.css?v=1">{% endif %}
+{% endblock %}
 {% block icerik %}
-<link rel="stylesheet" href="/static/ogrenci-ana.css?v=1">
 {# yeni bağlam değişkenleri restart öncesi tanımsız olabilir #}
 {% set dv = devamsiz|default(none) %}{% set yerler = yerlesimler|default([]) %}
 <div class="ogr-ana">
 {% include "_ana_ekran.html" %}
 {% include "_saat.html" %}
 
-<section class="ogr-serit" aria-labelledby="serit-b">
-  <div class="serit-ust"><h2 id="serit-b">Bugünkü dersler</h2><a href="/ogrenci/program">Program</a></div>
-  {% if dersler is none %}{{ kaynak_yok("Ders programı") }}
-  {% elif dersler %}<ul class="serit-liste">{% for no, ders in dersler %}<li class="serit-ders"><span class="saat">{{ no }}</span><span class="serit-ad">{{ ders|baslik }}</span></li>{% endfor %}</ul>
-  {% else %}<p class="bos">Bugün ders yok.</p>{% endif %}
-</section>
+<div class="ui-iki-sutun">
+  <div class="ui-sutun-ana">
+    <section class="ogr-serit" aria-labelledby="serit-b">
+      <div class="serit-ust"><h2 id="serit-b">{{ ikon('program', 'kucuk') }} Bugünkü dersler</h2><a href="/ogrenci/program">Program</a></div>
+      {% if dersler is none %}{{ kaynak_yok("Ders programı") }}
+      {% elif dersler %}<ul class="serit-liste">{% for no, ders in dersler %}<li class="serit-ders"><span class="saat">{{ no }}</span><span class="serit-ad">{{ ders|baslik }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="bos">Bugün ders yok.</p>{% endif %}
+    </section>
 
-<div class="ogr-pills">
-  {% if dv is none %}<a class="pill" href="/ogrenci/devamsizlik">Devamsızlığım <b>›</b></a>
-  {% elif dv == 0 %}<a class="pill yesil" href="/ogrenci/devamsizlik">Devamsızlık yok <b>✓</b><span>son 14 gün</span></a>
-  {% else %}<a class="pill sari" href="/ogrenci/devamsizlik">Devamsızlık <b>{{ dv }} gün</b><span>son 14 gün</span></a>{% endif %}
-  {% if yerler %}{% set y0 = yerler[0] %}<a class="pill mor" href="#sinav-yer">Sınav yerin <b>{{ y0.salon }}</b><span>{{ y0.tarih|tarih(false) }}</span></a>{% endif %}
-</div>
+    <div class="ogr-pills">
+      {% if devamsizlik_mektup is defined and devamsizlik_mektup %}<a class="pill {{ 'kirmizi' if devamsizlik_mektup.kritik else 'sari' }}" href="/ogrenci/devamsizlik">e-Okul Devamsızlık <b>{{ devamsizlik_mektup.toplam_metin }} gün</b><span>{{ devamsizlik_mektup.uyari_baslik }}</span></a>
+      {% elif dv is none %}<a class="pill" href="/ogrenci/devamsizlik">Devamsızlığım <b>›</b></a>
+      {% elif dv == 0 %}<a class="pill yesil" href="/ogrenci/devamsizlik">Devamsızlık yok <b>✓</b><span>son 14 gün</span></a>
+      {% else %}<a class="pill sari" href="/ogrenci/devamsizlik">Devamsızlık <b>{{ dv }} gün</b><span>son 14 gün</span></a>{% endif %}
+      {% if yerler %}{% set y0 = yerler[0] %}<a class="pill mor" href="#sinav-yer">Sınav yerin <b>{{ y0.salon }}</b><span>{{ y0.tarih|tarih(false) }}</span></a>{% endif %}
+    </div>
 
-{% if yerler %}
-<section class="kart" id="sinav-yer" aria-labelledby="yer-b">
-  <h2 id="yer-b">Sınav yerin</h2>
-  <ul class="liste yer-liste">
-  {% for y in yerler[:3] %}
-    <li>
-      <span><b>{{ y.ders|baslik }}</b><br><span class="soluk kucuk">{{ y.tarih|tarih(false) }} · {{ y.ders_no }}. ders</span></span>
-      <span class="sag"><span class="etiket mor">{{ y.salon }}</span><br><span class="kucuk">Sütun {{ y.sutun }} · Sıra {{ y.sira }}</span></span>
-    </li>
-  {% endfor %}
-  </ul>
-</section>
-{% endif %}
+    {% if devamsizlik_mektup is defined and devamsizlik_mektup %}
+    <section class="kart {{ 'uyari' if devamsizlik_mektup.kritik else 'sari' }}" aria-label="Resmî devamsızlık uyarısı">
+      <h2>Resmî Devamsızlık Mektubu <a href="/ogrenci/devamsizlik">Ayrıntı</a></h2>
+      <p class="kucuk" style="margin:.25rem 0 .6rem"><b>{{ devamsizlik_mektup.uyari_baslik }}</b> ({{ devamsizlik_mektup.belge_tarihi|tarih(False) }}): <b>{{ devamsizlik_mektup.ozursuz_metin }} gün</b> özürsüz, <b>{{ devamsizlik_mektup.ozurlu_metin }} gün</b> özürlü (toplam <b>{{ devamsizlik_mektup.toplam_metin }} gün</b>).</p>
+      <a class="tus tam" href="/ogrenci/devamsizlik">Mektubu ve devamsızlık dökümünü gör</a>
+    </section>
+    {% endif %}
 
-{% if arena_acik and seviye %}
-<div class="arena oyun-alani">
-  <div class="hero">
-    <a class="hero-avatar" href="/ogrenci/avatar" aria-label="Avatarımı değiştir">{{ avatar_svg(avatar_cfg, seviye.no, 92) }}</a>
-    <div class="hero-bilgi">
+    {% if yerler %}
+    <section class="kart" id="sinav-yer" aria-labelledby="yer-b">
+      <h2 id="yer-b">{{ ikon('sinav', 'kucuk') }} Sınav yerin</h2>
+      <ul class="liste yer-liste">
+      {% for y in yerler[:3] %}
+        <li>
+          <span><b>{{ y.ders|baslik }}</b><br><span class="soluk kucuk">{{ y.tarih|tarih(false) }} · {{ y.ders_no }}. ders</span></span>
+          <span class="sag"><span class="etiket mor">{{ y.salon }}</span><br><span class="kucuk">Sütun {{ y.sutun }} · Sıra {{ y.sira }}</span></span>
+        </li>
+      {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if arena_acik and seviye %}
+    <div class="arena oyun-alani">
+      <div class="hero">
+        <a class="hero-avatar" href="/ogrenci/avatar" aria-label="Avatarımı değiştir">{{ avatar_svg(avatar_cfg, seviye.no, 92) }}</a>
+        <div class="hero-bilgi">
+          <h1>Merhaba, <span class="fosfor">{{ ogrenci.ad_soyad.split(' ')[0] }}</span></h1>
+          <p class="hero-seviye"><b>Seviye {{ seviye.no }}</b> · {{ seviye.xp }} XP</p>
+          {% if seviye.sonraki %}
+          {% set aralik = seviye.sonraki - seviye.bu_baslangic %}
+          {% set yuzde = ((seviye.xp - seviye.bu_baslangic) * 100 / aralik)|round|int if aralik > 0 else 0 %}
+          <div class="xp-cubuk" role="progressbar" aria-label="Sonraki seviyeye ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ yuzde }}"><i style="width: {{ yuzde }}%"></i></div>
+          <p class="kucuk">Seviye {{ seviye.no + 1 }} için <b>{{ seviye.sonraki - seviye.xp }}</b> XP kaldı</p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% set g = bugun.arena %}
+      <div class="oyun-kutulari">
+        <a class="oyun-kutu gorev{{ ' bitti' if g and g.durum == 'tamam' }}" href="{{ ('/ogrenci/arena/' ~ g.tur_id ~ '/sonuc') if g and g.durum == 'tamam' else ('/ogrenci/arena/' ~ g.tur_id if g and g.durum == 'devam' else '/ogrenci/arena') }}">
+          <span class="oyun-ikon">{{ ikon('onay' if g and g.durum == 'tamam' else 'yildiz') }}</span>
+          <span class="oyun-govde">
+            <b>Günlük Görev</b>
+            <span class="kucuk">{% if g and g.durum == 'tamam' %}✓ Bugün tamam · {{ g.dogru }}/{{ g.soru_sayisi }}{% elif g and g.durum == 'devam' %}Devam et · {{ g.cevaplanan }}/{{ g.soru_sayisi }}{% elif g and g.durum == 'kilit' %}Ders sırasında kapalı{% else %}5 soru · +XP{% endif %}</span>
+          </span>
+          <span class="oyun-ok">{{ ikon('ok-sag', 'kucuk') }}</span>
+        </a>
+        <a class="oyun-kutu hizli" href="/ogrenci/maraton">
+          <span class="oyun-ikon">{{ ikon('simsek') }}</span>
+          <span class="oyun-govde">
+            <b>Hızlı Mod · Soru Maratonu</b>
+            <span class="kucuk">10 soru · 80 sn</span>
+          </span>
+        </a>
+        <a class="oyun-kutu cografya" href="/ogrenci/cografya">
+          <span class="oyun-ikon">{{ ikon('dunya') }}</span>
+          <span class="oyun-govde">
+            <b>Coğrafya</b>
+            <span class="kucuk">Ülke · başkent · bayrak</span>
+          </span>
+        </a>
+        <a class="oyun-kutu atlas" href="/ogrenci/atlas">
+          <span class="oyun-ikon">{{ ikon('harita') }}</span>
+          <span class="oyun-govde">
+            <b>Farabi Atlas</b>
+            <span class="kucuk">Haritada keşfet</span>
+          </span>
+        </a>
+        <a class="oyun-kutu sudoku" href="/ogrenci/sudoku">
+          <span class="oyun-ikon">{{ ikon('parca') }}</span>
+          <span class="oyun-govde">
+            <b>Sudoku Düellosu</b>
+            <span class="kucuk">Arkadaşınla yarış</span>
+          </span>
+        </a>
+      </div>
+
+      <a class="yaris" href="/ogrenci/arena/liderlik" aria-label="Haftalık XP yarışı, tüm liderlik tablosunu gör">
+        <span class="yaris-baslik">{{ ikon('kupa', 'kucuk') }} Bu haftanın XP yarışı</span>
+        {% if yaris and yaris.ilk %}
+        <span class="yaris-ilk">{% for x in yaris.ilk[:3] %}<span class="yaris-sira{{ ' ben' if x.ben }}"><span class="sira-no">{{ x.sira }}</span>{{ avatar_svg(x.av.cfg, x.av.sev, 34) }}<span class="kucuk">{{ x.ad }}</span><b>{{ x.deger }}</b></span>{% endfor %}</span>
+        <span class="yaris-mesaj">
+          {% if yaris.ben and yaris.ben.sira == 1 %}Birincisin! Yerini koru {{ ikon('odul', 'kucuk') }}
+          {% elif yaris.ust %}Sıran <b>{{ yaris.ben.sira }}.</b> · {{ yaris.ust.sira }}. sıradaki {{ yaris.ust.ad }}'ı geçmek için <b>{{ yaris.ust.fark + 1 }} XP</b> daha!
+          {% else %}Listeye girmek için bir görev tamamla!{% endif %}
+        </span>
+        {% else %}<span class="yaris-mesaj">Bu hafta henüz kimse XP kazanmadı. <b>İlk sen ol!</b></span>{% endif %}
+      </a>
+    </div>
+    {% else %}
+    <div class="ana-ust">
       <h1>Merhaba, <span class="fosfor">{{ ogrenci.ad_soyad.split(' ')[0] }}</span></h1>
-      <p class="hero-seviye"><b>Seviye {{ seviye.no }}</b> · {{ seviye.xp }} XP</p>
-      {% if seviye.sonraki %}
-      {% set aralik = seviye.sonraki - seviye.bu_baslangic %}
-      {% set yuzde = ((seviye.xp - seviye.bu_baslangic) * 100 / aralik)|round|int if aralik > 0 else 0 %}
-      <div class="xp-cubuk" role="progressbar" aria-label="Sonraki seviyeye ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ yuzde }}"><i style="width: {{ yuzde }}%"></i></div>
-      <p class="kucuk">Seviye {{ seviye.no + 1 }} için <b>{{ seviye.sonraki - seviye.xp }}</b> XP kaldı</p>
+    </div>
+    {% endif %}
+
+    <section class="kart bugun-kart" aria-labelledby="bugun-b">
+      <h2 id="bugun-b">{{ ikon('gorev', 'kucuk') }} Bugün ne yapacağım?</h2>
+      {% if bugun.gorevler %}
+      <ul class="liste bugun-liste">
+        {% for g in bugun.gorevler %}
+        <li>
+          {% if g.href %}<a class="satir" href="{{ g.href }}">{% else %}<div class="satir" aria-disabled="true">{% endif %}
+            <span><b>{{ g.baslik }}</b><br><span class="soluk kucuk">{{ g.alt }}</span></span>
+            <span class="sag">{% if g.tur == 'odev' %}{{ odev_durum(g.odev, simdi) }}{% elif g.get('kilitli') %}<span class="etiket sari">Kilitli</span>{% else %}<span class="etiket {{ 'kirmizi' if g.acil else 'mor' }}">{{ 'Yarın/bugün' if g.acil and g.tur != 'odev' else 'Başla' }}</span>{% endif %}</span>
+          {% if g.href %}</a>{% else %}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if bugun.fazla_odev %}<p class="kucuk"><a href="/ogrenci/odevler">{{ bugun.fazla_odev }} ödev daha →</a></p>{% endif %}
+      {% else %}
+      <p class="bos">Bugün için bekleyen bir şeyin yok.</p>
       {% endif %}
-    </div>
+      {% for t in bugun.tamamlanan %}<p class="kucuk"><span class="etiket yesil">Tamam</span> {{ t }}</p>{% endfor %}
+
+      <div class="bugun-alt">
+        <a class="bugun-hedef" href="/ogrenci/hedefim" aria-label="Haftalık hedefim">
+          <span>Haftalık hedefim · {% if hafta.hedef is none %}<b>Hedef koy</b>{% else %}<b>{{ hafta.yapilan.toplam }} / {{ hafta.hedef }}</b>{{ ' ✓' if hafta.tamamlandi }}{% endif %}</span>
+          {% if hafta.hedef is not none %}<span class="oran-cubuk" role="progressbar" aria-label="Haftalık hedef" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ hafta.yuzde }}"><i style="width: {{ hafta.yuzde }}%"></i></span>{% endif %}
+        </a>
+        <div class="tuslar">
+          {% if not (arena_acik and seviye) %}
+          <a class="tus ikincil" href="/ogrenci/maraton">Hızlı Mod · Soru Maratonu · 10 soru</a>
+          {% if arena_acik %}<a class="tus ikincil" href="/ogrenci/arena/liderlik">Liderlik</a>{% endif %}
+          {% endif %}
+          <a class="tus ikincil" href="/ogrenci/calisma">Çalış</a>
+        </div>
+        {% if maraton is defined %}<p class="kucuk soluk bugun-not">Hızlı Mod (Soru Maratonu): {% if maraton.sira %}Bu hafta okulda <b>{{ maraton.sira }}.</b> sıradasın{% else %}Bu hafta henüz oynamadın{% endif %}{% if maraton.kilit %} · ders sırasında kapalı, {{ maraton.kilit.bit }}'de açılır{% endif %}</p>{% endif %}
+        {% if calisma_seri is defined and calisma_seri >= 2 %}<p class="kucuk soluk bugun-not"><b>{{ calisma_seri }}</b> gündür üst üste çalışıyorsun (hafta sonu ve tatil seriyi bozmaz)</p>{% endif %}
+      </div>
+    </section>
   </div>
 
-  {% set g = bugun.arena %}
-  <div class="oyun-kutulari">
-    <a class="oyun-kutu gorev{{ ' bitti' if g and g.durum == 'tamam' }}" href="{{ ('/ogrenci/arena/' ~ g.tur_id ~ '/sonuc') if g and g.durum == 'tamam' else ('/ogrenci/arena/' ~ g.tur_id if g and g.durum == 'devam' else '/ogrenci/arena') }}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7 6.7 19.6l1.1-6L3.4 9.4l6-.8z"/></svg>
-      <b>Günlük Görev</b>
-      <span class="kucuk">{% if g and g.durum == 'tamam' %}✓ Bugün tamam · {{ g.dogru }}/{{ g.soru_sayisi }}{% elif g and g.durum == 'devam' %}Devam et · {{ g.cevaplanan }}/{{ g.soru_sayisi }}{% elif g and g.durum == 'kilit' %}Ders sırasında kapalı{% else %}5 soru · +XP{% endif %}</span>
-    </a>
-    <a class="oyun-kutu hizli" href="/ogrenci/maraton">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-      <b>Hızlı Mod · Soru Maratonu</b>
-      <span class="kucuk">10 soru · 80 sn</span>
-    </a>
-    <a class="oyun-kutu cografya" href="/ogrenci/cografya">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-      <b>Coğrafya</b>
-      <span class="kucuk">Ülke · başkent · bayrak</span>
-    </a>
-    <a class="oyun-kutu atlas" href="/ogrenci/atlas" style="background: linear-gradient(145deg, var(--mavi), var(--yesil));">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <b>🗺️ Farabi Atlas</b>
-      <span class="kucuk">Haritada keşfet</span>
-    </a>
-    <a class="oyun-kutu sudoku" href="/ogrenci/sudoku">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-      <b>Sudoku Düellosu</b>
-      <span class="kucuk">Arkadaşınla yarış</span>
-    </a>
-  </div>
+  <div class="ui-sutun-yan">
+    {% if deneme_sayisi %}
+    <section class="kart bilgi">
+      <h2>{{ ikon('grafik', 'kucuk') }} Deneme sonuçların yayında</h2>
+      <a class="tus tam" href="/ogrenci/deneme">Sonuçlarımı gör ({{ deneme_sayisi }})</a>
+    </section>
+    {% endif %}
 
-  <a class="yaris" href="/ogrenci/arena/liderlik" aria-label="Haftalık XP yarışı, tüm liderlik tablosunu gör">
-    <span class="yaris-baslik">🏆 Bu haftanın XP yarışı</span>
-    {% if yaris and yaris.ilk %}
-    <span class="yaris-ilk">{% for x in yaris.ilk[:3] %}<span class="yaris-sira{{ ' ben' if x.ben }}"><span class="sira-no">{{ x.sira }}</span>{{ avatar_svg(x.av.cfg, x.av.sev, 34) }}<span class="kucuk">{{ x.ad }}</span><b>{{ x.deger }}</b></span>{% endfor %}</span>
-    <span class="yaris-mesaj">
-      {% if yaris.ben and yaris.ben.sira == 1 %}Birincisin! Yerini koru 💪
-      {% elif yaris.ust %}Sıran <b>{{ yaris.ben.sira }}.</b> · {{ yaris.ust.sira }}. sıradaki {{ yaris.ust.ad }}'ı geçmek için <b>{{ yaris.ust.fark + 1 }} XP</b> daha!
-      {% else %}Listeye girmek için bir görev tamamla!{% endif %}
-    </span>
-    {% else %}<span class="yaris-mesaj">Bu hafta henüz kimse XP kazanmadı. <b>İlk sen ol!</b></span>{% endif %}
-  </a>
+    {% if tesekkur is defined and tesekkur.son %}
+    <section class="kart" aria-labelledby="tesekkur-b">
+      <h2 id="tesekkur-b">{{ ikon('kalp', 'kucuk') }} Teşekkür kartların <a href="/tesekkurler">Tümü</a></h2>
+      {% set kartlar = tesekkur.son %}{% include "_tesekkur_kartlar.html" %}
+    </section>
+    {% endif %}
+
+    {% if bilmece is defined and (bilmece.bugun or bilmece.onceki) %}{% set b = bilmece %}{% include "_bilmece.html" %}{% endif %}
+    {% if kutuphane_kart is defined and kutuphane_kart %}{% include "kutuphane/_kart.html" %}{% endif %}
+
+    <section class="kart">
+      <h2>{{ ikon('kazanim', 'kucuk') }} Gelişimim <a href="/ogrenci/gelisim">Ayrıntı</a></h2>
+      {% if not kazanim_erisildi %}{{ kaynak_yok("Kazanım testi sonuçları") }}
+      {% elif ders_ozeti %}
+        {% set eksik = namespace(n=0, ok=0) %}{% for _, b, t in ders_ozeti %}{% set eksik.ok = eksik.ok + b %}{% set eksik.n = eksik.n + t - b %}{% endfor %}
+        <p><b>{{ eksik.ok }}</b> kazanımda hedefe ulaştın{% if eksik.n %}, <b>{{ eksik.n }}</b> kazanım için çalışma öneriliyor{% endif %}. <a href="/ogrenci/kazanimlar">Kazanımlarım →</a></p>
+      {% else %}
+        <p class="bos">Testler çözüldükçe gelişimin burada görünecek.</p>
+      {% endif %}
+    </section>
+
+    <section class="kart">
+      <h2>{{ ikon('duyuru', 'kucuk') }} Duyurular{% if duyuru_okunmamis|default(0) %} <span class="sayi-rozet">{{ duyuru_okunmamis }} yeni</span>{% endif %} <a href="/duyurular">Tümü</a></h2>
+      <ul class="liste">
+      {% for d in duyurular %}<li><span>{{ d.baslik }}<br><span class="soluk kucuk">{{ d.yayin|tarih }}</span></span></li>
+      {% else %}<li class="bos">Yeni duyuru yok.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="kart">
+      <h2>{{ ikon('sinav', 'kucuk') }} Yaklaşan sınavlar <a href="/ogrenci/sinavlar">Takvim</a></h2>
+      <ul class="liste sinavlar">
+      {% for s in sinavlar %}{{ sinav_satiri(s, kalan) }}
+      {% else %}<li class="bos">Önümüzdeki 14 günde sınav yok.</li>{% endfor %}
+      </ul>
+    </section>
+
+    <section class="kart ogr-eba">
+      <a href="https://eba.gov.tr/" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 84 18" width="126" height="27" role="img" aria-label="EBA"><path d="M83.7286 3.14997C83.4066 1.60197 82.1646 0.386967 80.5822 0.0809668C80.3246 0.0269668 80.0486 -3.3203e-05 79.7726 -3.3203e-05H62.0442C61.7682 -3.3203e-05 61.5014 0.0269668 61.2346 0.0809668C59.6522 0.395967 58.4102 1.61097 58.0974 3.14997C58.0422 3.40197 58.0146 3.67197 58.0146 3.94197V17.343H61.2346V12.609H80.573V17.343H83.793V3.94197C83.793 3.67197 83.7654 3.41097 83.7102 3.14997M61.2438 9.45897V5.12097C61.2438 4.03197 62.1454 3.14997 63.2586 3.14997H78.5674C79.6806 3.14997 80.5822 4.03197 80.5822 5.12097V9.45897H61.2438ZM3.21943 5.12097V7.09197H22.5578V10.242H5.28943C5.28943 10.242 5.25263 10.242 5.23423 10.242C5.21583 10.242 5.19743 10.242 5.17903 10.242H3.21943V12.213C3.21943 13.302 4.12103 14.184 5.23423 14.184H25.787V17.334H4.02903C3.75303 17.334 3.48623 17.307 3.21943 17.253C1.63703 16.938 0.395034 15.723 0.0730344 14.175C0.0178344 13.923 -0.00976562 13.653 -0.00976562 13.383V3.94197C-0.00976562 3.67197 0.0178344 3.41097 0.0730344 3.14997C0.404234 1.61097 1.64623 0.395967 3.21943 0.0809668C3.47703 0.0269668 3.75303 -3.3203e-05 4.02903 -3.3203e-05H25.787V3.14997H5.23423C4.12103 3.14997 3.21943 4.03197 3.21943 5.12097ZM54.7946 6.30897V3.94197C54.7946 3.67197 54.767 3.41097 54.7118 3.14997C54.3898 1.60197 53.1478 0.386967 51.5654 0.0719668C51.3078 0.0179668 51.0318 -0.0090332 50.7558 -0.0090332H28.9978V17.334H50.7558C51.0318 17.334 51.2986 17.307 51.5654 17.253C53.1478 16.938 54.3898 15.723 54.7118 14.175C54.767 13.923 54.7946 13.653 54.7946 13.383V11.016C54.7946 10.746 54.767 10.485 54.7118 10.224C54.5922 9.63897 54.3346 9.10797 53.985 8.64897C54.3346 8.18997 54.5922 7.65897 54.7118 7.07397C54.767 6.82197 54.7946 6.55197 54.7946 6.28197M49.5874 14.193C49.5874 14.193 49.569 14.193 49.5598 14.193C49.5506 14.193 49.5414 14.193 49.5322 14.193H32.2362V10.251H49.5322C49.5322 10.251 49.5506 10.251 49.5598 10.251C49.569 10.251 49.5782 10.251 49.5874 10.251C50.6914 10.26 51.5746 11.142 51.5746 12.222C51.5746 13.302 50.6822 14.184 49.5874 14.193ZM49.6058 7.09197C49.6058 7.09197 49.569 7.09197 49.5506 7.09197C49.5322 7.09197 49.5138 7.09197 49.4954 7.09197H32.2178V3.14997H49.5414C50.6546 3.14997 51.5562 4.03197 51.5562 5.12097C51.5562 6.20997 50.6822 7.06497 49.5966 7.09197" fill="#C41819"/></svg>
+        <span class="kucuk ogr-eba-metin">Eğitim Bilişim Ağı'nı aç {{ ikon('ok-sag', 'kucuk') }}</span>
+      </a>
+    </section>
+
+    {% if yks %}
+    <section class="kart sari ogr-yks" aria-label="YKS'ye kalan gün">
+      <h2>YKS'ye Kalan Gün</h2>
+      <p class="ogr-yks-sayi">{{ yks.kalan }}</p>
+      <p class="kucuk soluk ogr-yks-alt">{{ yks.tarih|tarih(false) }}'de yapılması bekleniyor</p>
+    </section>
+    {% endif %}
+
+    {% include "_belirli_gunler.html" %}
+    {% include "_gunun_bilgisi.html" %}
+  </div>
 </div>
-{% else %}
-<div class="ana-ust">
-  <h1>Merhaba, <span class="fosfor">{{ ogrenci.ad_soyad.split(' ')[0] }}</span></h1>
-</div>
-<section class="kart"><div class="tuslar"><a class="tus ikincil" href="/ogrenci/maraton">Hızlı Mod · Soru Maratonu · 10 soru</a></div></section>
-{% endif %}
-
-{% if (bilmece is defined and (bilmece.bugun or bilmece.onceki)) or (tesekkur is defined and tesekkur.son) %}<link rel="stylesheet" href="/static/mikro.css?v=1">{% endif %}
-{% if tesekkur is defined and tesekkur.son %}
-<section class="kart" aria-labelledby="tesekkur-b">
-  <h2 id="tesekkur-b">💌 Teşekkür kartların <a href="/tesekkurler">Tümü</a></h2>
-  {% set kartlar = tesekkur.son %}{% include "_tesekkur_kartlar.html" %}
-</section>
-{% endif %}
-{% if bilmece is defined and (bilmece.bugun or bilmece.onceki) %}{% set b = bilmece %}{% include "_bilmece.html" %}{% endif %}
-{% if kutuphane_kart is defined and kutuphane_kart %}{% include "kutuphane/_kart.html" %}{% endif %}
-
-<section class="kart bugun-kart" aria-labelledby="bugun-b">
-  <h2 id="bugun-b">Bugün ne yapacağım?</h2>
-  {% if bugun.gorevler %}
-  <ul class="liste bugun-liste">
-    {% for g in bugun.gorevler %}
-    <li>
-      {% if g.href %}<a class="satir" href="{{ g.href }}">{% else %}<div class="satir" aria-disabled="true">{% endif %}
-        <span><b>{{ g.baslik }}</b><br><span class="soluk kucuk">{{ g.alt }}</span></span>
-        <span class="sag">{% if g.tur == 'odev' %}{{ odev_durum(g.odev, simdi) }}{% elif g.get('kilitli') %}<span class="etiket sari">Kilitli</span>{% else %}<span class="etiket {{ 'kirmizi' if g.acil else 'mor' }}">{{ 'Yarın/bugün' if g.acil and g.tur != 'odev' else 'Başla' }}</span>{% endif %}</span>
-      {% if g.href %}</a>{% else %}</div>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% if bugun.fazla_odev %}<p class="kucuk"><a href="/ogrenci/odevler">{{ bugun.fazla_odev }} ödev daha →</a></p>{% endif %}
-  {% else %}
-  <p class="bos">Bugün için bekleyen bir şeyin yok.</p>
-  {% endif %}
-  {% for t in bugun.tamamlanan %}<p class="kucuk"><span class="etiket yesil">Tamam</span> {{ t }}</p>{% endfor %}
-
-  <div class="bugun-alt">
-    <a class="bugun-hedef" href="/ogrenci/hedefim" aria-label="Haftalık hedefim">
-      <span>Haftalık hedefim · {% if hafta.hedef is none %}<b>Hedef koy</b>{% else %}<b>{{ hafta.yapilan.toplam }} / {{ hafta.hedef }}</b>{{ ' ✓' if hafta.tamamlandi }}{% endif %}</span>
-      {% if hafta.hedef is not none %}<span class="oran-cubuk" role="progressbar" aria-label="Haftalık hedef" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ hafta.yuzde }}"><i style="width: {{ hafta.yuzde }}%"></i></span>{% endif %}
-    </a>
-    <div class="tuslar">
-      <a class="tus ikincil" href="/ogrenci/maraton">Hızlı Mod · Soru Maratonu · 10 soru</a>
-      <a class="tus ikincil" href="/ogrenci/calisma">Çalış</a>
-      {% if arena_acik %}<a class="tus ikincil" href="/ogrenci/arena/liderlik">Liderlik</a>{% endif %}
-    </div>
-    {% if maraton is defined %}<p class="kucuk soluk">Hızlı Mod (Soru Maratonu): {% if maraton.sira %}Bu hafta okulda <b>{{ maraton.sira }}.</b> sıradasın{% else %}Bu hafta henüz oynamadın{% endif %}{% if maraton.kilit %} · ders sırasında kapalı, {{ maraton.kilit.bit }}'de açılır{% endif %}</p>{% endif %}
-    {% if calisma_seri is defined and calisma_seri >= 2 %}<p class="kucuk soluk"><b>{{ calisma_seri }}</b> gündür üst üste çalışıyorsun (hafta sonu ve tatil seriyi bozmaz)</p>{% endif %}
-  </div>
-</section>
-
-{% if deneme_sayisi %}
-<section class="kart bilgi">
-  <h2>Deneme sonuçların yayında</h2>
-  <a class="tus tam" href="/ogrenci/deneme">Sonuçlarımı gör ({{ deneme_sayisi }})</a>
-</section>
-{% endif %}
-
-<section class="kart">
-  <h2>Gelişimim <a href="/ogrenci/gelisim">Ayrıntı</a></h2>
-  {% if not kazanim_erisildi %}{{ kaynak_yok("Kazanım testi sonuçları") }}
-  {% elif ders_ozeti %}
-    {% set eksik = namespace(n=0, ok=0) %}{% for _, b, t in ders_ozeti %}{% set eksik.ok = eksik.ok + b %}{% set eksik.n = eksik.n + t - b %}{% endfor %}
-    <p><b>{{ eksik.ok }}</b> kazanımda hedefe ulaştın{% if eksik.n %}, <b>{{ eksik.n }}</b> kazanım için çalışma öneriliyor{% endif %}. <a href="/ogrenci/kazanimlar">Kazanımlarım →</a></p>
-  {% else %}
-    <p class="bos">Testler çözüldükçe gelişimin burada görünecek.</p>
-  {% endif %}
-</section>
-
-<section class="kart">
-  <h2>Duyurular{% if duyuru_okunmamis|default(0) %} <span class="sayi-rozet">{{ duyuru_okunmamis }} yeni</span>{% endif %} <a href="/duyurular">Tümü</a></h2>
-  <ul class="liste">
-  {% for d in duyurular %}<li><span>{{ d.baslik }}<br><span class="soluk kucuk">{{ d.yayin|tarih }}</span></span></li>
-  {% else %}<li class="bos">Yeni duyuru yok.</li>{% endfor %}
-  </ul>
-</section>
-
-<section class="kart">
-  <h2>Yaklaşan sınavlar <a href="/ogrenci/sinavlar">Takvim</a></h2>
-  <ul class="liste sinavlar">
-  {% for s in sinavlar %}{{ sinav_satiri(s, kalan) }}
-  {% else %}<li class="bos">Önümüzdeki 14 günde sınav yok.</li>{% endfor %}
-  </ul>
-</section>
-
-{# EBA kartı: dış bağlantı, okul.css'e dokunmadan yalnızca mevcut sınıflar + satır içi düzen #}
-<section class="kart">
-  <a href="https://eba.gov.tr/" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;text-decoration:none;color:inherit">
-    <svg viewBox="0 0 84 18" width="126" height="27" role="img" aria-label="EBA"><path d="M83.7286 3.14997C83.4066 1.60197 82.1646 0.386967 80.5822 0.0809668C80.3246 0.0269668 80.0486 -3.3203e-05 79.7726 -3.3203e-05H62.0442C61.7682 -3.3203e-05 61.5014 0.0269668 61.2346 0.0809668C59.6522 0.395967 58.4102 1.61097 58.0974 3.14997C58.0422 3.40197 58.0146 3.67197 58.0146 3.94197V17.343H61.2346V12.609H80.573V17.343H83.793V3.94197C83.793 3.67197 83.7654 3.41097 83.7102 3.14997M61.2438 9.45897V5.12097C61.2438 4.03197 62.1454 3.14997 63.2586 3.14997H78.5674C79.6806 3.14997 80.5822 4.03197 80.5822 5.12097V9.45897H61.2438ZM3.21943 5.12097V7.09197H22.5578V10.242H5.28943C5.28943 10.242 5.25263 10.242 5.23423 10.242C5.21583 10.242 5.19743 10.242 5.17903 10.242H3.21943V12.213C3.21943 13.302 4.12103 14.184 5.23423 14.184H25.787V17.334H4.02903C3.75303 17.334 3.48623 17.307 3.21943 17.253C1.63703 16.938 0.395034 15.723 0.0730344 14.175C0.0178344 13.923 -0.00976562 13.653 -0.00976562 13.383V3.94197C-0.00976562 3.67197 0.0178344 3.41097 0.0730344 3.14997C0.404234 1.61097 1.64623 0.395967 3.21943 0.0809668C3.47703 0.0269668 3.75303 -3.3203e-05 4.02903 -3.3203e-05H25.787V3.14997H5.23423C4.12103 3.14997 3.21943 4.03197 3.21943 5.12097ZM54.7946 6.30897V3.94197C54.7946 3.67197 54.767 3.41097 54.7118 3.14997C54.3898 1.60197 53.1478 0.386967 51.5654 0.0719668C51.3078 0.0179668 51.0318 -0.0090332 50.7558 -0.0090332H28.9978V17.334H50.7558C51.0318 17.334 51.2986 17.307 51.5654 17.253C53.1478 16.938 54.3898 15.723 54.7118 14.175C54.767 13.923 54.7946 13.653 54.7946 13.383V11.016C54.7946 10.746 54.767 10.485 54.7118 10.224C54.5922 9.63897 54.3346 9.10797 53.985 8.64897C54.3346 8.18997 54.5922 7.65897 54.7118 7.07397C54.767 6.82197 54.7946 6.55197 54.7946 6.28197M49.5874 14.193C49.5874 14.193 49.569 14.193 49.5598 14.193C49.5506 14.193 49.5414 14.193 49.5322 14.193H32.2362V10.251H49.5322C49.5322 10.251 49.5506 10.251 49.5598 10.251C49.569 10.251 49.5782 10.251 49.5874 10.251C50.6914 10.26 51.5746 11.142 51.5746 12.222C51.5746 13.302 50.6822 14.184 49.5874 14.193ZM49.6058 7.09197C49.6058 7.09197 49.569 7.09197 49.5506 7.09197C49.5322 7.09197 49.5138 7.09197 49.4954 7.09197H32.2178V3.14997H49.5414C50.6546 3.14997 51.5562 4.03197 51.5562 5.12097C51.5562 6.20997 50.6822 7.06497 49.5966 7.09197" fill="#C41819"/></svg>
-    <span class="kucuk">Eğitim Bilişim Ağı'nı aç <b>›</b></span>
-  </a>
-</section>
-{% if yks %}
-<section class="kart sari" style="padding-top:.6rem;text-align:center" aria-label="YKS'ye kalan gün">
-  <h2 style="justify-content:center">YKS'ye Kalan Gün</h2>
-  <p style="font-size:1.6rem;font-weight:800;line-height:1">{{ yks.kalan }}</p>
-  <p class="kucuk soluk">{{ yks.tarih|tarih(false) }}'de yapılması bekleniyor</p>
-</section>
-{% endif %}
-{% include "_belirli_gunler.html" %}
-{% include "_gunun_bilgisi.html" %}
 </div>
 {% endblock %}

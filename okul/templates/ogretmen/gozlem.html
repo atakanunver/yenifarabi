@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}{{ o.ad_soyad }} gözlemleri — Dijital Okul{% endblock %}
 {% block icerik %}
 <style>
@@ -35,7 +36,7 @@
   <h2 id="gecmis">Geçmiş</h2>
   {% for g in gozlemler %}
   <div class="gozlem-satir">
-    <span class="simge" aria-hidden="true">{{ DEGERLER[g.deger] if g.deger else '📝' }}</span>
+    <span class="simge" aria-hidden="true">{% if g.deger %}{{ DEGERLER[g.deger] }}{% else %}{{ ikon('not') }}{% endif %}</span>
     <div class="govde">
       <span class="etiket">{{ TURLER.get(g.tur, g.tur) }}</span>{% if g.ders %} <span class="kucuk soluk">{{ g.ders|baslik }}</span>{% endif %}
       {% if g.metin %}<div>{{ g.metin }}</div>{% endif %}

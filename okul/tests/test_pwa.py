@@ -61,7 +61,7 @@ def test_ios_ve_tema_etiketleri(istemci):
 def test_buton_giris_sayfalarinda(istemci):
     for yol in ("/giris", "/veli-giris"):
         h = istemci.get(yol).text
-        assert BUTON in h and "📲 Ana Ekrana Ekle" in h and "/static/kurulum.js" in h, (
+        assert BUTON in h and "Ana Ekrana Ekle" in h and "#ik-ekle-tel" in h and "/static/kurulum.js" in h, (
             yol
         )
 

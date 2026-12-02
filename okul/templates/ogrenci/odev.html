@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}{{ odev.baslik }} — Dijital Okul{% endblock %}
 {% block icerik %}
 <p class="kucuk"><a href="/ogrenci/odevler">← Ödevlerim</a></p>
@@ -9,7 +10,7 @@
 {% if odev.tur == 'klasik' %}
   {% if eki is defined and eki %}
   <div class="kart">
-    <p style="margin:0">📄 <a href="/pdf/{{ eki.pdf_id }}" target="_blank">{{ eki.baslik }}</a>{% if eki.sayfa_bas %} <span class="soluk">· s. {{ eki.sayfa_bas }}{% if eki.sayfa_bit != eki.sayfa_bas %}-{{ eki.sayfa_bit }}{% endif %}</span>{% endif %}</p>
+    <p style="margin:0">{{ ikon('dosya', 'kucuk') }} <a href="/pdf/{{ eki.pdf_id }}" target="_blank">{{ eki.baslik }}</a>{% if eki.sayfa_bas %} <span class="soluk">· s. {{ eki.sayfa_bas }}{% if eki.sayfa_bit != eki.sayfa_bas %}-{{ eki.sayfa_bit }}{% endif %}</span>{% endif %}</p>
   </div>
   <div class="kart">
     {% if foto is defined and foto %}

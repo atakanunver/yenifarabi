@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Manuel izin ekle — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>➕ Manuel izin ekle</h1>
+<h1>{{ ikon('arti-sade') }} Manuel izin ekle</h1>
 <p class="soluk">İdare girişi: kayıt doğrudan <b>onaylı</b> oluşturulur; veliye bildirim ya da dilekçe PDF'i gitmez. Onaylı izin özürlü devamsızlık hakkından düşer.</p>
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 <form class="kart" method="post" action="/yonetici/izinler/ekle" id="izin-ekle-form">

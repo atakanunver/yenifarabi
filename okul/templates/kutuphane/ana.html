@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
 {% block baslik %}Kütüphane — Dijital Okul{% endblock %}
 {% block icerik %}
 {% include "kutuphane/_ust.html" %}
 <h1>Kütüphane</h1>
 <div class="ktp-ana">
-  <a class="ktp-buyuk ver" href="/kutuphane/ver"><span aria-hidden="true">📤</span>Kitap Ver</a>
-  <a class="ktp-buyuk al" href="/kutuphane/al"><span aria-hidden="true">📥</span>Kitap Al</a>
-  <a class="ktp-buyuk" href="/kutuphane/ekle"><span aria-hidden="true">➕</span>Kitap Ekle</a>
-  <a class="ktp-buyuk" href="/kutuphane/katalog"><span aria-hidden="true">📚</span>Kitap Listesi</a>
-  <a class="ktp-buyuk" href="/kutuphane/oduncte"><span aria-hidden="true">📖</span>Ödünçteki Kitaplar <b>{{ ozet.oduncte }}</b></a>
-  <a class="ktp-buyuk{% if ozet.geciken %} geciken{% endif %}" href="/kutuphane/oduncte?geciken=1"><span aria-hidden="true">⏰</span>Gecikenler <b>{{ ozet.geciken }}</b></a>
-  <a class="ktp-buyuk" href="/kutuphane/rapor"><span aria-hidden="true">📊</span>Raporlar</a>
+  <a class="ktp-buyuk ver" href="/kutuphane/ver">{{ ikon('odunc-ver') }}Kitap Ver</a>
+  <a class="ktp-buyuk al" href="/kutuphane/al">{{ ikon('odunc-al') }}Kitap Al</a>
+  <a class="ktp-buyuk" href="/kutuphane/ekle">{{ ikon('arti-sade') }}Kitap Ekle</a>
+  <a class="ktp-buyuk" href="/kutuphane/katalog">{{ ikon('kitap') }}Kitap Listesi</a>
+  <a class="ktp-buyuk" href="/kutuphane/oduncte">{{ ikon('acik-kitap') }}Ödünçteki Kitaplar <b>{{ ozet.oduncte }}</b></a>
+  <a class="ktp-buyuk{% if ozet.geciken %} geciken{% endif %}" href="/kutuphane/oduncte?geciken=1">{{ ikon('devam') }}Gecikenler <b>{{ ozet.geciken }}</b></a>
+  <a class="ktp-buyuk" href="/kutuphane/rapor">{{ ikon('grafik') }}Raporlar</a>
 </div>
 <section class="kart">
   <p class="ktp-sayilar"><span><b>{{ ozet.eser }}</b> eser</span><span><b>{{ ozet.nusha }}</b> nüsha</span><span><b>{{ ozet.rafta }}</b> rafta</span><span><b>{{ ayirtma }}</b> ayırtma</span></p>
