@@ -78,7 +78,7 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 # stil.css?v=<mtime>: tarayıcı eski CSS'i yeni şablonla birleştirmesin (dosya değişince restart gerekir).
 templates.env.globals["stil_surum"] = int(os.path.getmtime(BASE_DIR / "static" / "stil.css"))
 
-_DURDUR_BAYRAKLARI: dict[str, threading.Event] = {}
+_DURDUR_BAYRAKLARI = sms_gonderici._AKTIF_GONDERIMLER
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
 OLLAMA_MODEL = "farabi"  # Ollama takma adı (şu an qwen3.8:27b)
@@ -310,9 +310,8 @@ async def api_mesaj_duzelt(request: Request):
 
 
 def _gonderim_calistir(gonderim_id: str, kisiler: list[tuple[str, str, str]], bekleme_sn: float) -> None:
-    bayrak = threading.Event()
-    _DURDUR_BAYRAKLARI[gonderim_id] = bayrak
-    conn = db.baglanti()
+    bayrak = sms_gonderici.gonderim_bayragi_ac(gonderim_id)
+    conn = None
     gonderen = None
 
     def kaydet(isim: str, telefon: str, mesaj: str, durum: str, hata_metni: str | None) -> None:
@@ -322,12 +321,16 @@ def _gonderim_calistir(gonderim_id: str, kisiler: list[tuple[str, str, str]], be
         db.gonderim_kaydet(conn, gonderim_id, isim, telefon, mesaj, durum, hata_metni, gonderen=gonderen)
 
     try:
+        conn = db.baglanti()
         ayarlar = sms_gonderici.modem_ayarlarini_yukle()
         gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
         sms_gonderici.toplu_gonder(ayarlar, kisiler, kaydet, bayrak, bekleme_sn)
     finally:
-        conn.close()
-        _DURDUR_BAYRAKLARI.pop(gonderim_id, None)
+        try:
+            if conn is not None:
+                conn.close()
+        finally:
+            sms_gonderici.gonderim_bayragi_kapat(gonderim_id)
 
 
 @app.post("/durdur/{gonderim_id}")
@@ -337,10 +340,7 @@ async def durdur(request: Request, gonderim_id: str):
         _oturum_sarti(request, conn)
     finally:
         conn.close()
-    bayrak = _DURDUR_BAYRAKLARI.get(gonderim_id)
-    if bayrak is not None:
-        bayrak.set()
-    return JSONResponse({"durduruldu": bayrak is not None})
+    return JSONResponse({"durduruldu": sms_gonderici.gonderim_durdur(gonderim_id)})
 
 
 @app.post("/tekrar-gonder/{gonderim_id}")
@@ -390,7 +390,7 @@ async def durum_api(request: Request, gonderim_id: str):
                 gonderen_hat = None
     finally:
         conn.close()
-    devam_ediyor = gonderim_id in _DURDUR_BAYRAKLARI
+    devam_ediyor = sms_gonderici.gonderim_devam_ediyor_mu(gonderim_id)
     return JSONResponse({"satirlar": satirlar, "devam_ediyor": devam_ediyor, "gonderen_hat": gonderen_hat})
 
 

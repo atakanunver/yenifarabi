@@ -158,10 +158,12 @@ def _simdi_tam() -> datetime:
 def gonder(kisiler: list[tuple[str, str, str]]) -> str:
     """Arka planda modemle gönderir; sonuçlar gonderimler tablosuna (/kayitlar)."""
     gonderim_id = uuid.uuid4().hex[:12]
+    bayrak = sms_gonderici.gonderim_bayragi_ac(gonderim_id)
 
     def calis() -> None:
-        conn = db.baglanti()
+        conn = None
         try:
+            conn = db.baglanti()
             ayarlar = sms_gonderici.modem_ayarlarini_yukle()
             gonderen = sms_gonderici.gonderen_numara_bul(ayarlar, conn=conn)
 
@@ -175,15 +177,23 @@ def gonder(kisiler: list[tuple[str, str, str]]) -> str:
                 ayarlar,
                 kisiler,
                 kaydet,
-                threading.Event(),
+                bayrak,
                 2.0,
             )
         except Exception:
             log.exception("araç gönderimi başarısız: %s", gonderim_id)
         finally:
-            conn.close()
+            try:
+                if conn is not None:
+                    conn.close()
+            finally:
+                sms_gonderici.gonderim_bayragi_kapat(gonderim_id)
 
-    threading.Thread(target=calis, daemon=True).start()
+    try:
+        threading.Thread(target=calis, daemon=True).start()
+    except Exception:
+        sms_gonderici.gonderim_bayragi_kapat(gonderim_id)
+        raise
     return gonderim_id
 
 

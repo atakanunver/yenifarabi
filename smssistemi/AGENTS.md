@@ -10,7 +10,7 @@ Okul idaresinin öğrenci, veli ve personele toplu ve kişiselleştirilmiş SMS 
 ## Komutlar
 ```bash
 venv/bin/uvicorn app:app --reload --port 8020              # yerel çalıştırma (lifespan: otomasyon + hatırlatma + veli poller)
-venv/bin/python -m pytest -q                              # tüm testler (314 test)
+venv/bin/python -m pytest -q                              # tüm testler (316 test)
 venv/bin/python -m pytest test_db.py -q                   # tek test dosyası
 venv/bin/python -m pytest test_db.py::test_semayi_kur_ve_gonderim_kaydet -q  # tek test
 venv/bin/python scripts/sifre_belirle.py                  # ortak yönetici şifresi belirleme (config/gizli.json)

@@ -74,6 +74,35 @@ _huawei_xml_yamasi()
 # (alınamazsa turu atlar); gönderim ise sırasını bekler.
 modem_kilidi = threading.RLock()
 
+_AKTIF_GONDERIMLER: dict[str, Event] = {}
+_AKTIF_KILIT = threading.Lock()
+
+
+def gonderim_bayragi_ac(gonderim_id: str) -> Event:
+    bayrak = Event()
+    with _AKTIF_KILIT:
+        _AKTIF_GONDERIMLER[gonderim_id] = bayrak
+    return bayrak
+
+
+def gonderim_bayragi_kapat(gonderim_id: str) -> None:
+    with _AKTIF_KILIT:
+        _AKTIF_GONDERIMLER.pop(gonderim_id, None)
+
+
+def gonderim_durdur(gonderim_id: str) -> bool:
+    with _AKTIF_KILIT:
+        bayrak = _AKTIF_GONDERIMLER.get(gonderim_id)
+        if bayrak is None:
+            return False
+        bayrak.set()
+        return True
+
+
+def gonderim_devam_ediyor_mu(gonderim_id: str) -> bool:
+    with _AKTIF_KILIT:
+        return gonderim_id in _AKTIF_GONDERIMLER
+
 # Giden/gelen kutusu sayfalama sınırları (sonsuz döngü koruması).
 _SAYFA_BOYUTU = 50
 _AZAMI_SAYFA = 20

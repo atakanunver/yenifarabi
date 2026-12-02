@@ -2,12 +2,17 @@
 Uç fonksiyonları doğrudan çağrılır (venv'de httpx/TestClient yok, bkz. requirements-dev.txt)."""
 
 import json
+import threading
 from datetime import datetime, timedelta
 
 import arac_api as aa
 import db
 import pytest
 from fastapi import HTTPException
+
+import sms_gonderici
+
+_GERCEK_GONDER = aa.gonder
 
 ANAHTAR = "arac-test"
 SIMDI = datetime(2026, 10, 5, 18, 0)
@@ -179,6 +184,57 @@ def _taslak(sinif="9a", metin="Kermesimiz 15 Ekim'de."):
 
 def _gonder(tid):
     return aa.veli_gonder(aa.VeliGonderIstek(taslak_id=tid))
+
+
+def test_arac_gonderimi_ortak_bayrakla_durdurulur(ortam, monkeypatch):
+    import app
+
+    basladi = threading.Event()
+    surdur = threading.Event()
+    threadler = []
+    gercek_thread = threading.Thread
+
+    def thread_kaydet(*args, **kwargs):
+        thread = gercek_thread(*args, **kwargs)
+        threadler.append(thread)
+        return thread
+
+    monkeypatch.setattr(aa.threading, "Thread", thread_kaydet)
+    monkeypatch.setattr(sms_gonderici, "modem_ayarlarini_yukle", lambda: {})
+    monkeypatch.setattr(sms_gonderici, "gonderen_numara_bul", lambda *a, **k: None)
+
+    def toplu_gonder(ayarlar, kisiler, kaydet, bayrak, bekleme):
+        basladi.set()
+        surdur.wait(2)
+        assert bayrak.is_set()
+
+    monkeypatch.setattr(sms_gonderici, "toplu_gonder", toplu_gonder)
+    gid = _GERCEK_GONDER([("Test", "000", "test")])
+    try:
+        assert basladi.wait(2)
+        assert sms_gonderici.gonderim_devam_ediyor_mu(gid)
+        assert app._DURDUR_BAYRAKLARI is sms_gonderici._AKTIF_GONDERIMLER
+        assert sms_gonderici.gonderim_durdur(gid) is True
+        assert sms_gonderici._AKTIF_GONDERIMLER[gid].is_set()
+    finally:
+        surdur.set()
+        threadler[0].join(2)
+    assert not threadler[0].is_alive()
+    assert not sms_gonderici.gonderim_devam_ediyor_mu(gid)
+
+
+def test_arac_gonder_thread_start_hatasi_bayragi_temizler(ortam, monkeypatch):
+    class BaslamayanThread:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            raise RuntimeError("start başarısız")
+
+    monkeypatch.setattr(aa.threading, "Thread", BaslamayanThread)
+    with pytest.raises(RuntimeError, match="start başarısız"):
+        _GERCEK_GONDER([])
+    assert not sms_gonderici._AKTIF_GONDERIMLER
 
 
 def test_veli_taslak_onay_sonra_gonderir_kardes_tek_sms(ortam):

@@ -41,7 +41,7 @@ EBYS_URL = "https://ebys.meb.gov.tr"
 WHATSAPP_URL = "https://web.whatsapp.com"
 BIP_URL = "https://web.bip.com"
 
-SMUAL_URL = "https://smual.app"
+SMUAL_URL = "http://farabi.local:9090"  # 2026-12-02: okul içi LAN'da mDNS ile Dijital Okul (:9090); smual.app okul filtresinde TLS resetleniyor
 SMUAL_YONETIM_URL = SMUAL_URL + "/yonetici"  # şifresiz giriş (SSO) sonraki aşamada
 
 # 2026-10-30: panel yeniden tasarımı: üst ALAN menüsü (6 alan) → alanın sayfaları. Alan dışı sabitler:
@@ -66,7 +66,7 @@ ALANLAR: list[dict] = [
             {"ad": "Aylık özet", "href": "/aylik-ozet", "ikon": "grafik"},
             {"ad": "Kulüp yoklaması", "href": "/kulup-yoklama", "ikon": "kullanicilar"},
             {"ad": "DYK yoklaması", "href": "/dyk-yoklama", "ikon": "kullanicilar"},
-            {"ad": "3D Okul Menüsü", "href": "http://192.168.23.20:8095/", "ikon": "tahta", "yeni_sekme": True},
+            {"ad": "3D Okul Menüsü", "href": "http://farabi.local:8095/", "ikon": "tahta", "yeni_sekme": True},
             {"ad": "Nöbetçiyi Müdüre Çağır", "href": "#", "eylem": "nobetci-cagir:mudur", "ikon": "zil"},
             {"ad": "Nöbetçiyi Müdür Yardımcısına Çağır", "href": "#", "eylem": "nobetci-cagir:yardimci", "ikon": "zil"},
         ],
