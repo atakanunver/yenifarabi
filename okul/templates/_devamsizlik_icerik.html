@@ -1,6 +1,81 @@
 {% from "_makrolar.html" import kaynak_yok %}
+{% if son_mektup %}
+<section class="kart {{ 'uyari' if son_mektup.kritik else 'sari' }} mektup-ozet" aria-label="Resmî e-Okul devamsızlık özeti">
+  <div class="mektup-ust">
+    <div>
+      <p class="mektup-etiket">Resmî e-Okul Kaydı · {{ son_mektup.belge_tarihi|tarih(False) }}</p>
+      <h2 style="margin:.15rem 0 0">{{ son_mektup.uyari_baslik }}</h2>
+    </div>
+    <span class="etiket {{ 'kirmizi' if son_mektup.kritik else 'sari' }}">{{ 'Kritik Uyarı' if son_mektup.kritik else 'Resmî Uyarı' }}</span>
+  </div>
+  <div class="mektup-kpi">
+    <div class="mektup-kutu"><span class="mektup-ad">Özürsüz</span><b class="mektup-deger{{ ' kritik' if son_mektup.ozursuz_gun >= 5 }}">{{ son_mektup.ozursuz_metin }} gün</b></div>
+    <div class="mektup-kutu"><span class="mektup-ad">Özürlü</span><b class="mektup-deger">{{ son_mektup.ozurlu_metin }} gün</b></div>
+    <div class="mektup-kutu"><span class="mektup-ad">Toplam</span><b class="mektup-deger{{ ' kritik' if son_mektup.kritik }}">{{ son_mektup.toplam_metin }} gün</b></div>
+  </div>
+  {% if son_mektup.gec_gun > 0 %}
+  <p class="kucuk" style="margin:.4rem 0 0">Geç kalma kaynaklı ek devamsızlık: <b>{{ son_mektup.gec_metin }} gün</b> (özürsüz toplama dahildir).</p>
+  {% endif %}
+  {% if son_mektup.kritik %}
+  <p class="kucuk" style="margin:.5rem 0 0"><b>Önemli:</b> Devamsızlık süresi kritik sınıra ulaşmıştır. Görüşmek üzere en kısa sürede ilgili müdür yardımcısına başvurunuz.</p>
+  {% else %}
+  <p class="kucuk" style="margin:.5rem 0 0">Devamsızlık takibi ve görüşme için ilgili müdür yardımcısıyla iletişime geçebilirsiniz.</p>
+  {% endif %}
+  <div class="mektup-eylem">
+    <a class="tus tam" href="{{ pdf_taban }}/{{ son_mektup.id }}/pdf{{ pdf_ek }}" target="_blank" rel="noopener">Resmî Devamsızlık Mektubunu Görüntüle (PDF)</a>
+  </div>
+  {% if mektuplar|length > 1 %}
+  <ul class="liste" style="margin-top:.6rem">
+    {% for m in mektuplar[1:] %}
+    <li>
+      <span>{{ m.uyari_baslik }} <span class="soluk kucuk">({{ m.belge_tarihi|tarih(False) }} · {{ m.toplam_metin }} gün)</span></span>
+      <span class="sag"><a href="{{ pdf_taban }}/{{ m.id }}/pdf{{ pdf_ek }}" target="_blank" rel="noopener">PDF</a></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="kart" aria-label="Resmî e-Okul devamsızlık gün dökümü">
+  <h2>Resmî e-Okul Gün Dökümü <span class="soluk kucuk" style="margin-left:auto;font-weight:500">{{ son_mektup.satirlar|length }} kayıt</span></h2>
+  {% if son_mektup.satirlar %}
+  <ul class="liste">
+    {% for s in son_mektup.satirlar %}
+    <li>
+      <span>
+        <b>{{ s.tarih|tarih(False) }}</b>
+        <span class="soluk kucuk"> · {{ s.aciklama }}</span>
+      </span>
+      <span class="sag">
+        <span class="kucuk" style="font-variant-numeric:tabular-nums;margin-right:.35rem">{{ s.gun|int if s.gun == (s.gun|int) else (s.gun|string)|replace('.', ',') }} gün</span>
+        <span class="etiket {{ 'kirmizi' if s.tur == 'ozursuz' else 'sari' }}">{{ 'Özürsüz' if s.tur == 'ozursuz' else 'Özürlü' }}</span>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="bos">Günlük satır dökümü bulunmuyor.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if gunler is none %}
 <div class="kart">{{ kaynak_yok("Yoklama bilgisi") }}</div>
+{% elif son_mektup %}
+<section class="kart" aria-label="Mektup sonrası tahta yoklaması">
+  <h2>{{ son_mektup.belge_tarihi|tarih(False) }} Sonrası Tahta Yoklaması</h2>
+  {% if gunler %}
+  <p class="kucuk soluk" style="margin:0 0 .5rem">Mektup tarihinden sonra tahtada işlenen kayıtlar: <b>{{ yok }} ders saati yok</b> · <b>{{ izinli }} ders saati izinli</b>.</p>
+  {% for tarih, kayitlar in gunler %}
+  <h3 style="margin:.6rem 0 .25rem">{{ tarih|tarih(False) }}</h3>
+  <ul class="liste">
+  {% for d in kayitlar %}<li><span class="saat">{{ d.ders_no }}</span>{{ d.ders_no }}. ders<span class="sag"><span class="etiket {{ 'kirmizi' if d.tur == 'yok' else 'sari' }}">{{ 'Yok' if d.tur == 'yok' else 'İzinli' }}</span></span></li>{% endfor %}
+  </ul>
+  {% endfor %}
+  {% else %}
+  <p class="bos">{{ son_mektup.belge_tarihi|tarih(False) }} tarihinden sonra yeni tahta devamsızlık kaydı yok.</p>
+  {% endif %}
+</section>
 {% else %}
 <div class="kart">
   <p style="margin:0"><b class="yuzde zayif">{{ yok|gun }}</b> gün devamsızlığı var <span class="soluk kucuk">({{ yok }} ders saati)</span> · <b>{{ izinli|gun }}</b> gün izinli <span class="soluk kucuk">({{ izinli }} ders saati, tüm kayıtlar)</span></p>

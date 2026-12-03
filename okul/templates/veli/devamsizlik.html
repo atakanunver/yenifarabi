@@ -3,6 +3,7 @@
 {% block baslik %}Devamsızlık — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>{{ cocuk.ad_soyad }} — devamsızlık</h1>
-<div class="not">Bu bilgiler sınıftaki akıllı tahtada alınan yoklamadan gelir. Resmî devamsızlık kaydı e-Okul'dadır.</div>
+{% if son_mektup %}<div class="not">Üstteki özet ve döküm e-Okul resmî devamsızlık mektubundan alınmıştır. Mektup tarihinden sonraki günlerde sınıftaki akıllı tahta yoklaması altta gösterilir.</div>
+{% else %}<div class="not">Bu bilgiler sınıftaki akıllı tahtada alınan yoklamadan gelir. Resmî devamsızlık kaydı e-Okul'dadır.</div>{% endif %}
 {% include "_devamsizlik_icerik.html" %}
 {% endblock %}

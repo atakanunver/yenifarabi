@@ -4,6 +4,8 @@ import sqlite3
 
 import belirli_gunler
 import denemeler
+import devamsizlik_mektup
+import dosyalar
 import duyurular
 import gunun_bilgisi
 import izin
@@ -17,7 +19,7 @@ import zaman
 from ayarlar import AYAR
 from deps import db_conn, istemci_ip, render, rol
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from rotalar import ortak
 
@@ -65,6 +67,7 @@ def ana(
         cocuklar=cocuklar,
         cocuk=c,
         devamsizlik=dv,
+        devamsizlik_mektup=devamsizlik_mektup.son_mektup(conn, c["id"]),
         bugun=bugun,
         simdi=veli_bugun.simdi(c),
         bugun_yok=veli_bugun.bugun_yok(dv, bugun),
@@ -130,17 +133,51 @@ def devamsizlik(
     cocuklar, c = _cocuk(request, conn, k, ogr, "veli_devamsizlik")
     if c is None:
         raise HTTPException(404)
-    kayitlar = ortak.devamsizlik(c)
+    mektuplar = devamsizlik_mektup.ogrenci_mektuplari(conn, c["id"])
+    son = mektuplar[0] if mektuplar else None
+    kayitlar = devamsizlik_mektup.sonraki_tahta_kayitlari(
+        ortak.devamsizlik(c), son["belge_tarihi"] if son else None
+    )
     return render(
         request,
         "veli/devamsizlik.html",
         cocuklar=cocuklar,
         cocuk=c,
+        mektuplar=mektuplar,
+        son_mektup=son,
+        pdf_taban="/veli/devamsizlik/mektup",
+        pdf_ek=f"?ogr={c['id']}",
         gunler=ortak.devamsizlik_gunlere_gore(kayitlar)
         if kayitlar is not None
         else None,
         yok=sum(1 for d in kayitlar or [] if d.tur == "yok"),
         izinli=sum(1 for d in kayitlar or [] if d.tur == "izinli"),
+    )
+
+
+@router.get("/devamsizlik/mektup/{mektup_id}/pdf")
+def devamsizlik_mektup_pdf(
+    mektup_id: int,
+    request: Request,
+    ogr: int | None = None,
+    k=Depends(VELI),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    _cocuklar, c = _cocuk(request, conn, k, ogr, "veli_devamsizlik_mektup_pdf")
+    if c is None:
+        raise HTTPException(404)
+    depo = devamsizlik_mektup.mektup_pdf(conn, mektup_id, c["id"])
+    if depo is None:
+        raise HTTPException(404)
+    yol = dosyalar.yol("devamsizlik", depo)
+    if not yol.exists():
+        raise HTTPException(404)
+    return FileResponse(
+        yol,
+        media_type="application/pdf",
+        filename=f"devamsizlik-mektubu-{c['okul_no']}.pdf",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

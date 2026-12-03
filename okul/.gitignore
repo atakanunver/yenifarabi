@@ -8,3 +8,5 @@ __pycache__/
 .ruff_cache/
 # Tema maketleri (tasarım zip'i; repo public, koda girmez)
 tema/
+# e-Okul devamsızlık mektubu PDF'leri (kişisel veri; asla git'e girmez)
+devammektup/

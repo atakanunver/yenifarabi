@@ -10,6 +10,8 @@ import belirli_gunler
 import bilmece
 import bugun
 import denemeler
+import devamsizlik_mektup
+import dosyalar
 import duyurular
 import gunun_bilgisi
 import kisisel
@@ -25,7 +27,7 @@ import zaman
 from ayarlar import AYAR
 from deps import db_conn, render, rol
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from metin import sinif_seviyesi
 
 from rotalar import ortak
@@ -73,6 +75,7 @@ def ana(
         avatar_cfg=avatar.getir(conn, k["id"]) if arena_acik else None,
         dersler=ortak.bugunku_dersler(o["sinif"]),
         devamsiz=ortak.devamsiz_gun_sayisi(o),
+        devamsizlik_mektup=devamsizlik_mektup.son_mektup(conn, o["id"]),
         yerlesimler=ortak.sinav_yerlesimleri(o),
         odevler=ortak.bekleyen_odevler(conn, o)[:4],
         duyurular=duyurular.gorunur_duyurular(conn, k, 3),
@@ -206,11 +209,40 @@ def ders_programi(
 def devamsizlik(
     request: Request, k=Depends(OGRENCI), conn: sqlite3.Connection = Depends(db_conn)
 ):
-    kayitlar = ortak.devamsizlik(_kendisi(conn, k))
+    o = _kendisi(conn, k)
+    mektuplar = devamsizlik_mektup.ogrenci_mektuplari(conn, o["id"])
+    son = mektuplar[0] if mektuplar else None
+    kayitlar = devamsizlik_mektup.sonraki_tahta_kayitlari(
+        ortak.devamsizlik(o), son["belge_tarihi"] if son else None
+    )
     return render(
         request,
         "ogrenci/devamsizlik.html",
+        mektuplar=mektuplar,
+        son_mektup=son,
+        pdf_taban="/ogrenci/devamsizlik/mektup",
+        pdf_ek="",
         gunler=ortak.devamsizlik_gunlere_gore(kayitlar) if kayitlar is not None else None,
         yok=sum(1 for d in kayitlar or [] if d.tur == "yok"),
         izinli=sum(1 for d in kayitlar or [] if d.tur == "izinli"),
+    )
+
+
+@router.get("/devamsizlik/mektup/{mektup_id}/pdf")
+def devamsizlik_mektup_pdf(
+    mektup_id: int, k=Depends(OGRENCI), conn: sqlite3.Connection = Depends(db_conn)
+):
+    o = _kendisi(conn, k)
+    depo = devamsizlik_mektup.mektup_pdf(conn, mektup_id, o["id"])
+    if depo is None:
+        raise HTTPException(404)
+    yol = dosyalar.yol("devamsizlik", depo)
+    if not yol.exists():
+        raise HTTPException(404)
+    return FileResponse(
+        yol,
+        media_type="application/pdf",
+        filename=f"devamsizlik-mektubu-{o['okul_no']}.pdf",
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, no-store"},
     )

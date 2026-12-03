@@ -397,7 +397,7 @@ def test_geri_al_48_hedefli_odevleri_siler_sinif_odevi_kalir(conn, s):
     # kuru çalıştırma hiçbir şeyi değiştirmez
     assert geri_al.geri_al(AYAR.db_yolu, 47, onayla=False) == 0
     c = sqlite3.connect(AYAR.db_yolu)
-    assert c.execute("PRAGMA user_version").fetchone()[0] == 48
+    assert c.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER)
     assert c.execute("SELECT count(*) FROM odev").fetchone()[0] == 2
     c.close()
     assert geri_al.geri_al(AYAR.db_yolu, 47, onayla=True) == 0
@@ -422,7 +422,7 @@ def test_geri_al_48_hedefli_odevleri_siler_sinif_odevi_kalir(conn, s):
     db.sema_kur()
     c = sqlite3.connect(AYAR.db_yolu)
     try:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 48
+        assert c.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER)
         assert "hedef_ogrenci_id" in [r[1] for r in c.execute("PRAGMA table_info(odev)")]
     finally:
         c.close()

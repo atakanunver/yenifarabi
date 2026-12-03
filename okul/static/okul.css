@@ -656,3 +656,15 @@ tr.ben td { background: rgba(122, 63, 168, .10); }
 
 /* Soru arşivindeki şekil, grafik ve görseller */
 .soru-gorsel:not([hidden]) { display:block; max-width:100%; height:auto; margin:1rem auto; background:#fff; }
+
+/* Resmî e-Okul devamsızlık mektubu özeti */
+.mektup-ust { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.mektup-etiket { margin: 0; font-size: .78rem; font-weight: 600; opacity: .82; }
+.mektup-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .75rem 0 .2rem; }
+.mektup-kutu { display: flex; flex-direction: column; gap: .15rem; padding: .55rem .65rem; border-radius: 10px; background: color-mix(in srgb, var(--kart) 75%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 80%, transparent); }
+.mektup-ad { font-size: .75rem; opacity: .78; }
+.mektup-deger { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mektup-deger.kritik { color: var(--kirmizi); }
+.mektup-eylem { margin-top: .75rem; }
+.pill.kirmizi { background: var(--kirmizi-acik); color: var(--kirmizi); border-color: color-mix(in srgb, var(--kirmizi) 35%, transparent); }
+@media (max-width: 400px) { .mektup-kpi { gap: .35rem; } .mektup-kutu { padding: .45rem .45rem; } .mektup-deger { font-size: .95rem; } }

@@ -150,6 +150,15 @@ def izin_pdf_kaydet(veri: bytes) -> Dosya:
     return _kaydet("izin", veri, "pdf")
 
 
+def devamsizlik_pdf_kaydet(veri: bytes) -> Dosya:
+    """e-Okul resmî devamsızlık mektubu tek sayfalık öğrenci PDF'i."""
+    if veri[:5] != b"%PDF-":
+        raise DosyaHatasi("Yalnızca PDF dosyası yükleyebilirsiniz.")
+    if len(veri) > PLAN_AZAMI:
+        raise DosyaHatasi("PDF en fazla 10 MB olabilir.")
+    return _kaydet("devamsizlik", veri, "pdf")
+
+
 def yol(klasor: str, depo_adi: str) -> Path:
     # depo_adi her zaman bizim ürettiğimiz ad; yine de yol dışına çıkmayı engelle
     if not depo_adi or "/" in depo_adi or "\\" in depo_adi or depo_adi.startswith("."):
