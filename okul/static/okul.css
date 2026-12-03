@@ -668,3 +668,24 @@ tr.ben td { background: rgba(122, 63, 168, .10); }
 .mektup-eylem { margin-top: .75rem; }
 .pill.kirmizi { background: var(--kirmizi-acik); color: var(--kirmizi); border-color: color-mix(in srgb, var(--kirmizi) 35%, transparent); }
 @media (max-width: 400px) { .mektup-kpi { gap: .35rem; } .mektup-kutu { padding: .45rem .45rem; } .mektup-deger { font-size: .95rem; } }
+
+/* Yönetici devamsızlık mektubu yükleme & liste */
+.mektup-yukle-alan { position: relative; display: flex; align-items: center; gap: .85rem; padding: 1rem 1.1rem; border: 1.5px dashed var(--kenar); border-radius: 14px; background: color-mix(in srgb, var(--mavi-acik) 45%, var(--kart)); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.mektup-yukle-alan:hover, .mektup-yukle-alan.ustunde, .mektup-yukle-alan:focus-within { border-color: var(--mavi); background: var(--mavi-acik); }
+.mektup-yukle-alan:focus-within { outline: 2px solid var(--mavi); outline-offset: 2px; }
+.mektup-yukle-alan input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.mektup-yukle-ikon { flex: none; width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--mavi-acik); color: var(--mavi); }
+.mektup-yukle-metin { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.mektup-filtre { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .85rem; align-items: center; }
+.mektup-filtre input[type="search"] { flex: 1 1 180px; min-width: 0; }
+.mektup-filtre select { flex: 0 1 140px; min-width: 120px; }
+.mektup-islem-hucre { white-space: nowrap; }
+.mektup-islem-hucre .satir-ici-form { display: inline-block; margin-left: .25rem; }
+.mektup-kritik-yazi, .ui-kpi-deger.kritik { color: var(--kirmizi); }
+.mektup-push-sec { display: flex; align-items: flex-start; gap: .65rem; padding: .75rem .9rem; border: 1px solid var(--cizgi); border-radius: 12px; background: color-mix(in srgb, var(--kart) 80%, var(--kagit)); cursor: pointer; }
+.mektup-push-sec input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; accent-color: var(--mavi); }
+.mektup-onay-eylemler { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .85rem; }
+@media (max-width: 640px) {
+  .mektup-filtre > * { flex: 1 1 100%; }
+  .mektup-yukle-alan { padding: .85rem; }
+}

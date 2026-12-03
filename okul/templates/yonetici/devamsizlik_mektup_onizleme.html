@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Devamsızlık mektubu önizleme — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici/devamsizlik-mektuplari">← Devamsızlık mektupları</a></p>
+<h1>Yükleme önizlemesi</h1>
+<p class="soluk kucuk" style="margin-top:-.35rem">{{ dosya_sayisi }} PDF dosyası incelendi. Onaylayana kadar hiçbir kayıt veritabanına yazılmaz.</p>
+
+<div class="ui-kpi-serit" aria-label="Önizleme özeti" style="margin-bottom:1rem">
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Eşleşen</span><span class="ui-kpi-deger">{{ onizleme.kayitlar|length }}</span></div>
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Yeni kayıt</span><span class="ui-kpi-deger">{{ onizleme.yeni_sayisi }}</span></div>
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Güncelleme</span><span class="ui-kpi-deger">{{ onizleme.guncelleme_sayisi }}</span></div>
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Atlanan</span><span class="ui-kpi-deger{{ ' kritik' if onizleme.bulunamayan or onizleme.hatali_sayfalar }}">{{ onizleme.bulunamayan|length + onizleme.hatali_sayfalar|length }}</span></div>
+</div>
+
+{% if onizleme.bulunamayan %}
+<section class="kart uyari">
+  <h2>{{ ikon('uyari') }} Okul listesinde bulunamayan öğrenciler ({{ onizleme.bulunamayan|length }})</h2>
+  <p class="kucuk">Bu okul numaraları sistemde kayıtlı olmadığı için atlanacaktır:</p>
+  <ul class="liste">
+    {% for b in onizleme.bulunamayan %}
+    <li><span><b>No {{ b.okul_no }}</b> ({{ b.sinif }}) · {{ b.uyari_baslik }}</span><span class="sag soluk kucuk">{{ b.dosya_adi }} s.{{ b.sayfa_no }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if onizleme.hatali_sayfalar %}
+<section class="kart uyari">
+  <h2>{{ ikon('uyari') }} Okunamayan sayfalar ({{ onizleme.hatali_sayfalar|length }})</h2>
+  <p class="kucuk">Aşağıdaki sayfalar standart e-Okul devamsızlık mektubu biçiminde ayrıştırılamadı ve atlanacaktır:</p>
+  <ul class="liste">
+    {% for ad, sayfa in onizleme.hatali_sayfalar %}
+    <li><span>{{ ad }}</span><span class="sag soluk kucuk">{{ sayfa }}. sayfa</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if onizleme.kayitlar %}
+<section class="kart">
+  <h2>{{ ikon('onay') }} Yayınlanacak mektuplar ({{ onizleme.kayitlar|length }})</h2>
+  <div class="tablo-kap">
+    <table class="yonetici-tablo mektup-tablo">
+      <thead>
+        <tr>
+          <th>Öğrenci</th>
+          <th>Uyarı / Tarih</th>
+          <th class="sayi">Özürsüz</th>
+          <th class="sayi">Özürlü</th>
+          <th class="sayi">Toplam</th>
+          <th>Durum</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in onizleme.kayitlar %}
+        <tr>
+          <td>
+            <b>{{ r.ad_soyad }}</b><br>
+            <span class="soluk kucuk">{{ r.sinif }} · No {{ r.okul_no }} · {{ r.satir_sayisi }} gün satırı</span>
+          </td>
+          <td>
+            <span class="etiket {{ 'kirmizi' if r.kritik else 'sari' }}">{{ r.uyari_baslik }}</span><br>
+            <span class="soluk kucuk">{{ r.belge_tarihi|tarih(False) }}</span>
+          </td>
+          <td class="sayi">{{ r.ozursuz_metin }} g</td>
+          <td class="sayi">{{ r.ozurlu_metin }} g</td>
+          <td class="sayi"><b class="{{ 'mektup-kritik-yazi' if r.kritik }}">{{ r.toplam_metin }} g</b></td>
+          <td>
+            {% if r.durum == 'yeni' %}<span class="etiket yesil">Yeni</span>
+            {% else %}<span class="etiket sari">Güncelleme</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="kart">
+  <form method="post" action="/yonetici/devamsizlik-mektuplari/onay" id="mektup-onay-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="taslak" value="{{ onizleme.taslak_id }}">
+    <label class="mektup-push-sec">
+      <input type="checkbox" name="push_gonder" value="1" checked>
+      <span>
+        <b>{{ ikon('zil', 'kucuk') }} Öğrenci ve velilere bildirim (Web Push) gönder</b><br>
+        <span class="soluk kucuk">Bildirimde öğrenci adı veya gün sayısı bulunmaz; yalnızca sabit bilgilendirme metni gider.{% if not push_etkin() %} <em>(Sunucuda Web Push şu an pasif.)</em>{% endif %}</span>
+      </span>
+    </label>
+    <div class="mektup-onay-eylemler">
+      <button class="tus" type="submit" id="mektup-onay-tus">{{ ikon('onay', 'kucuk') }} Onayla ve Yayınla ({{ onizleme.kayitlar|length }} mektup)</button>
+      <button class="tus ikincil" type="submit" form="mektup-iptal-form">{{ ikon('carpi', 'kucuk') }} İptal et</button>
+    </div>
+  </form>
+  <form method="post" action="/yonetici/devamsizlik-mektuplari/iptal" id="mektup-iptal-form" hidden>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="taslak" value="{{ onizleme.taslak_id }}">
+  </form>
+</section>
+<script>
+(function () {
+  var form = document.getElementById("mektup-onay-form");
+  var tus = document.getElementById("mektup-onay-tus");
+  if (form && tus) {
+    form.addEventListener("submit", function () {
+      tus.disabled = true;
+      tus.textContent = "Yayınlanıyor…";
+    });
+  }
+})();
+</script>
+{% else %}
+<section class="kart">
+  <p class="bos">Yüklenen PDF'lerde sistemdeki öğrencilerle eşleşen geçerli bir e-Okul devamsızlık mektubu bulunamadı.</p>
+  <p style="margin-top:.75rem"><a class="tus ikincil" href="/yonetici/devamsizlik-mektuplari">← Geri dön</a></p>
+</section>
+{% endif %}
+{% endblock %}

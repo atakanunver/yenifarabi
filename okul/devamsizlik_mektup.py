@@ -10,12 +10,19 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import dosyalar
 import zaman
+from metin import tr_kucuk
+
+TASLAK_TUR = "devamsizlik_mektup"
+TASLAK_OMRU = timedelta(hours=1)
+AZAMI_YUKLEME = 25 * 1024 * 1024  # tek PDF üst sınırı (çok sayfalı e-Okul çıktısı)
 
 _OGRENCI_RE = re.compile(
     r"(\d+)\.\s*Sınıf\s*/\s*([A-ZÇĞİÖŞÜ]+)\s*Şubesi.*?(\d+)\s+numaralı",
@@ -70,6 +77,16 @@ class AktarimSonucu:
     bulunamayan: list[int] = field(default_factory=list)
     hatali_sayfalar: list[int] = field(default_factory=list)
     kayitlar: list[dict] = field(default_factory=list)
+
+
+@dataclass
+class OnizlemeSonucu:
+    taslak_id: str | None = None
+    kayitlar: list[dict] = field(default_factory=list)
+    bulunamayan: list[dict] = field(default_factory=list)
+    hatali_sayfalar: list[tuple[str, int]] = field(default_factory=list)
+    yeni_sayisi: int = 0
+    guncelleme_sayisi: int = 0
 
 
 def _tr_tarih_iso(d: str) -> str:
@@ -237,48 +254,303 @@ def kaydet(conn: sqlite3.Connection, veri: MektupVerisi, pdf_baytlari: bytes) ->
     }
 
 
+def _doc_aktar(conn: sqlite3.Connection, doc, kuru: bool = False) -> AktarimSonucu:
+    import pymupdf
+
+    sonuc = AktarimSonucu()
+    for i in range(len(doc)):
+        try:
+            veri = metin_ayristir(doc[i].get_text("text"))
+        except MektupHatasi:
+            sonuc.hatali_sayfalar.append(i + 1)
+            continue
+        if kuru:
+            ogr = conn.execute(
+                "SELECT id, sinif FROM ogrenci WHERE okul_no = ?", (veri.okul_no,)
+            ).fetchone()
+            if ogr is None:
+                sonuc.bulunamayan.append(veri.okul_no)
+            else:
+                sonuc.kayitlar.append(
+                    {
+                        "okul_no": veri.okul_no,
+                        "sinif": ogr["sinif"],
+                        "uyari_kodu": veri.uyari_kodu,
+                        "belge_tarihi": veri.belge_tarihi,
+                        "ozursuz_gun": veri.ozursuz_gun,
+                        "ozurlu_gun": veri.ozurlu_gun,
+                        "toplam_gun": veri.toplam_gun,
+                        "satir_sayisi": len(veri.satirlar),
+                        "islem": "kuru",
+                    }
+                )
+            continue
+
+        tek = pymupdf.open()
+        try:
+            tek.insert_pdf(doc, from_page=i, to_page=i)
+            bayt = tek.tobytes(garbage=3, deflate=True)
+        finally:
+            tek.close()
+
+        kayit = kaydet(conn, veri, bayt)
+        if kayit is None:
+            sonuc.bulunamayan.append(veri.okul_no)
+        else:
+            if kayit["islem"] == "eklendi":
+                sonuc.eklenen += 1
+            else:
+                sonuc.guncellenen += 1
+            sonuc.kayitlar.append(kayit)
+    return sonuc
+
+
 def pdf_aktar(conn: sqlite3.Connection, pdf_yolu: Path, kuru: bool = False) -> AktarimSonucu:
     """Çok sayfalı e-Okul PDF dosyasını sayfa sayfa bölüp okul.db'ye aktarır (pymupdf gerekir)."""
     import pymupdf
 
-    sonuc = AktarimSonucu()
     doc = pymupdf.open(str(pdf_yolu))
     try:
-        for i in range(len(doc)):
-            try:
-                veri = metin_ayristir(doc[i].get_text("text"))
-            except MektupHatasi:
-                sonuc.hatali_sayfalar.append(i + 1)
-                continue
-            if kuru:
-                ogr = conn.execute(
-                    "SELECT id, sinif FROM ogrenci WHERE okul_no = ?", (veri.okul_no,)
-                ).fetchone()
-                if ogr is None:
-                    sonuc.bulunamayan.append(veri.okul_no)
-                else:
-                    sonuc.kayitlar.append(
-                        {
-                            "okul_no": veri.okul_no,
-                            "sinif": ogr["sinif"],
-                            "uyari_kodu": veri.uyari_kodu,
-                            "belge_tarihi": veri.belge_tarihi,
-                            "ozursuz_gun": veri.ozursuz_gun,
-                            "ozurlu_gun": veri.ozurlu_gun,
-                            "toplam_gun": veri.toplam_gun,
-                            "satir_sayisi": len(veri.satirlar),
-                            "islem": "kuru",
-                        }
-                    )
-                continue
+        return _doc_aktar(conn, doc, kuru=kuru)
+    finally:
+        doc.close()
 
-            tek = pymupdf.open()
+
+def pdf_bayt_aktar(conn: sqlite3.Connection, pdf_baytlari: bytes, kuru: bool = False) -> AktarimSonucu:
+    """Bellekteki e-Okul PDF baytlarını sayfa sayfa bölüp okul.db'ye aktarır."""
+    import pymupdf
+
+    if pdf_baytlari[:5] != b"%PDF-":
+        raise MektupHatasi("Yalnızca PDF dosyası yükleyebilirsiniz.")
+    try:
+        doc = pymupdf.open(stream=pdf_baytlari, filetype="pdf")
+    except Exception as e:
+        raise MektupHatasi("PDF dosyası açılamadı veya bozuk.") from e
+    try:
+        return _doc_aktar(conn, doc, kuru=kuru)
+    finally:
+        doc.close()
+
+
+def _taslak_dosyalarini_sil(kayitlar: list[dict]) -> None:
+    for item in kayitlar:
+        depo = item.get("taslak_depo")
+        if depo:
+            dosyalar.sil("devamsizlik_taslak", depo)
+
+
+def taslak_temizle(conn: sqlite3.Connection) -> int:
+    """Süresi dolmuş (1 saati geçmiş) devamsızlık mektubu önizleme taslaklarını temizler."""
+    simdi = zaman.simdi()
+    satirlar = conn.execute(
+        "SELECT id, veri, olusturma FROM aktarim_taslak WHERE tur = ?", (TASLAK_TUR,)
+    ).fetchall()
+    silinen = 0
+    for r in satirlar:
+        try:
+            olusturma = datetime.strptime(r["olusturma"], zaman.BICIM)  # noqa: DTZ007
+        except ValueError:
+            olusturma = datetime.min  # noqa: DTZ901
+        if simdi - olusturma > TASLAK_OMRU:
             try:
-                tek.insert_pdf(doc, from_page=i, to_page=i)
-                bayt = tek.tobytes(garbage=3, deflate=True)
+                _taslak_dosyalarini_sil(json.loads(r["veri"]))
+            except ValueError:
+                pass
+            conn.execute("DELETE FROM aktarim_taslak WHERE id = ?", (r["id"],))
+            silinen += 1
+    if silinen:
+        conn.commit()
+    return silinen
+
+
+def taslak_olustur(conn: sqlite3.Connection, pdfler: list[tuple[str, bytes]]) -> OnizlemeSonucu:
+    """Yüklenen 1 veya daha fazla e-Okul PDF'ini ayrıştırıp onay öncesi taslak oluşturur."""
+    import pymupdf
+
+    taslak_temizle(conn)
+    if not pdfler:
+        raise MektupHatasi("En az bir PDF dosyası seçin.")
+
+    onizleme = OnizlemeSonucu()
+    anahtar_indeks: dict[tuple[int, str, str], int] = {}
+    olusturulan_depolar: list[str] = []
+
+    try:
+        for dosya_adi, baytlar in pdfler:
+            ad = Path(dosya_adi or "dosya.pdf").name
+            if not baytlar:
+                raise MektupHatasi(f"Boş dosya: {ad}")
+            if len(baytlar) > AZAMI_YUKLEME:
+                raise MektupHatasi(f"{ad} dosyası en fazla 25 MB olabilir.")
+            if baytlar[:5] != b"%PDF-":
+                raise MektupHatasi(f"{ad} geçerli bir PDF dosyası değil.")
+            try:
+                doc = pymupdf.open(stream=baytlar, filetype="pdf")
+            except Exception as e:
+                raise MektupHatasi(f"{ad} açılamadı veya bozuk PDF.") from e
+            try:
+                for i in range(len(doc)):
+                    try:
+                        veri = metin_ayristir(doc[i].get_text("text"))
+                    except MektupHatasi:
+                        onizleme.hatali_sayfalar.append((ad, i + 1))
+                        continue
+
+                    ogr = conn.execute(
+                        "SELECT id, okul_no, ad_soyad, sinif FROM ogrenci WHERE okul_no = ?",
+                        (veri.okul_no,),
+                    ).fetchone()
+                    if ogr is None:
+                        onizleme.bulunamayan.append(
+                            {
+                                "okul_no": veri.okul_no,
+                                "sinif": veri.sinif,
+                                "uyari_baslik": veri.uyari_baslik,
+                                "belge_tarihi": veri.belge_tarihi,
+                                "dosya_adi": ad,
+                                "sayfa_no": i + 1,
+                            }
+                        )
+                        continue
+
+                    tek = pymupdf.open()
+                    try:
+                        tek.insert_pdf(doc, from_page=i, to_page=i)
+                        sayfa_bayt = tek.tobytes(garbage=3, deflate=True)
+                    finally:
+                        tek.close()
+
+                    dosya = dosyalar.devamsizlik_taslak_kaydet(sayfa_bayt)
+                    olusturulan_depolar.append(dosya.depo_adi)
+
+                    mevcut = conn.execute(
+                        "SELECT 1 FROM devamsizlik_mektup "
+                        "WHERE ogrenci_id = ? AND uyari_kodu = ? AND belge_tarihi = ?",
+                        (ogr["id"], veri.uyari_kodu, veri.belge_tarihi),
+                    ).fetchone()
+                    esik = _uyari_esik(veri.uyari_kodu)
+                    kritik = esik >= 20 or veri.ozursuz_gun >= 8.0 or veri.toplam_gun >= 20.0
+                    kayit = {
+                        "ogrenci_id": ogr["id"],
+                        "okul_no": veri.okul_no,
+                        "ad_soyad": ogr["ad_soyad"],
+                        "sinif": ogr["sinif"],
+                        "uyari_kodu": veri.uyari_kodu,
+                        "uyari_baslik": veri.uyari_baslik,
+                        "belge_tarihi": veri.belge_tarihi,
+                        "ozursuz_gun": veri.ozursuz_gun,
+                        "ozurlu_gun": veri.ozurlu_gun,
+                        "gec_gun": veri.gec_gun,
+                        "toplam_gun": veri.toplam_gun,
+                        "ozursuz_metin": _gun_bicim(veri.ozursuz_gun),
+                        "ozurlu_metin": _gun_bicim(veri.ozurlu_gun),
+                        "toplam_metin": _gun_bicim(veri.toplam_gun),
+                        "kritik": kritik,
+                        "satirlar": [
+                            {"tarih": s.tarih, "tur": s.tur, "gun": s.gun, "aciklama": s.aciklama}
+                            for s in veri.satirlar
+                        ],
+                        "satir_sayisi": len(veri.satirlar),
+                        "durum": "guncelle" if mevcut else "yeni",
+                        "taslak_depo": dosya.depo_adi,
+                        "dosya_adi": ad,
+                        "sayfa_no": i + 1,
+                    }
+                    anahtar = (ogr["id"], veri.uyari_kodu, veri.belge_tarihi)
+                    if anahtar in anahtar_indeks:
+                        eski_idx = anahtar_indeks[anahtar]
+                        eski_depo = onizleme.kayitlar[eski_idx]["taslak_depo"]
+                        dosyalar.sil("devamsizlik_taslak", eski_depo)
+                        onizleme.kayitlar[eski_idx] = kayit
+                    else:
+                        anahtar_indeks[anahtar] = len(onizleme.kayitlar)
+                        onizleme.kayitlar.append(kayit)
             finally:
-                tek.close()
+                doc.close()
 
+        onizleme.yeni_sayisi = sum(1 for k in onizleme.kayitlar if k["durum"] == "yeni")
+        onizleme.guncelleme_sayisi = sum(1 for k in onizleme.kayitlar if k["durum"] == "guncelle")
+        if onizleme.kayitlar:
+            tid = secrets.token_urlsafe(12)
+            conn.execute(
+                "INSERT INTO aktarim_taslak (id, tur, veri, olusturma) VALUES (?, ?, ?, ?)",
+                (tid, TASLAK_TUR, json.dumps(onizleme.kayitlar, ensure_ascii=False), zaman.simdi_str()),
+            )
+            conn.commit()
+            onizleme.taslak_id = tid
+        return onizleme
+    except Exception:
+        for depo in olusturulan_depolar:
+            dosyalar.sil("devamsizlik_taslak", depo)
+        raise
+
+
+def taslak_getir(conn: sqlite3.Connection, tid: str) -> list[dict] | None:
+    if not tid:
+        return None
+    r = conn.execute(
+        "SELECT veri, olusturma FROM aktarim_taslak WHERE id = ? AND tur = ?",
+        (tid, TASLAK_TUR),
+    ).fetchone()
+    if r is None:
+        return None
+    try:
+        olusturma = datetime.strptime(r["olusturma"], zaman.BICIM)  # noqa: DTZ007
+    except ValueError:
+        return None
+    if zaman.simdi() - olusturma > TASLAK_OMRU:
+        taslak_iptal(conn, tid)
+        return None
+    return json.loads(r["veri"])
+
+
+def taslak_iptal(conn: sqlite3.Connection, tid: str) -> None:
+    if not tid:
+        return
+    r = conn.execute(
+        "SELECT veri FROM aktarim_taslak WHERE id = ? AND tur = ?",
+        (tid, TASLAK_TUR),
+    ).fetchone()
+    if r is not None:
+        try:
+            _taslak_dosyalarini_sil(json.loads(r["veri"]))
+        except ValueError:
+            pass
+        conn.execute("DELETE FROM aktarim_taslak WHERE id = ? AND tur = ?", (tid, TASLAK_TUR))
+        conn.commit()
+
+
+def taslak_uygula(conn: sqlite3.Connection, tid: str) -> AktarimSonucu | None:
+    """Onaylanan taslaktaki tüm mektupları kalıcı olarak kaydeder ve geçici dosyaları temizler."""
+    satirlar = taslak_getir(conn, tid)
+    if satirlar is None:
+        return None
+    sonuc = AktarimSonucu()
+    try:
+        for item in satirlar:
+            yol = dosyalar.yol("devamsizlik_taslak", item["taslak_depo"])
+            if not yol.exists():
+                raise MektupHatasi("Önizleme dosyası bulunamadı. PDF'i yeniden yükleyin.")
+            bayt = yol.read_bytes()
+            veri = MektupVerisi(
+                okul_no=int(item["okul_no"]),
+                sinif=item["sinif"],
+                uyari_kodu=item["uyari_kodu"],
+                uyari_baslik=item["uyari_baslik"],
+                belge_tarihi=item["belge_tarihi"],
+                ozursuz_gun=float(item["ozursuz_gun"]),
+                ozurlu_gun=float(item["ozurlu_gun"]),
+                gec_gun=float(item.get("gec_gun", 0.0)),
+                satirlar=[
+                    MektupSatir(
+                        tarih=s["tarih"],
+                        tur=s["tur"],
+                        gun=float(s["gun"]),
+                        aciklama=s["aciklama"],
+                    )
+                    for s in item.get("satirlar", [])
+                ],
+            )
             kayit = kaydet(conn, veri, bayt)
             if kayit is None:
                 sonuc.bulunamayan.append(veri.okul_no)
@@ -289,7 +561,7 @@ def pdf_aktar(conn: sqlite3.Connection, pdf_yolu: Path, kuru: bool = False) -> A
                     sonuc.guncellenen += 1
                 sonuc.kayitlar.append(kayit)
     finally:
-        doc.close()
+        taslak_iptal(conn, tid)
     return sonuc
 
 
@@ -350,6 +622,94 @@ def mektup_pdf(conn: sqlite3.Connection, mektup_id: int, ogrenci_id: int) -> str
         (mektup_id, ogrenci_id),
     ).fetchone()
     return r["pdf_depo"] if r else None
+
+
+def yonetici_pdf(conn: sqlite3.Connection, mektup_id: int) -> dict | None:
+    r = conn.execute(
+        "SELECT id, ogrenci_id, okul_no, pdf_depo FROM devamsizlik_mektup WHERE id = ?",
+        (mektup_id,),
+    ).fetchone()
+    return dict(r) if r else None
+
+
+def yonetici_listesi(
+    conn: sqlite3.Connection,
+    sinif: str = "",
+    uyari: str = "",
+    q: str = "",
+    limit: int = 200,
+) -> list[dict]:
+    sql = (
+        "SELECT m.*, o.ad_soyad, o.sinif FROM devamsizlik_mektup m "
+        "JOIN ogrenci o ON o.id = m.ogrenci_id WHERE 1 = 1"
+    )
+    params: list = []
+    if sinif.strip():
+        sql += " AND o.sinif = ?"
+        params.append(sinif.strip())
+    if uyari.strip():
+        sql += " AND m.uyari_kodu = ?"
+        params.append(uyari.strip())
+    sql += " ORDER BY m.olusturma DESC, m.belge_tarihi DESC, m.id DESC"
+    satirlar = conn.execute(sql, params).fetchall()
+    liste = []
+    aranan = tr_kucuk(q.strip()) if q.strip() else ""
+    for r in satirlar:
+        if aranan and not (
+            aranan in tr_kucuk(r["ad_soyad"])
+            or aranan in str(r["okul_no"])
+            or aranan in tr_kucuk(r["sinif"])
+            or aranan in tr_kucuk(r["uyari_baslik"])
+        ):
+            continue
+        d = _satir_dict(r)
+        d["ad_soyad"] = r["ad_soyad"]
+        d["sinif"] = r["sinif"]
+        liste.append(d)
+        if len(liste) >= limit:
+            break
+    return liste
+
+
+def yonetici_ozet(conn: sqlite3.Connection) -> dict:
+    satirlar = conn.execute(
+        "SELECT m.ogrenci_id, m.uyari_kodu, m.ozursuz_gun, m.ozurlu_gun, o.sinif "
+        "FROM devamsizlik_mektup m JOIN ogrenci o ON o.id = m.ogrenci_id"
+    ).fetchall()
+    ogrenciler: set[int] = set()
+    siniflar: set[str] = set()
+    uyarilar: set[str] = set()
+    kritik = 0
+    for r in satirlar:
+        ogrenciler.add(r["ogrenci_id"])
+        siniflar.add(r["sinif"])
+        uyarilar.add(r["uyari_kodu"])
+        esik = _uyari_esik(r["uyari_kodu"])
+        ozursuz = float(r["ozursuz_gun"])
+        toplam = ozursuz + float(r["ozurlu_gun"])
+        if esik >= 20 or ozursuz >= 8.0 or toplam >= 20.0:
+            kritik += 1
+    return {
+        "toplam": len(satirlar),
+        "ogrenci": len(ogrenciler),
+        "kritik": kritik,
+        "siniflar": sorted(siniflar),
+        "uyarilar": sorted(uyarilar, key=_uyari_esik),
+    }
+
+
+def sil(conn: sqlite3.Connection, mektup_id: int) -> dict | None:
+    """Mektubu veritabanından ve diskten kalıcı olarak siler."""
+    r = conn.execute(
+        "SELECT id, ogrenci_id, okul_no, pdf_depo FROM devamsizlik_mektup WHERE id = ?",
+        (mektup_id,),
+    ).fetchone()
+    if r is None:
+        return None
+    conn.execute("DELETE FROM devamsizlik_mektup WHERE id = ?", (mektup_id,))
+    conn.commit()
+    dosyalar.sil("devamsizlik", r["pdf_depo"])
+    return dict(r)
 
 
 def sonraki_tahta_kayitlari(kayitlar, belge_tarihi: str | None):

@@ -36,6 +36,8 @@ SABLONLAR = {
     "tesekkur_veli": ("Dijital Okul", "Öğrenciniz bir teşekkür kartı aldı.", "/tesekkurler"),
     "izin_talep": ("Dijital Okul", "Yeni bir veli izin talebi var.", "/yonetici/izinler"),
     "izin_sonuc": ("Dijital Okul", "İzin talebiniz yanıtlandı.", "/veli/izin"),
+    "devamsizlik_mektup": ("Dijital Okul", "Resmî devamsızlık mektubunuz eklendi.", "/ogrenci/devamsizlik"),
+    "devamsizlik_mektup_veli": ("Dijital Okul", "Öğrencinizin resmî devamsızlık mektubu eklendi.", "/veli/devamsizlik"),
 }
 AZAMI_ABONELIK = 10  # kullanıcı başına cihaz
 AZAMI_HATA = 5  # ardışık geçici hatadan sonra abonelik silinir
@@ -346,3 +348,10 @@ def izin_talep_bildir() -> None:
 
 def izin_sonuc_bildir(veli_id: int) -> None:
     _arkaplan("izin_sonuc", lambda c: [r[0] for r in c.execute(_ABONELI + " AND u.id = ?", (0, veli_id))])
+
+
+def devamsizlik_mektup_bildir(ogrenci_idleri: list[int]) -> None:
+    if not ogrenci_idleri:
+        return
+    _arkaplan("devamsizlik_mektup", lambda c: tesekkur_alicilari(c, ogrenci_idleri, veli=False))
+    _arkaplan("devamsizlik_mektup_veli", lambda c: tesekkur_alicilari(c, ogrenci_idleri, veli=True))

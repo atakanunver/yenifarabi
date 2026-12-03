@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Devamsızlık mektupları — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici">← Okul özeti</a></p>
+<h1>Devamsızlık mektupları</h1>
+
+{% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+{% if bilgi %}<div class="kart bilgi" role="status"><p style="margin:0">{{ ikon('onay', 'kucuk') }} {{ bilgi }}</p></div>{% endif %}
+
+<section class="kart" aria-label="e-Okul devamsızlık mektubu PDF yükleme">
+  <h2>{{ ikon('yukle') }} Yeni e-Okul PDF yükle</h2>
+  <p class="kucuk soluk" style="margin-top:0">e-Okul'dan indirilen tek öğrencilik günlük veya çok sayfalı toplu devamsızlık mektubu PDF'lerini seçin. İlk adımda sayfalar ayrıştırılıp önizleme gösterilir; onaylamadan öğrenci ve veli ekranına düşmez.</p>
+  <form method="post" action="/yonetici/devamsizlik-mektuplari/onizle" enctype="multipart/form-data" id="mektup-yukle-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="mektup-yukle-alan" for="mektup-dosyalar" id="mektup-birak">
+      <input type="file" id="mektup-dosyalar" name="dosyalar" accept=".pdf,application/pdf" multiple required>
+      <span class="mektup-yukle-ikon">{{ ikon('dosya') }}</span>
+      <span class="mektup-yukle-metin">
+        <b>PDF dosyası seçin veya buraya bırakın</b>
+        <span class="soluk kucuk" id="mektup-dosya-bilgi">Birden fazla PDF seçebilirsiniz · dosya başı en fazla 25 MB</span>
+      </span>
+    </label>
+    <div class="tuslar" style="margin-top:.75rem">
+      <button class="tus" type="submit" id="mektup-onizle-tus">{{ ikon('yukle', 'kucuk') }} Ayrıştır ve Önizle</button>
+    </div>
+  </form>
+</section>
+
+<div class="ui-kpi-serit" aria-label="Devamsızlık mektubu özeti" style="margin-bottom:1rem">
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Toplam mektup</span><span class="ui-kpi-deger">{{ ozet.toplam }}</span></div>
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Mektuplu öğrenci</span><span class="ui-kpi-deger">{{ ozet.ogrenci }}</span></div>
+  <div class="ui-kpi"><span class="ui-kpi-etiket">Kritik uyarı</span><span class="ui-kpi-deger{{ ' kritik' if ozet.kritik }}">{{ ozet.kritik }}</span></div>
+</div>
+
+<section class="kart" aria-label="Yüklenen devamsızlık mektupları">
+  <h2>{{ ikon('devam') }} Yayındaki mektuplar <span class="soluk kucuk" style="margin-left:auto;font-weight:500">{{ liste|length }} kayıt</span></h2>
+  <form method="get" action="/yonetici/devamsizlik-mektuplari" class="mektup-filtre">
+    <input type="search" name="q" value="{{ q }}" placeholder="Öğrenci adı veya okul no…" aria-label="Öğrenci ara">
+    <select name="sinif" aria-label="Sınıf filtresi">
+      <option value="">Tüm sınıflar</option>
+      {% for s in ozet.siniflar %}<option value="{{ s }}"{{ ' selected' if sinif == s }}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="uyari" aria-label="Uyarı türü filtresi">
+      <option value="">Tüm uyarılar</option>
+      {% for u in ozet.uyarilar %}<option value="{{ u }}"{{ ' selected' if uyari == u }}>{{ u }}</option>{% endfor %}
+    </select>
+    <button class="tus ikincil" type="submit">Filtrele</button>
+    {% if sinif or uyari or q %}<a class="tus ikincil" href="/yonetici/devamsizlik-mektuplari">Temizle</a>{% endif %}
+  </form>
+
+  {% if liste %}
+  <div class="tablo-kap">
+    <table class="yonetici-tablo mektup-tablo">
+      <thead>
+        <tr>
+          <th>Öğrenci</th>
+          <th>Uyarı / Tarih</th>
+          <th class="sayi">Özürsüz</th>
+          <th class="sayi">Özürlü</th>
+          <th class="sayi">Toplam</th>
+          <th>İşlem</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for m in liste %}
+        <tr>
+          <td>
+            <b>{{ m.ad_soyad }}</b><br>
+            <span class="soluk kucuk">{{ m.sinif }} · No {{ m.okul_no }}</span>
+          </td>
+          <td>
+            <span class="etiket {{ 'kirmizi' if m.kritik else 'sari' }}">{{ m.uyari_baslik }}</span><br>
+            <span class="soluk kucuk">{{ m.belge_tarihi|tarih(False) }} · yüklendi {{ m.olusturma|tarih }}</span>
+          </td>
+          <td class="sayi">{{ m.ozursuz_metin }} g</td>
+          <td class="sayi">{{ m.ozurlu_metin }} g</td>
+          <td class="sayi"><b class="{{ 'mektup-kritik-yazi' if m.kritik }}">{{ m.toplam_metin }} g</b></td>
+          <td class="mektup-islem-hucre">
+            <a class="tus kucuk ikincil" href="/yonetici/devamsizlik-mektuplari/{{ m.id }}/pdf" target="_blank" rel="noopener">{{ ikon('dosya', 'kucuk') }} PDF</a>
+            <form method="post" action="/yonetici/devamsizlik-mektuplari/{{ m.id }}/sil" class="satir-ici-form" onsubmit="return confirm('Bu devamsızlık mektubu kalıcı silinsin mi? Öğrenci ve veli ekranından kalkar.')">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="tus kucuk tehlike" type="submit">{{ ikon('sil', 'kucuk') }} Sil</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="bos">{% if sinif or uyari or q %}Filtreye uyan devamsızlık mektubu bulunamadı.{% else %}Henüz yüklenmiş devamsızlık mektubu yok.{% endif %}</p>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  var inp = document.getElementById("mektup-dosyalar");
+  var bilgi = document.getElementById("mektup-dosya-bilgi");
+  var alan = document.getElementById("mektup-birak");
+  var form = document.getElementById("mektup-yukle-form");
+  var tus = document.getElementById("mektup-onizle-tus");
+  if (!inp || !bilgi) return;
+  function guncelle() {
+    if (!inp.files || !inp.files.length) {
+      bilgi.textContent = "Birden fazla PDF seçebilirsiniz · dosya başı en fazla 25 MB";
+      return;
+    }
+    var adlar = [];
+    var toplam = 0;
+    for (var i = 0; i < inp.files.length; i++) {
+      adlar.push(inp.files[i].name);
+      toplam += inp.files[i].size || 0;
+    }
+    var kb = Math.max(1, Math.round(toplam / 1024));
+    var boyut = kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
+    bilgi.textContent = inp.files.length + " dosya seçildi (" + boyut + "): " + adlar.slice(0, 3).join(", ") + (adlar.length > 3 ? "…" : "");
+  }
+  inp.addEventListener("change", guncelle);
+  if (alan) {
+    ["dragenter", "dragover"].forEach(function (ev) {
+      alan.addEventListener(ev, function (e) { e.preventDefault(); alan.classList.add("ustunde"); });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      alan.addEventListener(ev, function (e) { e.preventDefault(); alan.classList.remove("ustunde"); });
+    });
+    alan.addEventListener("drop", function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        inp.files = e.dataTransfer.files;
+        guncelle();
+      }
+    });
+  }
+  if (form && tus) {
+    form.addEventListener("submit", function () {
+      tus.disabled = true;
+      tus.textContent = "PDF ayrıştırılıyor…";
+    });
+  }
+})();
+</script>
+{% endblock %}
