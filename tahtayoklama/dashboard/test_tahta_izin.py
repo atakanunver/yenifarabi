@@ -194,8 +194,8 @@ class TestYoklamaBaslangic(unittest.TestCase):
     def test_baslangic_durumu_onceligi(self):
         izinli = {"12"}
         self.assertEqual(yoklama._baslangic_durumu("12", {}, izinli), "izinli")
-        # Yönetim onayı kayıtlı durumu ezer (2026-11-24, yoklama.py).
-        self.assertEqual(yoklama._baslangic_durumu("12", {"12": "var"}, izinli), "izinli")
+        # Onaylı izin kayıtlı "yok"u ezer; öğretmenin "var"ı (izinli ama geldi) korunur (2026-12-03).
+        self.assertEqual(yoklama._baslangic_durumu("12", {"12": "var"}, izinli), "var")
         self.assertEqual(yoklama._baslangic_durumu("12", {"12": "yok"}, izinli), "izinli")
         self.assertEqual(yoklama._baslangic_durumu("5", {"5": "yok"}, izinli), "yok")
         self.assertEqual(yoklama._baslangic_durumu("5", {}, izinli), "var")
@@ -269,14 +269,15 @@ class TestYoklamayaIzinIsleme(unittest.TestCase):
         finally:
             conn.close()
 
-    def test_kayit_al_izinli_no_yok_gelse_de_izinli_ve_bildirilmez(self):
+    def test_kayit_al_izinli_yok_izinli_olur_var_korunur_ve_bildirilmez(self):
         bildir = self._it(self._kayit(durumlar={"1": "yok", "2": "yok", "3": "var"}),
                           {"9-A": ["1", "3"], "9-B": ["2"]})
         s = self._satir()
         self.assertEqual(json.loads(s["yok_nolari"]), [2])
         self.assertEqual(json.loads(s["yok_isimleri"]), ["Ayse Deneme"])
-        self.assertEqual(json.loads(s["izinli_nolari"]), [1, 3])
-        self.assertEqual(json.loads(s["izinli_isimleri"]), ["Ali Deneme", "Can Deneme"])
+        # 3 izinli ama tahtada var: izinli sayılmaz, yoklamada geldi (2026-12-03).
+        self.assertEqual(json.loads(s["izinli_nolari"]), [1])
+        self.assertEqual(json.loads(s["izinli_isimleri"]), ["Ali Deneme"])
         bildir.assert_called_once_with([2])
 
     def test_kayit_al_okul_kapali_degismez(self):

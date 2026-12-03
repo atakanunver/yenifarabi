@@ -865,18 +865,36 @@ class TestOnayliIzinKilidi:
         finally:
             pencere.close()
 
-    def test_kilitli_karta_tiklama_durumu_degistirmez(self, yoklama_ortami):
+    def test_kilitli_karta_tiklama_izinli_ile_var_arasinda_gider(self, yoklama_ortami):
         _izin_yaz(["1"])
         pencere = yoklama.YoklamaPenceresi()
         try:
             kart = pencere._kartlar[0]
             assert kart.isEnabled()  # kilit setEnabled ile değil
-            for _ in range(3):
+            gorulen = []
+            for _ in range(4):
                 kart.click()
-                assert kart.durum == "izinli"
+                gorulen.append(kart.durum)
+            assert gorulen == ["var", "izinli", "var", "izinli"]  # "yok" hiç görülmez
+            kart.click()  # var → kaydet
+            assert kart.durum == "var" and "VAR" in kart.text()
             pencere.kaydet_dugmesi.click()
             kayit = json.loads(yoklama._kayit_yolu("9-A", 1, "2026-09-28").read_text(encoding="utf-8"))
-            assert kayit["durumlar"] == {"1": "izinli", "2": "var"}  # sözleşme aynı
+            assert kayit["durumlar"] == {"1": "var", "2": "var"}
+        finally:
+            pencere.close()
+
+    def test_kayitli_var_izinli_ogrenciyi_yeniden_yuklemede_korunur(self, yoklama_ortami):
+        assert yoklama._baslangic_durumu("1", {"1": "var"}, {"1"}) == "var"
+        yoklama_ortami.mkdir()
+        yoklama._kayit_yolu("9-A", 1, "2026-09-28").write_text(
+            json.dumps({"durumlar": {"1": "var", "2": "var"}}), encoding="utf-8")
+        _izin_yaz(["1"])
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            k1 = pencere._kartlar[0]
+            assert (k1.durum, k1.kilitli) == ("var", True)
+            assert yoklama.ONAYLI_IZIN_VAR_ETIKET in k1.text()
         finally:
             pencere.close()
 
@@ -906,8 +924,8 @@ class TestOnayliIzinKilidi:
             assert (k1.durum, k1.kilitli) == ("izinli", True)
             assert k2.durum == "yok"
             assert "İzinli: 1" in pencere.ozet_etiketi.text()
-            k1.click()
-            assert k1.durum == "izinli"
+            k1.click()  # kilitli: izinli → var (yok değil)
+            assert k1.durum == "var"
         finally:
             pencere.close()
 

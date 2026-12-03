@@ -149,8 +149,9 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
     BUGÜNÜN kaydında bu çağrıyla YENİ 'yok' yazılan okul numaraları (anlık
     veli bildirimi için — tahta_api.py çağırır); düzeltmede zaten yok olan
     öğrenci tekrar bildirilmez. `izinli_nolar`: okulun o gün için onaylı veli
-    izni verdiği numaralar (str) — yalnız SINIF kaydında, tahtadan var/yok
-    gelse de 'izinli' yazılır (yönetim onayı esas, 2026-11-24)."""
+    izni verdiği numaralar (str) — yalnız SINIF kaydında, tahtadan yok/izinli
+    gelirse 'izinli' yazılır; tahtadan 'var' gelirse (izinli öğrenci geldi,
+    öğretmen tahtada var yaptı) 'var' korunur (2026-12-03)."""
     sinif = conn.execute(
         "SELECT id FROM siniflar WHERE ad = ? AND aktif = 1", (kayit["sinif"],)
     ).fetchone()
@@ -167,7 +168,8 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
         tablo = "yoklama_onbellek" if kulup is None else "kulup_yoklama"
     if sinif is not None and izinli_nolar:
         kayit = {**kayit, "durumlar": {
-            no: (_IZINLI if no in izinli_nolar else d) for no, d in kayit["durumlar"].items()}}
+            no: (_IZINLI if no in izinli_nolar and d != "var" else d)
+            for no, d in kayit["durumlar"].items()}}
     bugun = zil.simdi_istanbul().date().isoformat()
     # GEÇMİŞ GÜNÜN 'alindi' satırına ASLA yazılmaz (2026-10-06). yoklama.py
     # yalnızca O ANKİ dersi kaydettirir; geçmiş tarihli farklı bir kayıt

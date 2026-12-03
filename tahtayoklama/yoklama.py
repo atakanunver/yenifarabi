@@ -66,8 +66,9 @@ VERİ MODELİ:
 DURUM: üç hâlli — var (yeşil) → yok (kırmızı) → izinli (gri) → var — her
 dokunuşta döner. Varsayılan hepsi "var" (istisnaları işaretlemek, herkesi
 tek tek işaretlemekten daha hızlı). Yönetimin onayladığı veli izni
-(`data/izinler.json`) kayıtlı durumu ezer; o kart "izinli" kilitlenir, dokunuşla
-değişmez ve ders sırasında gelen onay açık ızgaraya uygulanır.
+(`data/izinler.json`) kayıtlı "yok"u ezer; o kart "izinli" kilitlenir. Kilitli
+kart dokunuşla yalnız izinli ↔ var döner (öğrenci izinli olsa da gelebilir);
+"yok" olamaz. Ders sırasında gelen onay açık ızgaraya uygulanır.
 """
 
 import json
@@ -126,8 +127,9 @@ DURUM_ETIKET = {
     "yok": "YOK",
     "izinli": "İZİNLİ",
 }
-# Yönetimin onayladığı veli izni: kart kilitli, öğretmen değiştiremez.
+# Yönetimin onayladığı veli izni: kart kilitli; yalnız izinli ↔ var döner.
 ONAYLI_IZIN_ETIKET = "İZİNLİ (onaylı)"
+ONAYLI_IZIN_VAR_ETIKET = "VAR (onaylı izin)"
 
 # Dokunmatik hedef boyutu — parmakla yanlış tuşa basmayı önlemek için.
 # 2026-09-06: sabit yükseklik/sütun (KART_MIN_YUKSEKLIK=90, SUTUN=4) hem
@@ -369,11 +371,11 @@ def _izinli_numaralar(tarih: str) -> set[str]:
 
 
 def _baslangic_durumu(no: str, onceki_durumlar: dict, izinliler: set[str]) -> str:
-    """Onaylı veli izni ("izinli") > kayıtlı durum > "var" — yönetim onayı
-    öğretmenin kaydını ezer. Kayıt dosyası burada yazılmaz; öğretmen
-    kaydedene kadar kayıt yok."""
+    """Onaylı veli izni: kayıtlı "var" korunur (öğrenci izinli ama geldi),
+    diğer durumlarda "izinli". İzinli değilse kayıtlı durum > "var".
+    Kayıt dosyası burada yazılmaz; öğretmen kaydedene kadar kayıt yok."""
     if no in izinliler:
-        return "izinli"
+        return "var" if onceki_durumlar.get(no) == "var" else "izinli"
     return onceki_durumlar.get(no, "var")
 
 
@@ -507,6 +509,9 @@ class OgrenciKarti(QPushButton):
 
     def _sonraki_duruma_gec(self) -> None:
         if self.kilitli:
+            # Onaylı izinli öğrenci gelebilir: yalnız izinli ↔ var; "yok" yok.
+            self.durum = "var" if self.durum == "izinli" else "izinli"
+            self._guncelle()
             return
         i = DURUM_SIRASI.index(self.durum)
         self.durum = DURUM_SIRASI[(i + 1) % len(DURUM_SIRASI)]
@@ -531,7 +536,11 @@ class OgrenciKarti(QPushButton):
         # sığsın diye) KART_FONT_PT metin taşabilir — yüksekliğe göre küçültülür.
         font_pt = min(KART_FONT_PT, self.height() // 3)
         dolgu = 4 if self.height() < MAKS_KART_YUKSEKLIK else 10
-        durum_satiri = f"[ {ONAYLI_IZIN_ETIKET if self.kilitli else DURUM_ETIKET[self.durum]} ]"
+        if self.kilitli:
+            etiket = ONAYLI_IZIN_ETIKET if self.durum == "izinli" else ONAYLI_IZIN_VAR_ETIKET
+        else:
+            etiket = DURUM_ETIKET[self.durum]
+        durum_satiri = f"[ {etiket} ]"
         while True:
             ad_gosterim = _ad_sarmala(self.ad_soyad, self.width(), font_pt)
             font = QFont()
