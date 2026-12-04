@@ -27,7 +27,7 @@
       "islem": { "type": "string", "description": "ara (dosya listesi) | belge (id ile metin) | sor (arşivden kaynaklı cevap, yalnız yön gösterir)." },
       "sorgu": { "type": "string", "description": "ara ve sor için zorunlu: arama metni veya soru." },
       "id": { "type": "number", "description": "belge işleminde zorunlu: arşiv belge numarası (ara sonucundan)." },
-      "uzanti": { "type": "string", "description": "İsteğe bağlı, ara/sor için: .xls, .pdf gibi." },
+      "uzanti": { "type": "string", "description": "YALNIZCA kullanıcı dosya türü söylediyse: .pdf gibi. Excel için doldurma (.xls ve .xlsx ayrı sayılır, eşleşme kaçar)." },
       "kategori": { "type": "string", "description": "İsteğe bağlı: fatura_mali, resmi_yazi_ebys, personel_bordro, ogrenci_isleri, rehberlik, egitim_ders, diger..." }
     }
   }
