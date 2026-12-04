@@ -23,7 +23,7 @@ module.exports.runtime = {
       const taban = String((this.runtimeArgs || {}).ARSIV_URL || "http://debian.local:8085").replace(/\/+$/, "");
       islem = String(islem || "").toLowerCase();
       const suz = {};
-      if (uzanti) suz.ext = uzanti;
+      if (uzanti && !/^\.?xlsx?$/i.test(String(uzanti))) suz.ext = uzanti; // .xls/.xlsx ayrı sayıldığı için Excel süzgeci kullanılmaz
       if (kategori) suz.category = kategori;
       if (islem === "ara") {
         if (!sorgu) return "sorgu gerekli.";
