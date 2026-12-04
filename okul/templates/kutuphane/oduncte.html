@@ -4,12 +4,15 @@
 {% include "kutuphane/_ust.html" %}
 <h1>{{ 'Gecikenler' if geciken else 'Ödünçteki kitaplar' }}</h1>
 <p class="tuslar"><a class="tus {{ 'ikincil' if geciken }} kucuk" href="/kutuphane/oduncte">Tümü</a><a class="tus {{ 'ikincil' if not geciken }} kucuk" href="/kutuphane/oduncte?geciken=1">Yalnızca gecikenler</a></p>
+{% if geldi %}<section class="kart"><p><span class="etiket {{ 'yesil' if geldi_tamam else '' }}">{{ 'Geri geldi' if geldi_tamam else 'Zaten iade edilmiş' }}</span> <b>{{ geldi.baslik }}</b> · {{ geldi.ad_soyad }} ({{ geldi.sinif }})</p>
+  {% if geldi_ayrilan %}<p class="kucuk">Sırada bekleyen var: rafa koymayın, <b>{{ geldi_ayrilan.ad_soyad }} ({{ geldi_ayrilan.sinif }})</b> için ayırın.</p>{% endif %}</section>{% endif %}
 <section class="kart">
   {% if liste %}
   <div class="tablo-kap"><table>
     <thead><tr><th>Kitap</th><th>Öğrenci</th><th>Veriliş</th><th>Son tarih</th><th class="sayi">Gecikme</th></tr></thead>
     <tbody>{% for x in liste %}<tr>
-      <td><b>{{ x.baslik }}</b><br><span class="soluk kucuk">{{ x.demirbas }}</span></td>
+      <td><b>{{ x.baslik }}</b><br><span class="soluk kucuk">{{ x.demirbas }}</span>
+        <form method="post" action="/kutuphane/oduncte/{{ x.id }}/geldi"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="geciken" value="{{ 1 if geciken else 0 }}"><button class="tus kucuk">Geri geldi</button></form></td>
       <td>{{ x.ad_soyad }}<br><span class="soluk kucuk">{{ x.sinif }} · {{ x.okul_no }}</span></td>
       <td>{{ x.verilis|tarih(false) }}</td><td>{{ x.son_tarih|tarih }}</td>
       <td class="sayi">{% if x.gecikme_gun %}<span class="etiket kirmizi">{{ x.gecikme_gun }} gün</span>{% else %}—{% endif %}</td>

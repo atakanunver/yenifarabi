@@ -206,3 +206,18 @@ def test_temizlik_acik_islem_icinde_atlanir(conn, ornek, saat):
     conn.commit()
     kutuphane.ayirtma_temizle(conn)
     assert conn.execute("SELECT durum FROM ayirtma").fetchone()[0] == "doldu"
+
+
+def test_oduncte_geri_geldi_tek_tik(c, conn, ornek, saat):
+    kutuphane.nusha_ekle(conn, **ORNEK)
+    csrf = _oturum(c, conn, ornek["yonetici"])
+    nid = c.get("/kutuphane/api/kod", params={"kod": "9786052793978"}).json()["isbn"][0]["id"]
+    oid = c.post("/kutuphane/ver", data={"csrf": csrf, "nusha_id": nid, "ogrenci_id": ornek["ogr1"]}).json()["kayit"]["id"]
+    assert c.post(f"/kutuphane/oduncte/{oid}/geldi", data={}, follow_redirects=False).status_code == 400  # CSRF yok
+    r = c.post(f"/kutuphane/oduncte/{oid}/geldi", data={"csrf": csrf}, follow_redirects=False)
+    assert r.status_code == 303 and "sonuc=tamam" in r.headers["location"]
+    assert "Geri geldi" in c.get(r.headers["location"]).text
+    assert conn.execute("SELECT iade FROM odunc WHERE id = ?", (oid,)).fetchone()[0]
+    r = c.post(f"/kutuphane/oduncte/{oid}/geldi", data={"csrf": csrf}, follow_redirects=False)  # ikinci tık: zararsız
+    assert r.status_code == 303 and "sonuc=yok" in r.headers["location"]
+    assert c.post("/kutuphane/oduncte/9999/geldi", data={"csrf": csrf}).status_code == 404

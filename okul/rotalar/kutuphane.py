@@ -232,13 +232,37 @@ def nusha_durum(
     return RedirectResponse(f"/kutuphane/kitap/{kitap_id}", status_code=303)
 
 
+@router.post("/oduncte/{odunc_id}/geldi")
+def geldi(odunc_id: int, geciken: int = Form(0), k=Depends(PERSONEL_POST), conn: sqlite3.Connection = Depends(db_conn)):
+    """Ödünçteki listesinden tek dokunuşla iade: nüsha zaten kayıtlı, yeniden okutmaya gerek yok."""
+    _gorevli(conn, k)
+    kayit = kutuphane.odunc_kaydi(conn, odunc_id)
+    if kayit is None:
+        raise HTTPException(404)
+    sonuc = "yok"
+    if kayit["iade"] is None:
+        try:
+            kutuphane.iade_al(conn, kayit["nusha_id"], k["id"])
+            sonuc = "tamam"
+        except kutuphane.KutuphaneHatasi:
+            pass
+    return RedirectResponse(f"/kutuphane/oduncte?geldi={odunc_id}&sonuc={sonuc}" + ("&geciken=1" if geciken else ""), status_code=303)
+
+
 @router.get("/oduncte")
 def oduncte(request: Request, geciken: int = 0, k=Depends(PERSONEL), conn: sqlite3.Connection = Depends(db_conn)):
     _gorevli(conn, k)
     kutuphane.ayirtma_temizle(conn)
     yetki.erisim_kaydet(conn, k, "kutuphane_gecikenler" if geciken else "kutuphane_oduncte", None, istemci_ip(request))
+    geldi_kayit = geldi_ayrilan = None
+    if request.query_params.get("sonuc") in ("tamam", "yok") and request.query_params.get("geldi", "").isdigit():
+        geldi_kayit = kutuphane.odunc_kaydi(conn, int(request.query_params["geldi"]))
+    ayirtmalar = kutuphane.ayirtmalar(conn)
+    if geldi_kayit and request.query_params["sonuc"] == "tamam":
+        geldi_ayrilan = next((a for a in ayirtmalar if a["durum"] == "hazir" and a["demirbas"] == geldi_kayit["demirbas"]), None)
     return render(request, "kutuphane/oduncte.html", liste=kutuphane.aktif_odunclar(conn, bool(geciken)), geciken=bool(geciken),
-                  ayirtmalar=kutuphane.ayirtmalar(conn))
+                  ayirtmalar=ayirtmalar, geldi=geldi_kayit, geldi_tamam=request.query_params.get("sonuc") == "tamam",
+                  geldi_ayrilan=geldi_ayrilan)
 
 
 @router.get("/rapor")
