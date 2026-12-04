@@ -272,8 +272,11 @@ async def personel(request: Request, ad: str = "", gorev: str = "", brans: str =
     except Exception:  # noqa: BLE001 — ham DB hatası dışarı çıkmaz
         raise HTTPException(503, "Personel verisi okunamadı.")
     k = okul_ana_veri.tr_kucuk
+    def anahtar(ad: str) -> frozenset:  # "AD SOYAD" ↔ "SOYAD AD": kelime sırasından bağımsız
+        return frozenset(k(ad).split())
+
     try:
-        ogretmenler = {k(o["ad_soyad"]): o for o in okul_bilgisi._ogretmenler()}
+        ogretmenler = {anahtar(o["ad_soyad"]): o for o in okul_bilgisi._ogretmenler()}
     except HTTPException:  # liste yüklenmemişse personel yine döner, ders/sınıf boş
         ogretmenler = {}
     liste = []
@@ -284,7 +287,7 @@ async def personel(request: Request, ad: str = "", gorev: str = "", brans: str =
             continue
         if brans and k(brans) not in k(p["brans"] or ""):
             continue
-        o = ogretmenler.get(k(p["ad_soyad"] or ""), {})
+        o = ogretmenler.get(anahtar(p["ad_soyad"] or ""), {})
         liste.append({
             "ad_soyad": p["ad_soyad"], "gorev": p["gorev"], "brans": p["brans"],
             "dersler": list(o.get("dersler") or []), "siniflar": list(o.get("siniflar") or []),

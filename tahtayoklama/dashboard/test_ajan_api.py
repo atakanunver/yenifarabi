@@ -520,6 +520,18 @@ class TestPersonel(_Temel):
         self.assertEqual(p["Ayşe Örnek"]["siniflar"], ["9-A", "10-B"])
         self.assertEqual((p["Veli Deneme"]["dersler"], p["Veli Deneme"]["siniflar"]), ([], []))
 
+    def test_kelime_sirasindan_bagimsiz_esleme(self):
+        personel = [{"id": 3, "ad_soyad": "Ali Deneme", "gorev": "Öğretmen", "brans": "Fen", "aktif": True},
+                    {"id": 4, "ad_soyad": "Ahmet Deneme", "gorev": "Öğretmen", "brans": "Fen", "aktif": True}]
+        ogr = [{"ad_soyad": "DENEME ALİ", "dersler": ["Fen"], "siniflar": ["5-A"]},
+               {"ad_soyad": "DENEME AHMET MEHMET", "dersler": ["Tarih"], "siniflar": ["6-B"]}]
+        with patch.object(okul_ana_veri, "baglan"), patch.object(okul_ana_veri, "personel", return_value=personel), \
+             patch.object(ajan_api.okul_bilgisi, "_ogretmenler", return_value=ogr):
+            d = _govde_json(_calistir(ajan_api.personel(_istek(basliklar=self._hdr()))))
+        p = {x["ad_soyad"]: x for x in d["personel"]}
+        self.assertEqual((p["Ali Deneme"]["dersler"], p["Ali Deneme"]["siniflar"]), (["Fen"], ["5-A"]))
+        self.assertEqual((p["Ahmet Deneme"]["dersler"], p["Ahmet Deneme"]["siniflar"]), ([], []))
+
     def test_ogretmen_listesi_yoksa_bos_liste(self):
         with patch.object(okul_ana_veri, "baglan"), patch.object(okul_ana_veri, "personel", return_value=PERSONEL), \
              patch.object(ajan_api.okul_bilgisi, "_ogretmenler", side_effect=HTTPException(503, "yok")):
