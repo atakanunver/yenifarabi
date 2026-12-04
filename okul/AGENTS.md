@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 44 göç adımı)
+- Veritabanı: SQLite WAL (`veri/okul.db`, 49 göç adımı)
 
 ## Komutlar
 ```bash
@@ -42,6 +42,10 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `sohbet.py` | Öğretmen ve yönetici arası mesajlaşma odası |
 | `kaynaklar/` | Dış veri okuyucular (`program`, `yoklama`, `kazanim`, `soru`, `sms`, `zil`) |
 
+- `CLAUDE.md` → `AGENTS.md` symlink'idir; düzenlemeyi `AGENTS.md`'ye yap.
+- Yetki tek merkezde: `yetki.py` (kim hangi öğrenci/sınıfı görebilir, yetkisiz → 404). Yeni okuma yolu yazarken kendi `WHERE` filtreni uydurma, buradan geç.
+- Zaman tek kaynaktan: `zaman.simdi()` (Europe/Istanbul); testler bunu yamalar, `datetime.now()` kullanma.
+- `kaynaklar/*` diğer Farabi servislerinin dosya/DB'lerini SALT-OKUNUR okur (yollar `AYAR`'da; hata → `KaynakHatasi`).
 - Modül ayrıntıları (gayret, sudoku, push, izin, kütüphane vb. kuralları): `docs/moduller.md` — ilgili modüle dokunmadan önce oku, değişince güncelle.
 - Yeni rota modülü: `rotalar/<ad>.py` içinde `router` tanımla; `app.py`'de hem `from rotalar import (...)` listesine hem `include_router` döngüsündeki demete ekle.
 - Gizli/anahtarlar `config/gizli.json`'dadır (`gizli.example.json` şablon, repo PUBLIC); anahtar boşsa ilgili özellik/uç KAPALI (404) davranır, bu kasıtlıdır.
