@@ -1,0 +1,14 @@
+[
+  {"heading": "Sunucu sağlığı", "message": "@agent Okul sunucularının şu anki durumunu kontrol et; çalışmayan ya da dikkat isteyen bir şey varsa öne çıkararak özetle."},
+  {"heading": "Bugünkü zil", "message": "@agent Bugünün zil programını göster ve bir sonraki ziline ne kadar kaldığını söyle."},
+  {"heading": "Kamera kayıtları", "message": "@agent Kamera kayıtlarının durumuna bak: hangi kameralar kayıt alıyor, kayıt eksiği ya da disk sorunu var mı?"},
+  {"heading": "Duyuru taslağı", "message": "@agent Yayındaki duyuruları listele; ardından önümüzdeki hafta için veli toplantısı hatırlatan kısa bir duyuru taslağı hazırla."},
+  {"heading": "Arşivde ara", "message": "@agent Arşivde geçen yıl yapılan 23 Nisan töreninin programını bul ve bu yıl için buna benzer bir duyuru taslağı hazırla."},
+  {"heading": "Sınıf mevcutları", "message": "@agent Okuldaki her sınıfın öğrenci sayısını ve sınıf öğretmenini tablo halinde göster; en kalabalık üç sınıfı ayrıca belirt."},
+  {"heading": "Devamsızlık analizi", "message": "@agent Bu ay en çok devamsızlık yapılan sınıfları sırala ve hangi günlerde yoğunlaştığını özetle."},
+  {"heading": "Ders programı", "message": "@agent 10-A sınıfının haftalık ders programını çıkar ve boş kalan saatleri göster."},
+  {"heading": "SMS durumu", "message": "@agent Son gönderilen SMS'lerin teslim durumunu özetle; başarısız olan varsa nedenini belirt."},
+  {"heading": "Veli SMS taslağı", "message": "@agent Yarınki gezi için velilere gidecek kısa ve net bir SMS taslağı hazırla."},
+  {"heading": "Anons taslağı", "message": "@agent Okul genelinde çalınacak, yangın tatbikatını duyuran kısa bir anons metni taslağı hazırla."},
+  {"heading": "Afiş görseli", "message": "@agent Okulun kitap okuma haftası için sade ve renkli bir afiş görseli taslağı hazırla."}
+]

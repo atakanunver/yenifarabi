@@ -1,6 +1,18 @@
 // Atos (AnythingLLM) tema yöneticisi ve sabit köşe tema seçicisi.
 // Bağımlılık yok; FOUC önleme için <head> içinde senkron çalışır.
 (function () {
+  // Chrome otomatik çevirisi Türkçe metni bozuyor ve DOM'u yeniden yazıp titretiyor: çeviriyi kapat.
+  var kok = document.documentElement;
+  if (kok.getAttribute("translate") !== "no") kok.setAttribute("translate", "no");
+  if (!kok.classList.contains("notranslate")) kok.classList.add("notranslate");
+  if (!kok.getAttribute("lang")) kok.setAttribute("lang", "tr");
+  if (document.head && !document.head.querySelector('meta[name="google"][content="notranslate"]')) {
+    var meta = document.createElement("meta");
+    meta.name = "google";
+    meta.content = "notranslate";
+    document.head.appendChild(meta);
+  }
+
   var ANAHTAR = "atos_tema";
   var VARSAYILAN = "cam";
   var TEMALAR = [
@@ -273,8 +285,16 @@
     return bulunan;
   }
 
+  function akisSuruyor() {
+    return !!(document.getElementById(DURDUR_KIMLIK) ||
+      document.querySelector('[data-tooltip-id="' + DURDUR_KIMLIK + '"]'));
+  }
+
   function isaretle() {
     bekleyen = false;
+    // Akış sürerken (durdur düğmesi var) dokunma: her parça yeniden çizimde sınıflar baştan eklenip titriyordu.
+    // Yanıt bitince durdur düğmesi kalkar, bu da gözlemciyi tetikleyip tek seferde işaretler.
+    if (akisSuruyor()) return;
     var govdeler = document.querySelectorAll(".markdown");
     for (var i = 0; i < govdeler.length; i++) {
       var listeler = listelerBul(govdeler[i]);

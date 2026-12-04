@@ -5,6 +5,7 @@ import asyncio
 import json
 import re
 import tempfile
+import time
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -16,6 +17,12 @@ from fastapi.requests import Request
 import ajan_api
 import app
 import db
+import duyuru
+import gorsel
+import gorsel_panel
+import kameralar
+import okul_ana_veri
+import sunucular
 import ssh_istemci
 import tahta_yeniden_baslat as ty
 import uzaktan_yonetim
@@ -456,6 +463,253 @@ class TestYenidenBaslatRoute(_Temel):
         self.assertIsNone(IP_RE.search(yanit.body.decode()))
         s = self._denetim()
         self.assertEqual((s[0]["eylem"], s[0]["kaynak"]), ("ajan:yeniden_baslat", "ali"))
+
+
+YASAK_ALAN = re.compile(r"tc_?kimlik|telefon|eposta|e-posta|adres|\"ip\"|\"mac\"|kullanici|\d+\.\d+\.\d+\.\d+", re.I)
+
+
+def _calistir(korutin):
+    return asyncio.run(korutin)
+
+
+def _govde_json(yanit):
+    return json.loads(yanit.body.decode())
+
+
+class TestOkulMcpDogrulama(_Temel):
+    def test_anahtarsiz_401_yerel_degil_403(self):
+        uclar = [ajan_api.personel, ajan_api.sunucular_ozet, ajan_api.kamera_kayitlar, ajan_api.duyurular,
+                 ajan_api.duyuru_yayinla, ajan_api.gorsel_uret, ajan_api.gorsel_durum]
+        for uc in uclar:
+            with self.subTest(uc=uc.__name__):
+                with self.assertRaises(HTTPException) as c:
+                    _calistir(uc(_istek(govde={})))
+                self.assertEqual(c.exception.status_code, 401)
+                with self.assertRaises(HTTPException) as c:
+                    _calistir(uc(_istek(istemci=("10.1.1.1", 1), basliklar=self._hdr(), govde={})))
+                self.assertEqual(c.exception.status_code, 403)
+
+
+PERSONEL = [
+    {"id": 1, "ad_soyad": "Ayşe Örnek", "gorev": "Öğretmen", "brans": "Matematik", "aktif": True,
+     "telefon": "0500", "tc_kimlik": "11111111111", "eposta": "a@ornek.test", "adres": "Örnek Sk."},
+    {"id": 2, "ad_soyad": "Veli Deneme", "gorev": "Hizmetli", "brans": None, "aktif": True,
+     "telefon": "0501", "tc_kimlik": None, "eposta": None, "adres": None},
+]
+
+
+OGRETMENLER = [{"ad_soyad": "AYŞE ÖRNEK", "dersler": ["Matematik"], "siniflar": ["9-A", "10-B"],
+                "tc_kimlik": "22222222222"}]
+
+
+class TestPersonel(_Temel):
+    def _cagir(self, **kw):
+        with patch.object(okul_ana_veri, "baglan"), patch.object(okul_ana_veri, "personel", return_value=PERSONEL), \
+             patch.object(ajan_api.okul_bilgisi, "_ogretmenler", return_value=OGRETMENLER):
+            return _govde_json(_calistir(ajan_api.personel(_istek(basliklar=self._hdr()), **kw)))
+
+    def test_alanlar_ve_sizinti_yok(self):
+        d = self._cagir()
+        self.assertEqual(len(d["personel"]), 2)
+        self.assertEqual(set(d["personel"][0]), {"ad_soyad", "gorev", "brans", "dersler", "siniflar"})
+        self.assertIsNone(YASAK_ALAN.search(json.dumps(d)))
+
+    def test_ders_ve_sinif_eslemesi(self):
+        p = {x["ad_soyad"]: x for x in self._cagir()["personel"]}
+        self.assertEqual(p["Ayşe Örnek"]["dersler"], ["Matematik"])  # tr_kucuk ile büyük/küçük harf farkı
+        self.assertEqual(p["Ayşe Örnek"]["siniflar"], ["9-A", "10-B"])
+        self.assertEqual((p["Veli Deneme"]["dersler"], p["Veli Deneme"]["siniflar"]), ([], []))
+
+    def test_ogretmen_listesi_yoksa_bos_liste(self):
+        with patch.object(okul_ana_veri, "baglan"), patch.object(okul_ana_veri, "personel", return_value=PERSONEL), \
+             patch.object(ajan_api.okul_bilgisi, "_ogretmenler", side_effect=HTTPException(503, "yok")):
+            d = _govde_json(_calistir(ajan_api.personel(_istek(basliklar=self._hdr()))))
+        self.assertEqual([p["dersler"] for p in d["personel"]], [[], []])
+
+    def test_filtreler(self):
+        self.assertEqual([p["ad_soyad"] for p in self._cagir(gorev="hizmetli")["personel"]], ["Veli Deneme"])
+        self.assertEqual([p["ad_soyad"] for p in self._cagir(ad="ayşe")["personel"]], ["Ayşe Örnek"])
+        self.assertEqual([p["ad_soyad"] for p in self._cagir(brans="MATEMATİK")["personel"]], ["Ayşe Örnek"])
+
+    def test_db_hatasi_503_ham_metin_yok(self):
+        with patch.object(okul_ana_veri, "baglan", side_effect=RuntimeError("gizli-dsn")):
+            with self.assertRaises(HTTPException) as c:
+                _calistir(ajan_api.personel(_istek(basliklar=self._hdr())))
+        self.assertEqual(c.exception.status_code, 503)
+        self.assertNotIn("gizli", str(c.exception.detail))
+
+
+SUNUCU_VERI = {"makineler": [{
+    "anahtar": "farabi", "ad": "Farabi", "rol": "LLM", "ulasilabilir": True, "makine": "farabi-host",
+    "cpu_cekirdek": 8, "load": [1.5, 1, 1], "cpu_sicaklik_c": 50, "cpu_model": "X",
+    "ram": {"toplam_mib": 1000, "kullanilan_mib": 250}, "disk": {"yuzde": 40.0, "toplam_gib": 9},
+    "gpu": [{"ad": "GPU0", "sicaklik_c": 60, "kullanim_yuzde": 10, "vram_kullanilan_mib": 500,
+             "vram_toplam_mib": 1000, "fan_yuzde": 3}],
+    "servisler": [{"ad": "ollama", "durum": "active", "aciklama": "x"}],
+    "portlar": [{"ad": "Zil", "port": 8090, "acik": True}], "proxy": {"durum": "kapali"},
+}, {"anahtar": "kiosk", "ad": "Kiosk", "rol": "r", "ulasilabilir": False,
+    "hata": "ssh: connect to host 10.0.0.9 port 22: refused"}]}
+
+
+class TestSunucular(_Temel):
+    def test_ozet_ve_sizinti_yok(self):
+        with patch.object(sunucular, "durum_al", AsyncMock(return_value=SUNUCU_VERI)) as m:
+            d = _govde_json(_calistir(ajan_api.sunucular_ozet(_istek(basliklar=self._hdr()), yenile=1)))
+        m.assert_awaited_once_with(yenile=True)
+        a, b = d["sunucular"]
+        self.assertEqual(a["ad"], "Farabi")
+        self.assertEqual(a["bellek_yuzde"], 25)
+        self.assertEqual(a["disk_yuzde"], 40.0)
+        self.assertEqual(a["gpu"], [{"ad": "GPU0", "sicaklik_c": 60, "kullanim_yuzde": 10, "bellek_yuzde": 50}])
+        self.assertEqual(a["servisler"], [{"ad": "ollama", "durum": "active"}])
+        self.assertFalse(b["ulasilabilir"])
+        govde = json.dumps(d)
+        self.assertIsNone(YASAK_ALAN.search(govde))
+        for yasak in ("refused", "8090", "portlar", "proxy"):
+            self.assertNotIn(yasak, govde)
+
+
+class TestKameraKayitlar(_Temel):
+    def setUp(self):
+        super().setUp()
+        self.kok = Path(self._tmp.name) / "kayit"
+        k = self.kok / "giris_ip_ham"
+        k.mkdir(parents=True)
+        (k / "2026-12-01_10-00-00-1.mp4").write_bytes(b"x" * 100_000)
+        (k / "2026-12-01_11-00-00-2.mp4").write_bytes(b"x")  # çok küçük, elenir
+        p = patch.object(kameralar, "KAYIT_KOK", self.kok)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _cagir(self, **kw):
+        return _govde_json(_calistir(ajan_api.kamera_kayitlar(_istek(basliklar=self._hdr()), **kw)))
+
+    def test_liste(self):
+        d = self._cagir(kamera="giris_ip_ham", tarih="2026-12-01")
+        self.assertEqual(d["secili_tarih"], "2026-12-01")
+        self.assertEqual(len(d["kayitlar"]), 1)
+        self.assertEqual(set(d["kayitlar"][0]), {"dosya", "saat", "boyut_mb"})
+        self.assertEqual(d["kayitlar"][0]["saat"], "10:00:00")
+        self.assertTrue(any(k["id"] == "giris_ip_ham" for k in d["kameralar"]))
+        self.assertIsNone(YASAK_ALAN.search(json.dumps(d)))
+
+    def test_gecersiz_girdi_400(self):
+        for kw in ({"kamera": "yok"}, {"tarih": "01.12.2026"}):
+            with self.subTest(kw=kw), self.assertRaises(HTTPException) as c:
+                self._cagir(**kw)
+            self.assertEqual(c.exception.status_code, 400)
+
+
+class TestDuyurular(_Temel):
+    def setUp(self):
+        super().setUp()
+        p = patch.object(duyuru, "SES_DIZINI", Path(self._tmp.name) / "ses")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _post(self, govde, **ek):
+        return _calistir(ajan_api.duyuru_yayinla(_istek(basliklar=self._hdr(**ek), govde=govde)))
+
+    def test_yayinla_ve_listele(self):
+        with patch.object(duyuru, "tts_uret", return_value=None) as tts:
+            y = self._post({"mesaj": "Deneme duyurusu", "tip": "idare", "sesli_oku": True, "tahtalar": ["9-A", "9-B"]},
+                           **{"X-Farabi-Kaynak": "okul-mcp"})
+        tts.assert_called_once()
+        self.assertIn("id", _govde_json(y))
+        conn = db.baglanti()
+        satirlar = conn.execute("SELECT hedef, tip, sesli_oku FROM duyuru ORDER BY id").fetchall()
+        conn.close()
+        self.assertEqual([(r["hedef"], r["tip"], r["sesli_oku"]) for r in satirlar],
+                         [("9-A", "idare", 1), ("9-B", "idare", 1)])
+        d = self._denetim()
+        self.assertEqual((d[0]["eylem"], d[0]["kaynak"]), ("ajan:duyuru", "okul-mcp"))
+        liste = _govde_json(_calistir(ajan_api.duyurular(_istek(basliklar=self._hdr()), limit=1)))["duyurular"]
+        self.assertEqual(len(liste), 1)
+        self.assertEqual(set(liste[0]), {"id", "mesaj", "tip", "zaman", "aktif"})
+        self.assertTrue(liste[0]["aktif"])
+        self.assertIsNone(YASAK_ALAN.search(json.dumps(liste)))
+
+    def test_tum_okul_ve_bilgi_sessiz(self):
+        with patch.object(duyuru, "tts_uret") as tts:
+            self._post({"mesaj": "Merhaba", "tum_okul": True, "sesli_oku": True})
+        tts.assert_not_called()
+        conn = db.baglanti()
+        self.assertEqual([r["hedef"] for r in conn.execute("SELECT hedef FROM duyuru")], ["tum-okul"])
+        conn.close()
+
+    def test_gecersiz_girdi_400_yan_etki_yok(self):
+        kotu = [
+            {"mesaj": "x" * 301, "tahtalar": ["9-A"]},
+            {"mesaj": "", "tahtalar": ["9-A"]},
+            {"mesaj": 5, "tahtalar": ["9-A"]},
+            {"mesaj": "a", "tip": "yok", "tahtalar": ["9-A"]},
+            {"mesaj": "a", "tahtalar": []},
+            {"mesaj": "a", "tahtalar": ["yok-tahta"]},
+            {"mesaj": "a", "tahtalar": ["9-A"], "sesli_oku": "evet"},
+            {"mesaj": "a", "tum_okul": 1},
+        ]
+        with patch.object(duyuru, "tts_uret") as tts:
+            for g in kotu:
+                with self.subTest(g=g), self.assertRaises(HTTPException) as c:
+                    self._post(g)
+                self.assertEqual(c.exception.status_code, 400)
+        tts.assert_not_called()
+        conn = db.baglanti()
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM duyuru").fetchone()[0], 0)
+        conn.close()
+
+
+class TestGorsel(_Temel):
+    def setUp(self):
+        super().setUp()
+        for y in (patch.dict(gorsel_panel._is, {"durum": "bosta", "tur": None, "baslangic": 0.0, "dosya": None}),
+                  patch.object(gorsel_panel, "_uret", AsyncMock())):
+            y.start()
+            self.addCleanup(y.stop)
+
+    def _post(self, govde):
+        return _calistir(ajan_api.gorsel_uret(_istek(basliklar=self._hdr(), govde=govde)))
+
+    def test_uret_baslatir(self):
+        async def kos():
+            with patch.object(gorsel, "uretim_hakki_al", return_value=True) as hak:
+                y = await ajan_api.gorsel_uret(
+                    _istek(basliklar=self._hdr(), govde={"prompt": "  mavi dağ  ", "tur": "manuel"}))
+                await asyncio.sleep(0)
+            return y, hak
+        y, hak = _calistir(kos())
+        hak.assert_called_once()
+        gorsel_panel._uret.assert_awaited_once_with("manuel", "mavi dağ")
+        self.assertEqual(_govde_json(y)["durum"], "calisiyor")
+        self.assertEqual(self._denetim()[0]["eylem"], "ajan:gorsel_uret")
+
+    def test_gecersiz_girdi_400(self):
+        with patch.object(gorsel, "uretim_hakki_al") as hak:
+            for g in ({"prompt": ""}, {"prompt": "   "}, {"prompt": "x" * 2001}, {"prompt": 3},
+                      {"prompt": "a", "tur": "yok"}, {}):
+                with self.subTest(g=g), self.assertRaises(HTTPException) as c:
+                    self._post(g)
+                self.assertEqual(c.exception.status_code, 400)
+        hak.assert_not_called()
+
+    def test_gunluk_sinir_429_ve_mesgul_409(self):
+        with patch.object(gorsel, "uretim_hakki_al", return_value=False):
+            with self.assertRaises(HTTPException) as c:
+                self._post({"prompt": "a"})
+        self.assertEqual(c.exception.status_code, 429)
+        gorsel_panel._is.update(durum="calisiyor", baslangic=time.monotonic())
+        with patch.object(gorsel, "uretim_hakki_al") as hak, self.assertRaises(HTTPException) as c:
+            self._post({"prompt": "a"})
+        self.assertEqual(c.exception.status_code, 409)
+        hak.assert_not_called()
+
+    def test_durum_alanlari(self):
+        with patch.object(gorsel, "durum_oku", return_value={
+                "aday_arka_plan": None, "onayli_arka_plan": None, "onay_zamani": None,
+                "gonderim_gunlugu": [{"tahta": "9-A"}]}), patch.object(gorsel, "kalan_hak", return_value=3):
+            d = _govde_json(_calistir(ajan_api.gorsel_durum(_istek(basliklar=self._hdr()))))
+        self.assertEqual(set(d), {"durum", "tur", "dosya", "kalan", "sinir"})
+        self.assertEqual(d["kalan"], 3)
 
 
 class TestSema(unittest.TestCase):

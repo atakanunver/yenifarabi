@@ -92,12 +92,26 @@ def olustur(conn, hedefler: list[str], mesaj: str, tip: str, sesli_oku: bool,
     return idler
 
 
+async def yayinla(hedefler: list[str], mesaj: str, tip: str, sesli: bool) -> tuple[list[int], bytes | None]:
+    """Doğrulanmış duyuruyu yazar (gerekirse TTS ile). Dönen: (satır id'leri, ses). formdan_gonder
+    ve /api/ajan/duyuru ortak çekirdeği."""
+    import asyncio
+
+    ses = None
+    if sesli and OKUMA_SAYISI[tip] > 0:
+        ses = await asyncio.to_thread(tts_uret, mesaj)
+    conn = db.baglanti()
+    try:
+        idler = olustur(conn, hedefler, mesaj, tip, sesli, ses)
+    finally:
+        conn.close()
+    return idler, ses
+
+
 async def formdan_gonder(form, tahta_adlari: list[str]) -> list[dict]:
     """Panel formundan (mesaj, tip, sesli_oku, tum_okul, tahta[]) duyuru yazar.
     `tahta_adlari` geçerli tahta adlarıdır (istemciden gelen ad yalnızca bunlarla eşleşirse
     hedef olur). Dönen: tahta başına {tahta, basarili, detay} (uzaktan denetim biçimi)."""
-    import asyncio
-
     if form.get("tum_okul"):
         hedefler = [TUM_OKUL]
     else:
@@ -113,14 +127,7 @@ async def formdan_gonder(form, tahta_adlari: list[str]) -> list[dict]:
             raise DuyuruHatasi("Geçersiz duyuru tipi.")
     except DuyuruHatasi as hata:
         return [{"tahta": None, "basarili": False, "detay": str(hata)}]
-    ses = None
-    if sesli and OKUMA_SAYISI[tip] > 0:
-        ses = await asyncio.to_thread(tts_uret, mesaj)
-    conn = db.baglanti()
-    try:
-        olustur(conn, hedefler, mesaj, tip, sesli, ses)
-    finally:
-        conn.close()
+    _, ses = await yayinla(hedefler, mesaj, tip, sesli)
     detay = "Duyuru gönderildi (tahta birkaç saniye içinde gösterir)."
     if sesli and OKUMA_SAYISI[tip] > 0 and ses is None:
         detay = "Duyuru gönderildi, ancak ses üretilemedi; sessiz gösterilecek."

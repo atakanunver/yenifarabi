@@ -84,6 +84,28 @@ async def gorsel_durum(request: Request):
     return _durum_ozeti()
 
 
+class UretimReddedildi(Exception):
+    """Üretim başlatılamadı: kod HTTP durumu (409 sürüyor, 429 sınır)."""
+
+    def __init__(self, kod: int, mesaj: str):
+        super().__init__(mesaj)
+        self.kod, self.mesaj = kod, mesaj
+
+
+def baslat(tur: str, prompt: str) -> dict:
+    """Üretim işini başlatır (form ucu ve /api/ajan/gorsel-uret ortak çekirdeği). Sürüyorsa 409,
+    günlük sınır doluysa 429 ile UretimReddedildi fırlatır."""
+    if _is["durum"] == "calisiyor" and time.monotonic() - _is["baslangic"] < 200:
+        raise UretimReddedildi(409, "Bir üretim sürüyor, bitmesini bekle.")
+    if not gorsel.uretim_hakki_al():
+        raise UretimReddedildi(429, f"Günlük {gorsel.GUNLUK_SINIR} üretim sınırı doldu.")
+    _is.update(durum="calisiyor", tur=tur, mesaj="Üretiliyor (~25 sn)…", baslangic=time.monotonic(), dosya=None)
+    gorev = asyncio.create_task(_uret(tur, prompt))
+    _gorevler.add(gorev)
+    gorev.add_done_callback(_gorevler.discard)
+    return {"durum": "calisiyor", "tur": tur, "mesaj": _is["mesaj"]}
+
+
 @router.post("/gorsel/uret")
 async def gorsel_uret(request: Request):
     uzaktan_yonetim._dogrula(request)
@@ -94,14 +116,10 @@ async def gorsel_uret(request: Request):
         return _hata("Prompt boş.")
     if len(prompt) > 2000:
         return _hata("Prompt en çok 2000 karakter olabilir.")
-    if _is["durum"] == "calisiyor" and time.monotonic() - _is["baslangic"] < 200:
-        return _hata("Bir üretim sürüyor, bitmesini bekle.", 409)
-    if not gorsel.uretim_hakki_al():
-        return _hata(f"Günlük {gorsel.GUNLUK_SINIR} üretim sınırı doldu.", 429)
-    _is.update(durum="calisiyor", tur=tur, mesaj="Üretiliyor (~25 sn)…", baslangic=time.monotonic(), dosya=None)
-    gorev = asyncio.create_task(_uret(tur, prompt))
-    _gorevler.add(gorev)
-    gorev.add_done_callback(_gorevler.discard)
+    try:
+        baslat(tur, prompt)
+    except UretimReddedildi as e:
+        return _hata(e.mesaj, e.kod)
     _denetim(request, "gorsel_uret", True)
     return {"ok": True, "mesaj": _is["mesaj"]}
 

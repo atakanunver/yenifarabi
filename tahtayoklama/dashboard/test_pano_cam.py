@@ -70,7 +70,7 @@ class TestPanoCam(unittest.TestCase):
         veri = self._veri(self._html())
         self.assertEqual(veri["tarih"], "2026-11-13")
         self.assertEqual(set(veri), {"tarih", "bugun", "siniflar", "sinif_tahta",
-                                    "ders_saatleri", "ilk_durum"})
+                                    "ders_saatleri", "ilk_durum", "dogum_gunleri"})
         self.assertEqual(veri["sinif_tahta"], {"1": 5})
         self.assertEqual([s["ad"] for s in veri["siniflar"]], ["9-A", "10-A"])
         self.assertEqual(veri["ilk_durum"]["satirlar"][0]["izinli_isimleri"], '["Ali Veli"]')

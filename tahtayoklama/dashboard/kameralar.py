@@ -74,11 +74,8 @@ async def kameralar_kayit_sayfa(request: Request):
     return await _goster(request, "kameralar_kayit.html")
 
 
-@router.get("/api/kameralar/kayitlar")
-async def api_kamera_kayitlari(request: Request, kamera: str = "", tarih: str = ""):
-    if not _yetkili_mi(request):
-        raise HTTPException(status_code=401, detail="Yetkisiz erişim")
-
+def kayit_listesi(kamera: str = "", tarih: str = "") -> dict:
+    """Kayıt listesi çekirdeği (/api/kameralar/kayitlar ve /api/ajan/kamera-kayitlar)."""
     kameralar_listesi = [
         {"id": k, "ad": ad} for k, (ad, _) in KAMERA_KAYITLARI.items()
     ]
@@ -117,15 +114,20 @@ async def api_kamera_kayitlari(request: Request, kamera: str = "", tarih: str = 
                     }
                 )
 
-    return JSONResponse(
-        {
-            "kameralar": kameralar_listesi,
-            "secili_kamera": secili_kamera,
-            "gunler": gunler,
-            "secili_tarih": secili_tarih,
-            "kayitlar": kayitlar,
-        }
-    )
+    return {
+        "kameralar": kameralar_listesi,
+        "secili_kamera": secili_kamera,
+        "gunler": gunler,
+        "secili_tarih": secili_tarih,
+        "kayitlar": kayitlar,
+    }
+
+
+@router.get("/api/kameralar/kayitlar")
+async def api_kamera_kayitlari(request: Request, kamera: str = "", tarih: str = ""):
+    if not _yetkili_mi(request):
+        raise HTTPException(status_code=401, detail="Yetkisiz erişim")
+    return JSONResponse(kayit_listesi(kamera, tarih))
 
 
 @router.get("/api/kameralar/video/{kamera}/{dosya}")
