@@ -32,6 +32,8 @@ TC_TABLOLARI = ("tc_kimlik",)
 OSYM_KAYNAKLARI = {  # Atos tablo adı → osym veri tabanındaki ilişki (osym_ro yalnızca bunlara SELECT yapabilir)
     "osym_yerlestirme": "yerlestirme_guncel", "osym_yks_puan": "yks_puan_guncel", "osym_dogru_yanlis": "dogru_yanlis_guncel",
     "osym_genel_istatistik": "genel_istatistik", "osym_ozet": "ozet_son5", "mezun": "mezun",
+    "osym_ygs_puan": "ygs_puan_guncel", "osym_ygs_dogru_yanlis": "ygs_dogru_yanlis_guncel",  # 2014–2017 (YGS/LYS dönemi)
+    "osym_lys_puan": "lys_puan_guncel", "osym_lys_dogru_yanlis": "lys_dogru_yanlis_guncel",
 }
 TURETILMIS_TABLOLAR = ("ogrenci_genis", "ogretmen")  # ogrenci_genis: ogrenci + sinif + tc_kimlik + SMS kisiler; ogretmen: personel + ders programı
 DOSYA_TABLOLARI = ("ogretmen_programi", "kazanim", "simdi")  # config/ogretmenler.json ve data/kazanimlar.json'dan türetilir
