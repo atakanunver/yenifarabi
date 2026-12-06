@@ -723,6 +723,24 @@ class TestGorsel(_Temel):
         self.assertEqual(set(d), {"durum", "tur", "dosya", "kalan", "sinir"})
         self.assertEqual(d["kalan"], 3)
 
+    def test_arsiv_dosyasi(self):
+        with tempfile.TemporaryDirectory() as td, patch.object(gorsel, "GORSEL_DIZINI", Path(td)):
+            ad = "2026-12-06_1017_serbest.png"
+            (Path(td) / "2026-12-06").mkdir()
+            (Path(td) / "2026-12-06" / ad).write_bytes(b"\x89PNG-test")
+            y = _calistir(ajan_api.gorsel_arsiv_dosya(_istek(basliklar=self._hdr()), ad))
+            self.assertEqual(Path(y.path).read_bytes(), b"\x89PNG-test")
+            self.assertEqual(y.media_type, "image/png")
+            for kotu in ("yok_2026.png", "../gizli.json", "2026-12-06_1017_serbest-9.png"):
+                with self.subTest(ad=kotu), self.assertRaises(HTTPException) as c:
+                    _calistir(ajan_api.gorsel_arsiv_dosya(_istek(basliklar=self._hdr()), kotu))
+                self.assertEqual(c.exception.status_code, 404)
+
+    def test_arsiv_dosyasi_anahtarsiz_401(self):
+        with self.assertRaises(HTTPException) as c:
+            _calistir(ajan_api.gorsel_arsiv_dosya(_istek(), "2026-12-06_1017_serbest.png"))
+        self.assertEqual(c.exception.status_code, 401)
+
 
 class TestSema(unittest.TestCase):
     def test_iki_kez_calisir_kaynak_var(self):

@@ -1,0 +1,42 @@
+{
+  "active": true,
+  "hubId": "gorsel-uret",
+  "name": "Görsel Üret",
+  "schema": "skill-1.0.0",
+  "version": "1.0.0",
+  "description": "Kullanıcı bir görsel, resim, afiş veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). Günlük hak sınırlıdır.",
+  "author": "Farabi",
+  "license": "MIT",
+  "setup_args": {
+    "FARABI_AJAN_KEY": {
+      "type": "string",
+      "required": true,
+      "input": {
+        "type": "text",
+        "default": "",
+        "placeholder": "",
+        "hint": "Dashboard /api/ajan anahtarı (dağıtımda otomatik yazılır)"
+      },
+      "value": "__AJAN_ANAHTAR__"
+    }
+  },
+  "examples": [
+    {
+      "prompt": "okul bahçesinde kitap okuyan öğrenciler görseli üret",
+      "call": "{\"prompt\": \"okul bahçesinde kitap okuyan öğrenciler\"}"
+    }
+  ],
+  "entrypoint": {
+    "file": "handler.js",
+    "params": {
+      "prompt": {
+        "description": "Üretilecek görselin tarifi (Türkçe olabilir, en çok 2000 karakter)",
+        "type": "string"
+      },
+      "tur": {
+        "description": "serbest (varsayılan), manuel veya arka_plan",
+        "type": "string"
+      }
+    }
+  }
+}

@@ -13,10 +13,11 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 import db
 import duyuru
+import gorsel
 import gorsel_panel
 import kameralar
 import okul_ana_veri
@@ -386,6 +387,16 @@ def _gorsel_durum() -> dict:
 async def gorsel_durum(request: Request):
     _ajan_dogrula(request)
     return JSONResponse(_gorsel_durum())
+
+
+@router.get("/gorsel-arsiv/{ad}")
+async def gorsel_arsiv_dosya(request: Request, ad: str):
+    """Arşivdeki üretilmiş görsel (Atos gorsel-uret yeteneği sohbette kart olarak gösterir)."""
+    _ajan_dogrula(request)
+    yol = gorsel.arsiv_yolu(ad)  # ad deseni + dizin kökü doğrulaması (yol geçişine karşı)
+    if yol is None:
+        raise HTTPException(404, "Görsel yok.")
+    return FileResponse(yol, media_type="image/png")
 
 
 @router.post("/gorsel-uret")
