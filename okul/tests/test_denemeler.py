@@ -71,6 +71,21 @@ def test_yukle_idempotent_varsayilan_yayinda_degil(conn, ornek):
     assert conn.execute("SELECT yayinda FROM deneme").fetchone()[0] == 1
 
 
+def test_tarihsiz_deneme_yukleme_anini_alir(conn, ornek, monkeypatch):
+    import zaman
+
+    monkeypatch.setattr(zaman, "simdi_str", lambda: "2026-12-02 23:44:09")
+    tarihsiz = {**belge(SATIR1), "tarih": None}
+    denemeler.yukle(conn, tarihsiz)
+    oku = lambda: conn.execute("SELECT tarih FROM deneme WHERE ad = 'Deneme 1'").fetchone()[0]
+    assert oku() == "2026-12-02 23:44:09"
+    monkeypatch.setattr(zaman, "simdi_str", lambda: "2026-12-05 10:00:00")
+    denemeler.yukle(conn, tarihsiz)  # yeniden yükleme ilk yükleme tarihini korur
+    assert oku() == "2026-12-02 23:44:09"
+    denemeler.yukle(conn, belge(SATIR1))  # belgede tarih varsa o yazılır
+    assert oku() == "2026-10-10"
+
+
 def test_script_kuru_salt_okunur(ornek, tmp_path, capsys):
     conn = db.baglanti()
     conn.close()

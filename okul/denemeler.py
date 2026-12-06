@@ -169,13 +169,13 @@ def yukle(
         return sonuc
 
     simdi = zaman.simdi_str()
-    veri_alani = belge.get("tarih")
+    veri_alani = belge.get("tarih") or None  # yoksa ilk yükleme anı (Atos/panel "son deneme"yi tarihe göre bulur)
     with conn:
         mevcut = conn.execute("SELECT id FROM deneme WHERE ad = ?", (ad,)).fetchone()
         if mevcut:
             did = mevcut["id"]
             conn.execute(
-                "UPDATE deneme SET tarih = ?, ozet = ? WHERE id = ?",
+                "UPDATE deneme SET tarih = COALESCE(?, NULLIF(tarih, ''), olusturma), ozet = ? WHERE id = ?",
                 (veri_alani, str(belge.get("ozet") or ""), did),
             )
             if yayinla:
@@ -184,7 +184,7 @@ def yukle(
             did = conn.execute(
                 "INSERT INTO deneme (ad, tarih, ozet, yayinda, olusturma)"
                 " VALUES (?, ?, ?, ?, ?)",
-                (ad, veri_alani, str(belge.get("ozet") or ""), int(yayinla), simdi),
+                (ad, veri_alani or simdi, str(belge.get("ozet") or ""), int(yayinla), simdi),
             ).lastrowid
         for no, s in uygulanacak:
             conn.execute(
