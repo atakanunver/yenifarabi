@@ -619,3 +619,25 @@ class TestGenelListe(unittest.TestCase):
         self.assertTrue(any(k in istekler[1] for k in ("zengin", "derinlik", "ışık efektleri", "ayrıntılı süsleme")))
         for kelime in ('lacivert', 'altın', 'kupa', 'ödül'):
             self.assertNotIn(kelime, istekler[1].lower())
+
+    def test_ham_prompt_eksiz_gider(self):
+        """Serbest görsel yalnız kullanıcının promptuna bağlı: ödül/stil eki eklenmez."""
+        import base64
+        istekler = []
+
+        def sahte(istek, timeout):
+            istekler.append(json.loads(istek.data)['prompt'])
+            return _Yanit({'data': [{'b64_json': base64.b64encode(_png()).decode()}]})
+
+        with mock.patch.object(gorsel, '_anahtar', return_value='test'), \
+             mock.patch('urllib.request.urlopen', sahte):
+            gorsel.ai_arka_plan('  kırmızı tesla  ', ham=True)
+        self.assertEqual(istekler, ['kırmızı tesla'])
+
+    def test_serbest_uretim_ham_prompt_kullanir(self):
+        import gorsel_panel
+        with mock.patch.object(gorsel, 'ai_arka_plan', return_value=b'png') as ai, \
+             mock.patch.object(gorsel, 'arsivle', return_value=Path('2026-12-06_1017_serbest.png')), \
+             mock.patch.dict(gorsel_panel._is, {}):
+            asyncio.run(gorsel_panel._uret('serbest', 'kırmızı tesla'))
+        ai.assert_called_once_with('kırmızı tesla', ham=True)

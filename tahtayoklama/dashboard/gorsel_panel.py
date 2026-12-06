@@ -54,9 +54,12 @@ async def _uret(tur: str, prompt: str) -> None:
         if tur == "manuel":
             png = await asyncio.to_thread(gorsel.ai_arka_plan, prompt, haftalik=False)
             yol = gorsel.arsivle("manuel-arka-plan", png)
+        elif tur == "serbest":  # yalnız kullanıcının promptu; haftalık ödül/stil eki yok (2026-12-06)
+            png = await asyncio.to_thread(gorsel.ai_arka_plan, prompt, ham=True)
+            yol = gorsel.arsivle("serbest", png)
         else:
             png = await asyncio.to_thread(gorsel.ai_arka_plan, prompt)
-            yol = gorsel.arsivle("serbest", png) if tur == "serbest" else gorsel.aday_kaydet(png)
+            yol = gorsel.aday_kaydet(png)
         _is.update(durum="hazir", mesaj="Görsel hazır.", dosya=yol.name)
     except gorsel.GorselHatasi as e:
         _is.update(durum="hata", mesaj=str(e))

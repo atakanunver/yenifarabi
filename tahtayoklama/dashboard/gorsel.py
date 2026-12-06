@@ -84,15 +84,17 @@ def _anahtar() -> str:
     return deger
 
 
-def ai_arka_plan(prompt: str, boyut: str = "1536x1024", *, haftalik: bool = True) -> bytes:
-    """İsimsiz arka plan PNG'si üretir (~22 sn). Öğrenci adı bu fonksiyona geçirilmez."""
+def ai_arka_plan(prompt: str, boyut: str = "1536x1024", *, haftalik: bool = True, ham: bool = False) -> bytes:
+    """İsimsiz arka plan PNG'si üretir (~22 sn). Öğrenci adı bu fonksiyona geçirilmez.
+    ham=True (serbest görsel): prompt eksiz gider, görsel yalnız kullanıcının promptuna bağlıdır."""
     prompt = (prompt or "").strip()
     if not prompt:
         raise GorselHatasi("Prompt boş.")
     if len(prompt) > 2000:
         raise GorselHatasi("Prompt en çok 2000 karakter olabilir.")
-    ek = PROMPT_EKI if haftalik else GENEL_PROMPT_EKI
-    govde = {"model": MODEL, "prompt": f"{prompt}. {ek}", "size": boyut, "n": 1}
+    if not ham:
+        prompt = f"{prompt}. {PROMPT_EKI if haftalik else GENEL_PROMPT_EKI}"
+    govde = {"model": MODEL, "prompt": prompt, "size": boyut, "n": 1}
     istek = urllib.request.Request(
         CLIPROXY_URL,
         data=json.dumps(govde).encode(),
