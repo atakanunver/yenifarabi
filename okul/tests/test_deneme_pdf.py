@@ -129,3 +129,11 @@ def test_siralama_sube_kurum_genel_ve_yuzdelik():
 
 def test_siralama_yoksa_none():
     assert o.siralama("Sizin yeriniz") is None
+
+
+def test_sayfa_ogrencisi_fen_tamamen_bossa_alt_satirlar_sifir_eklenir():
+    metin = "12-A - 7\nAYŞE DENEME 120 40 10 70 30,00 Sizin yeriniz"
+    tablolar = [[_tablo_satiri("TYT Türkçe", 40, 31, 4, 5, "30,00")], [_tablo_satiri("TYT Fen", 20, 0, 0, 20, "0,00")]]
+    d = o.sayfa_ogrencisi(metin, tablolar, [])["veri"]
+    assert d["dersler"]["Fizik"] == 0.0 and d["dersler"]["Kimya"] == 0.0 and d["dersler"]["Biyoloji"] == 0.0
+    assert d["ders_dyb"]["Fizik"] == [0, 0, 7] and d["ders_dyb"]["Kimya"] == [0, 0, 7] and d["ders_dyb"]["Biyoloji"] == [0, 0, 6]

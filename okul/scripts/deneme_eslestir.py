@@ -60,6 +60,12 @@ def eslestir(pdf_ogrenciler: list[dict], db_ogrenciler: list[dict]) -> tuple[lis
             adaylar = ad_ile.get(normalize_isim(s["ad_soyad"]), [])
             if len(adaylar) == 1:
                 db, tur = adaylar[0], "adla"
+            else:
+                bitisik = "".join(_sozcukler(s["ad_soyad"]))
+                if len(bitisik) >= 6:
+                    tum_aday = [o for o in db_ogrenciler if "".join(_sozcukler(o["ad_soyad"])) == bitisik]
+                    if len(tum_aday) == 1 and _sube_uyar(s["sinif"], tum_aday[0]["sinif"]):
+                        db, tur = tum_aday[0], "benzer"
         if tur is None:
             rapor["eslesmeyen"].append({"okul_no": no, "ad_soyad": s["ad_soyad"], "sinif": s["sinif"]})
             continue

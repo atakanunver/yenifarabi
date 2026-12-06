@@ -66,3 +66,11 @@ def test_ayni_no_ama_baska_sube_ve_benzer_degil_atlanir():
 def test_dbde_olmayan_no_ve_ad_atlanir():
     yeni, r = e.eslestir([s(901, "YUSUF DOĞAN", "11-B")], DB)
     assert yeni == [] and len(r["eslesmeyen"]) == 1
+
+
+def test_hatali_no_bitisik_ad_ayni_sube_tek_eslesme():
+    yeni, r = e.eslestir([s(400, "ESILAIREMMAYDA", "11-B")], DB)
+    assert len(yeni) == 1 and yeni[0]["okul_no"] == 40 and r["benzer"] == 1
+    # şube çelişirse atlanır
+    yeni2, r2 = e.eslestir([s(400, "ESILAIREMMAYDA", "11-A")], DB)
+    assert yeni2 == [] and len(r2["eslesmeyen"]) == 1

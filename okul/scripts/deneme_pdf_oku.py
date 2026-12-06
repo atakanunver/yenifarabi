@@ -186,7 +186,34 @@ def siralama(metin: str) -> dict | None:
     } | {"yuzdelik": _ondalik(s.group(2))}
 
 
-def sayfa_ogrencisi(metin: str, tablolar: list, bolumler: list[list[dict]]) -> dict | None:
+def _pymupdf_anahtar_cevaplar(sayfa) -> list[tuple[str, str, str]]:
+    """PyMuPDF span'larından (kitapçık, anahtar, cevap) üçlüleri; ardışık boşluklar korunur."""
+    spans = []
+    for b in sayfa.get_text("dict").get("blocks", []):
+        for l in b.get("lines", []):
+            for s in l.get("spans", []):
+                spans.append((s["bbox"][0], s["bbox"][1], s["text"]))
+    sonuc = []
+    for kx, ky, kt in spans:
+        if not re.fullmatch(r"[A-E]{10,}", kt):
+            continue
+        kitler = [(kx - x, t.strip()) for x, y, t in spans if abs(y - ky) < 3 and 0 < kx - x < 40 and t.strip() in ("A", "B")]
+        if not kitler:
+            continue
+        kitler.sort()
+        cevaplar = [(y - ky, t) for x, y, t in spans if abs(x - kx) < 3 and 2 < y - ky < 25 and re.fullmatch(r"[A-Ea-e ]+", t)]
+        cevaplar.sort()
+        cevap = cevaplar[0][1] if cevaplar else ""
+        sonuc.append((kitler[0][1], kt, cevap))
+    return sonuc
+
+
+def sayfa_ogrencisi(
+    metin: str,
+    tablolar: list,
+    bolumler: list[list[dict]],
+    ciftler: list[tuple[str, str, str]] | None = None,
+) -> dict | None:
     """Tek öğrenci sayfasından JSON öğrenci kaydı."""
     baslik = ogrenci_basligi(metin)
     if baslik is None:
@@ -194,22 +221,30 @@ def sayfa_ogrencisi(metin: str, tablolar: list, bolumler: list[list[dict]]) -> d
     satirlar = [r for t in tablolar for r in t]
     dersler = {}
     mat_toplam = None
+    fen_toplam = None
     for r in satirlar:
         d = ders_satiri(r)
         if d and d[0] == "TYT Matematik":
             mat_toplam = d[1]
+        elif d and d[0] == "TYT Fen":
+            fen_toplam = d[1]
         elif d and d[0] == "TYT Türkçe":  # Türkçe'nin ayrı alt satırı yok; TYT Sosyal/Matematik/Fen toplam satırları atlanır
             dersler["Türkçe"] = d[1]
         elif d and not d[0].startswith("TYT"):
             dersler[d[0]] = d[1]
-    # Matematiği tamamen boş bırakanın sayfasında alt satırlar yoktur; yalnız TYT Matematik toplamı (40 soru) vardır.
+    # Matematiği/Feni tamamen boş bırakanın sayfasında alt satırlar yoktur; yalnız toplam satırı vardır.
     if mat_toplam and mat_toplam["d"] == 0 and mat_toplam["y"] == 0 and not {"Matematik-1", "Geometri"} & dersler.keys():
         dersler["Matematik-1"] = {"d": 0, "y": 0, "b": 30, "net": 0.0}
         dersler["Geometri"] = {"d": 0, "y": 0, "b": 10, "net": 0.0}
+    if fen_toplam and fen_toplam["d"] == 0 and fen_toplam["y"] == 0 and not {"Fizik", "Kimya", "Biyoloji"} & dersler.keys():
+        dersler["Fizik"] = {"d": 0, "y": 0, "b": 7, "net": 0.0}
+        dersler["Kimya"] = {"d": 0, "y": 0, "b": 7, "net": 0.0}
+        dersler["Biyoloji"] = {"d": 0, "y": 0, "b": 6, "net": 0.0}
     for ad in secmeli_ayikla(dersler):
         del dersler[ad]
     kazanimlar = []
-    ciftler = _anahtar_cevaplar(satirlar)
+    if ciftler is None:
+        ciftler = _anahtar_cevaplar(satirlar)
     if len(bolumler) == len(DERS_ARALIKLARI):
         # Çift hangi teste ait: anahtarı bölümün kitapçık anahtarıyla birebir aynı olan.
         for kit, anahtar, cevap in ciftler:
@@ -249,10 +284,11 @@ def sayfayi_ayir(kaynak: str, sayfa_no: int, hedef: str) -> None:
         out.save(hedef)
 
 
-def oku(yol: str, ad: str, pdf_klasoru: str) -> dict:
+def oku(yol: str, ad: str, pdf_klasoru: str, tarih: str | None = None) -> dict:
     import os
 
     import pdfplumber
+    import pymupdf
 
     kurum_tablolari: list = []
     sayfalar = []
@@ -267,28 +303,36 @@ def oku(yol: str, ad: str, pdf_klasoru: str) -> dict:
     ogrenciler = []
     atlanan = 0
     os.makedirs(pdf_klasoru, exist_ok=True)
-    for no, metin, tablolar in sayfalar:
-        s = sayfa_ogrencisi(metin, tablolar, bolumler)
-        if s is None or "mezun" in s["sinif"].lower():
-            atlanan += 1
-            continue
-        s["pdf_yol"] = os.path.abspath(os.path.join(pdf_klasoru, f"sayfa_{no + 1}.pdf"))
-        sayfayi_ayir(yol, no, s["pdf_yol"])
-        ogrenciler.append(s)
+    with pymupdf.open(yol) as mupdf_doc:
+        for no, metin, tablolar in sayfalar:
+            ciftler = _pymupdf_anahtar_cevaplar(mupdf_doc[no]) or None
+            s = sayfa_ogrencisi(metin, tablolar, bolumler, ciftler=ciftler)
+            if s is None or "mezun" in s["sinif"].lower():
+                atlanan += 1
+                continue
+            s["pdf_yol"] = os.path.abspath(os.path.join(pdf_klasoru, f"sayfa_{no + 1}.pdf"))
+            sayfayi_ayir(yol, no, s["pdf_yol"])
+            ogrenciler.append(s)
     kazanimli = sum(1 for s in ogrenciler if s["veri"]["kazanimlar"])
     print(
         f"bölüm={[len(b) for b in bolumler]} öğrenci={len(ogrenciler)} atlanan={atlanan}"
         f" kazanımı çıkan={kazanimli}",
         file=sys.stderr,
     )
-    return {"ad": ad, "ogrenciler": ogrenciler}
+    belge = {"ad": ad, "ogrenciler": ogrenciler}
+    if tarih:
+        belge["tarih"] = tarih
+    return belge
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4 or argv[2] != "--ad":
+    tarih = None
+    if len(argv) == 6 and argv[2] == "--ad" and argv[4] == "--tarih":
+        tarih = argv[5]
+    elif len(argv) != 4 or argv[2] != "--ad":
         print(__doc__)
         return 2
-    belge = oku(argv[0], argv[3], argv[1] + "_sayfalar")
+    belge = oku(argv[0], argv[3], argv[1] + "_sayfalar", tarih=tarih)
     with open(argv[1], "w", encoding="utf-8") as f:
         json.dump(belge, f, ensure_ascii=False, indent=1)
     return 0
