@@ -231,6 +231,36 @@ def _sar(metin: str, font, genislik: int) -> list[str] | None:
     return satirlar
 
 
+def yazi_bas(png: bytes, metin: str) -> bytes:
+    """Serbest görselin üst bandına yazıyı KOD basar (DejaVu, Türkçe harfler bozulmaz).
+    Yapay zekâ görsel modeli yazıyı bozuk çizdiği için başlık/metin modele değil buraya verilir."""
+    metin = " ".join((metin or "").split())
+    if not metin:
+        raise GorselHatasi("Yazı boş.")
+    if len(metin) > 120:
+        raise GorselHatasi("Yazı en çok 120 karakter olabilir.")
+    gorsel = Image.open(io.BytesIO(png)).convert("RGBA")
+    g = gorsel.width
+    for boyut in range(g // 16, g // 48, -2):  # en çok 3 satıra sığan en büyük punto
+        font = _font(boyut)
+        satirlar = _sar(metin, font, int(g * 0.9))
+        if satirlar and len(satirlar) <= 3:
+            break
+    else:
+        raise GorselHatasi("Yazı görsele sığmıyor; kısaltın.")
+    adim = _adim(font, True)
+    bant = len(satirlar) * adim + boyut
+    katman = Image.new("RGBA", gorsel.size, (0, 0, 0, 0))
+    ciz = ImageDraw.Draw(katman)
+    ciz.rectangle((0, 0, g, bant), fill=(0, 0, 0, 150))
+    for i, satir in enumerate(satirlar):
+        ciz.text((g / 2, boyut / 2 + i * adim), satir, font=font, fill="white", anchor="ma",
+                 stroke_width=max(1, boyut // 25), stroke_fill="black")
+    cikti = io.BytesIO()
+    Image.alpha_composite(gorsel, katman).convert("RGB").save(cikti, "PNG")
+    return cikti.getvalue()
+
+
 def _adim(font, ad: bool) -> int:
     """Satır yüksekliği; ad satırlarında Ü/İ noktaları üst satıra değmesin diye daha geniş."""
     return round(font.size * (1.2 if ad else 1.3))

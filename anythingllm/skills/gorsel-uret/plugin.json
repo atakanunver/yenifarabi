@@ -4,7 +4,7 @@
   "name": "Görsel Üret",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Kullanıcı bir görsel, resim, afiş veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). Günlük hak sınırlıdır.",
+  "description": "Kullanıcı bir görsel, resim, afiş veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). Görselin üzerinde başlık veya yazı istenirse onu prompt'a YAZMA, 'yazi' alanına koy: yapay zekâ yazıyı bozuk çizer, yazı kodla basılır. Günlük hak sınırlıdır.",
   "author": "Farabi",
   "license": "MIT",
   "setup_args": {
@@ -24,6 +24,10 @@
     {
       "prompt": "okul bahçesinde kitap okuyan öğrenciler görseli üret",
       "call": "{\"prompt\": \"okul bahçesinde kitap okuyan öğrenciler\"}"
+    },
+    {
+      "prompt": "üstünde '9-B Bilim Şenliği' yazan bir afiş görseli üret",
+      "call": "{\"prompt\": \"renkli bilim şenliği afişi, deney tüpleri ve yıldızlar\", \"yazi\": \"9-B Bilim Şenliği\"}"
     }
   ],
   "entrypoint": {
@@ -35,6 +39,10 @@
       },
       "tur": {
         "description": "serbest (varsayılan), manuel veya arka_plan",
+        "type": "string"
+      },
+      "yazi": {
+        "description": "Görselin üst bandına kodla basılacak başlık/metin (isteğe bağlı, en çok 120 karakter; Türkçe harfler bozulmaz). Prompt'a yazı ekleme.",
         "type": "string"
       }
     }

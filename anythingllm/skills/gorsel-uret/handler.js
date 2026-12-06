@@ -23,13 +23,16 @@ async function farabi(yol, anahtar, secenek = {}) {
 }
 
 module.exports.runtime = {
-  handler: async function ({ prompt, tur = "serbest" }) {
+  handler: async function ({ prompt, tur = "serbest", yazi = "" }) {
     const anahtar = this.runtimeArgs?.FARABI_AJAN_KEY;
     if (!anahtar) return "Görsel üretim anahtarı yapılandırılmamış.";
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 2000)
       return "Görsel tarifi boş olamaz ve en çok 2000 karakter olabilir.";
     if (!TURLER.has(tur)) tur = "serbest";
-    prompt = prompt.trim();
+    yazi = typeof yazi === "string" ? yazi.trim() : "";
+    if (yazi.length > 120) return "Görsel üzerindeki yazı en çok 120 karakter olabilir; kısaltın.";
+    // Yazıyı yapay zekâ bozuk çizer: model yazısız çizer, yazı sonra kodla (Türkçe yazı tipiyle) basılır.
+    prompt = yazi ? `${prompt.trim()}. Görselde hiçbir yazı, harf veya rakam olmasın.` : prompt.trim();
 
     const aibitat = this.super || {};
     const pendingId = randomUUID();
@@ -48,7 +51,8 @@ module.exports.runtime = {
       if (durum.durum !== "hazir" || !durum.dosya)
         throw new Error(durum.durum === "calisiyor" ? "Görsel 90 sn içinde hazır olmadı." : "Görsel üretilemedi.");
 
-      const buffer = Buffer.from(await (await farabi(`gorsel-arsiv/${encodeURIComponent(durum.dosya)}`, anahtar)).arrayBuffer());
+      const sorgu = yazi ? `?yazi=${encodeURIComponent(yazi)}` : "";
+      const buffer = Buffer.from(await (await farabi(`gorsel-arsiv/${encodeURIComponent(durum.dosya)}${sorgu}`, anahtar)).arrayBuffer());
       const { saveGeneratedImage } = require(path.join(SUNUCU, "utils/files"));
       const { storageFilename, fileSize } = await saveGeneratedImage({ buffer, prompt });
       const output = { type: "imageGenerationCard", payload: { storageFilename, filename: durum.dosya, fileSize, prompt } };

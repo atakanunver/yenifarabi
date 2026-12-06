@@ -56,6 +56,31 @@ test('üretim hatasında başarısız kart gönderir, dosya kaydetmez', async ()
   assert.equal(gonderilen.find(([t]) => t === 'imageGenerationCard')[1].failed, true);
 });
 
+test('yazı istenirse model yazısız çizer, yazı kodla basılsın diye arşivden yazili istenir', async () => {
+  const govdeler = [];
+  const cagrilar = mockFarabi({ durum: 'hazir', dosya: '2026-12-06_1017_serbest.png', kalan: 8, sinir: 10 });
+  const asil = global.fetch;
+  global.fetch = async (url, secenek = {}) => { if (secenek.body) govdeler.push(JSON.parse(secenek.body)); return asil(url, secenek); };
+  await handler.call(baglam().ctx, { prompt: 'bilim afişi', yazi: '  9-B Şubat Şenliği ' });
+  assert.equal(govdeler[0].prompt, 'bilim afişi. Görselde hiçbir yazı, harf veya rakam olmasın.');
+  assert.equal(cagrilar[2][0].split('/api/ajan/')[1], 'gorsel-arsiv/2026-12-06_1017_serbest.png?yazi=9-B%20%C5%9Eubat%20%C5%9Eenli%C4%9Fi');
+});
+
+test('yazı yoksa prompt olduğu gibi gider', async () => {
+  const govdeler = [];
+  mockFarabi({ durum: 'hazir', dosya: 'a.png', kalan: 8, sinir: 10 });
+  const asil = global.fetch;
+  global.fetch = async (url, secenek = {}) => { if (secenek.body) govdeler.push(JSON.parse(secenek.body)); return asil(url, secenek); };
+  await handler.call(baglam().ctx, { prompt: ' kırmızı tesla ' });
+  assert.equal(govdeler[0].prompt, 'kırmızı tesla');
+});
+
+test('120 karakterden uzun yazı Farabi’yi çağırmaz', async () => {
+  const cagrilar = mockFarabi({});
+  assert.match(await handler.call(baglam().ctx, { prompt: 'x', yazi: 'y'.repeat(121) }), /120 karakter/);
+  assert.equal(cagrilar.length, 0);
+});
+
 test('boş tarif ve eksik anahtar Farabi’yi çağırmaz', async () => {
   const cagrilar = mockFarabi({});
   assert.match(await handler.call(baglam().ctx, { prompt: '  ' }), /boş olamaz/);
