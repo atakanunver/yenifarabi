@@ -4,12 +4,12 @@ Farabi'nin merkezi backend ve "Brain" API servisi. Akıllı tahtaların eğitsel
 
 - Servis: `farabi-api.service` (systemd, port 8000, `server/` dizini)
 - Framework: FastAPI + Uvicorn
-- Teknoloji: Python 3.14 / 3.11, PostgreSQL (`farabi`, `~/.pgpass`), PyMuPDF (fitz), Pillow, httpx, pydantic
+- Teknoloji: Python 3.14, PostgreSQL (`farabi`, `~/.pgpass`), PyMuPDF (fitz), Pillow, httpx, pydantic
 
 ## Komutlar
 ```bash
 venv/bin/uvicorn main:app --reload --port 8000             # geliştirmede yerel
-venv/bin/python -m pytest tests/ -q                        # tüm testler (GPU/DB mock'lu, 299 test)
+venv/bin/python -m pytest tests/ -q                        # tüm testler (GPU/DB mock'lu, 385 test)
 venv/bin/python -m pytest tests/test_icerik.py -q          # tek dosya
 venv/bin/python -m pytest tests/test_icerik.py::TestKitapBul -q   # tek sınıf/test
 sudo systemctl restart farabi-api.service                  # üretime alma (canlı kod restart ile yayına girer)
@@ -52,7 +52,7 @@ journalctl -u farabi-api.service -f                        # servis logları (te
   - `POST /api/egitim/ders_icerigi` → Konu/içerik arama
   - `GET /api/egitim/pdf_sayfa` → Belirtilen kitabın sayfa görseli (PNG)
   - `GET /api/egitim/pdf_sayfa_metni` → PDF sayfa metni
-  - `POST /api/egitim/yks_sorulari` → YKS soru sorgusu
+  - `POST /api/egitim/yks_sorusu` & `GET /api/egitim/yks_sayfa` → YKS soru sorgusu ve sayfa görüntüsü
   - `GET /api/egitim/kazanim` → Sınıf, ders ve haftaya göre kazanım
   - `POST /api/egitim/ders_plani` → Ders planı isteği
   - `POST /api/egitim/dosya_isle` & `GET /api/egitim/dosya_indir/{request_id}/{dosya_adi}` → Dosya işleme
@@ -60,14 +60,14 @@ journalctl -u farabi-api.service -f                        # servis logları (te
 - **İstemci Durumu & Görsel:**
   - `POST /api/client/heartbeat` & `GET /api/client/durum` → Tahta nabızları
   - `POST /api/ders-gorsel` → Tahta ekran görüntüsü arşivi (pilot 10-A, AI yok)
-- **Atos / WebUI (`webui_anahtari_dogrula` ile korunur):**
+- **Atos / WebUI (`webui.py::webui_anahtari_dogrula` ile korunur):**
   - `POST /api/webui/belge-kaydet`, `/api/webui/belge-oku`
   - `POST /api/webui/hafiza/{kaydet,ara,unut,getir}`
   - `POST /api/webui/wiki/{kaydet,liste,ara,getir,yaz,sabit,pdf-tablo,metin}`
 
 ## Güvenlik ve Kod Değiştirirken Dikkat Edilecekler
 1. 🛑 **RAG KALICI İPTAL (2026-10-31):** `main.py::RAG_AKTIF = False`; `farabi-embed` servisi kapalıdır. RAG'ı yeniden açma veya önerme.
-2. **Tahta Auth:** `/api/egitim/*` rotalarında `X-Farabi-Board-Key` zorunludur (`auth.py::tahta_anahtari_dogrula`).
+2. **Tahta Auth:** `/api/egitim/*` rotalarında `X-Farabi-Board-Key` zorunludur (`auth.py::dogrula_tahta`).
 3. **Kişisel Veri:** Öğrenci kimlik bilgileri buluta veya harici LLM'lere gönderilmez. Loglarda içerik veya isim tutulmaz.
-4. **LLM Çağrıları:** Yerel Ollama (`farabi` modeli) kullanılır. Çağrılarda `think: false` gönderilir.
+4. **LLM Çağrıları:** Yerel Ollama (`farabi` modeli, `:11434` üzerinden `ollama-ctx-kilit` ile sabit `num_ctx=65536`) kullanılır. Çağrılarda `think: false` gönderilir.
 5. **Geriye Dönük Uyum:** Tahtalardaki `client` kodu bu API sözleşmesine bağlıdır; yanıt şemalarını (`status`, `answer`, `sources`, `request_id`) bozma.

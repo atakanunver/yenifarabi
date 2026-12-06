@@ -1,5 +1,7 @@
 # FARABİ — MİMARİ
 
+> **2026-12-06 durum notu:** Bu belge 2026-08-30 / 2026-09-06 dönemine ait tarihsel mimari kaydıdır. O tarihten sonra değişen ana gerçekler: (1) RAG / `bge-m3` / `farabi-embed` 2026-10-31'de **kalıcı kapatıldı** (`server/main.py::RAG_AKTIF = False`); (2) Ollama iki RTX 3060'ta `farabi` takma adıyla (digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored) ve `:11434` `ollama-ctx-kilit` vekili üzerinden **65536** sabit bağlamla çalışır (`qwen2.5:14b` kaldırıldı); (3) Akıllı tahta filosu `server/tahtalar.json`'da 9 tahta (sabit IP `192.168.23.9–17`) olarak genişledi ve tahtalarda Sade Mod varsayılandır. Güncel servis haritası ve kurallar için kök `AGENTS.md`, `CLAUDE.md` ve `DECISIONS.md` esastır.
+>
 > Bu doküman 2026-08-30'da sıfırdan yazıldı (önceki `mimari.md` ve
 > `docs/` altındaki diğer analiz raporları kullanıcı isteğiyle silindi —
 > "temiz başlangıç"). Aşağıdaki her madde bu tarihte gerçek kod okunarak

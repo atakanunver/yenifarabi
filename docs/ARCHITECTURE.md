@@ -38,7 +38,7 @@ flowchart TD
         SmsApp["smssistemi (Port 8020)<br/>FastAPI SMS Gateway"]
         KelebekApp["kelebek (Port 8050)<br/>FastAPI Sınav Dağıtım"]
         KameraSvc["kameralar<br/>go2rtc / RTSP Proxy"]
-        OllamaLocal["Yerel LLM (Ollama)<br/>farabi = qwen3.8:27b, 49152 bağlam; RAG kapalı"]
+        OllamaLocal["Yerel LLM (Ollama)<br/>farabi = Qwen3.8-27B, 65536 bağlam (ollama-ctx-kilit); RAG kapalı"]
     end
 
     subgraph HARICI_SERVISLER["Harici Entegrasyonlar"]
@@ -147,7 +147,7 @@ sequenceDiagram
 ## 4. Mimari Kararlar ve Kök Neden Analizi (ADR Özeti)
 
 1. **Çift LLM Stratejisi (Yerel GPU + Bulut Fallback):**
-   - *Karar:* Yerel Ollama iki RTX 3060 üzerinde `qwen3.8:27b` çalıştırır; istemciler modeli `farabi` takma adıyla ister (49152 bağlam, süresiz yüklü). `gemma4:12b` diskte kullanılmadan durur; RAG ve embedding servisi kalıcı kapalıdır. Tahtaların ses yolu Gemini Live, metin sağlayıcı yedekleri ise `server/saglayicilar.py` zincirleridir.
+   - *Karar:* Yerel Ollama iki RTX 3060 üzerinde `farabi` takma adıyla (digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored) çalışır; `:11434` üzerindeki `ollama-ctx-kilit` vekili `127.0.0.1:11435` Ollama'ya sabit **65536** bağlam ve `keep_alive=-1` zorlar (`gemma4:12b` 2026-12-04'te silindi; `farabi-coder:latest` ayrı takma addır, `farabi`'ye bağlı değildir). RAG ve embedding servisi kalıcı kapalıdır. Tahtaların ses yolu Gemini Live, metin sağlayıcı yedekleri ise `server/saglayicilar.py` zincirleridir.
    - *Gerekçe:* İnternet bağımlılığını en aza indirmek, kurum içi öğrenci verilerini korumak (KVKK) ve sıfır API maliyeti sağlamak.
 2. **PostgreSQL + SQLite Hibrit Depolama:**
    - *Karar:* Temel okul kimlikleri ve vektör verisi PostgreSQL'de (`okul_ana`); hızlı işlem gerektiren operasyonel veriler (günlük yoklama, SMS kuyrukları, sudoku skorları) alt projelerin kendi SQLite veritabanlarında saklanır.

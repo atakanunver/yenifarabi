@@ -36,6 +36,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `arena.py` | Bilgi Arenası: Günlük 5 soruluk görev, XP defteri (`bilgi_xp`), seviye ve rozetler |
 | `odevler.py` | Öğretmen ödev tanımlama, öğrenci teslimleri ve soru istatistikleri |
 | `izin.py` & `izin_pdf.py` | Veli izin dilekçesi talepleri, yönetici onayları ve PDF dilekçe üretimi |
+| `devamsizlik_mektup.py` | Resmî e-Okul devamsızlık mektubu PDF ayrıştırma, 2 adımlı yönetici yükleme ve yetkili sunumu (V49) |
 | `denemeler.py` | Deneme sınavı sonuçlarının analizi, karneler ve gelişim raporları |
 | `analitik.py` | Anonim kullanıcı etkileşim sayaçları (içerik/IP saklanmaz) |
 | `push.py` | Web Push bildirimleri (VAPID anahtarlı, ad/içerik taşımayan sabit şablonlar) |

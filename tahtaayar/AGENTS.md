@@ -31,7 +31,7 @@ cd tahtaayar && python3 -m unittest test_tahta_fix_uygula -v               # tes
 - Kilit ekranı = "otomatik giriş yok" gibi görünür: oturum kilitlenirse (`custom-screensaver-command = 'dm-tool lock'`) LightDM greeter VT8'de öne geçer, `ogretmen` VT7'de arkada kalır. Teşhis: `loginctl show-session <id> -p Active`. Kurtarma (`etapadmin` ile): `sudo loginctl activate <ogretmen-oturum-id>`.
 - Sudo referansı: `/etc/sudoers.d/farabi-nopasswd` = `etapadmin ALL=(ALL) NOPASSWD: ALL`; `ogretmen` `sudo` grubunda DEĞİL, `sudo -n` başarısız. `etapadmin` parolasız sudo HER tahtada yok (2026-09-29: 11-A, 12-A, fenlab parolalı); betikler `gizli.json::etapadmin_sifre` ile `sudo -S`'e düşer. `ogretmen` sudo'su için otomatik fix YOK; sudoers'a dokunan yeni fix ayrı karar ister.
 - fenlab: `veyon-watchdog.timer` yok (diğer tahtalarda var), `sleep-display-battery` 0 — dokunulmadı.
-- `tahta-234/235/236` sınıf değil (client kurulu değil), `server/tahtalar.json`'da kayıtlı, genelde ağda yok; "kontrol edilemedi" normal. Kapalı tahtalar (ör. 11-B) erişilemez.
+- `server/tahtalar.json` şu an 9 sabit IP'li tahta içerir (`9-A`..`12-B`, `fenlab`, `sporodasi`, `192.168.23.9–17`; eski `tahta-234/235/236` kayıtları kaldırıldı). Kapalı tahtalar için "kontrol edilemedi" normaldir.
 - Sistem düzeyi dconf kilitleme (`/etc/dconf/db/local.d/90-guc-tusu` + `locks/` + `/etc/dconf/profile/user` + `dconf update`) tırmanma yolu olarak belgeli, UYGULANMADI; root düzeyi, kalıcı, ayrı onay ister.
 
 ## Kapsam dışı

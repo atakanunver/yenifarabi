@@ -50,7 +50,7 @@ Tahtalarda varsayılan olarak **Sade Mod** koşar (`core/tahta.sade_mod()`; `con
 İstemci `server/` servisine (`http://farabi.local:8000`) HTTP istekleri atar (`X-Farabi-Board-Key` başlığı ile):
 - `POST /api/egitim/ders_icerigi` → Konu içeriği
 - `GET /api/egitim/pdf_sayfa` → Ders kitabı sayfası PNG
-- `POST /api/egitim/yks_sorulari` → YKS soru listesi
+- `POST /api/egitim/yks_sorusu` & `GET /api/egitim/yks_sayfa` → YKS soru sorgusu ve sayfa görüntüsü
 - `GET /api/egitim/kazanim` → Yıllık plan kazanımı, konu ve tema
 - `POST /api/client/heartbeat` → İstemci nabzı
 - `POST /api/egitim/ders_kaydi_yedek` → Ders bitişinde transcript yedeği

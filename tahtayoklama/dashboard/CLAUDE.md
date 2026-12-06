@@ -11,11 +11,11 @@ Merkezi okul yoklama panosu, tahta uzaktan yönetimi, okul veri merkezi, acil du
 ## Komutlar
 ```bash
 venv/bin/uvicorn app:app --reload --port 8099          # yerel geliştirme (DİKKAT: lifespan polling çift çalışır)
-venv/bin/python -m unittest discover -p 'test_*.py'    # TÜM TESTLER (696 test, pytest YOKTUR)
+venv/bin/python -m unittest discover -p 'test_*.py'    # TÜM TESTLER (755 test, pytest YOKTUR)
 venv/bin/python -m unittest test_uzaktan_ekran -v      # tek modül testi
 venv/bin/python -m unittest test_uzaktan_ekran.TestUzaktanEkran.test_route_gecersiz_tahta  # tek test
 venv/bin/python scripts/sifre_belirle.py               # ortak pano şifresi → config/gizli.json
-sudo systemctl restart farabi-yoklama-dashboard.service   # YALNIZCA 08:00-17:00 TR DIŞINDA!
+sudo systemctl restart farabi-yoklama-dashboard.service   # Hafta içi 08:00-17:00 TR YASAK; Cmt 13:00–Paz sonu serbest
 journalctl -u farabi-yoklama-dashboard.service -f      # servis logları
 ```
 - ⚠️ Şablonlar (`templates/`) ve statik dosyalar değişiklikte canlıya anında yansır; `.py` dosyaları restart ister.
@@ -30,7 +30,8 @@ journalctl -u farabi-yoklama-dashboard.service -f      # servis logları
   | `yoklayici.py` | Yoklama önbelleği (`yoklama_onbellek`) ve hafta içi ders saatlerinde SSH polling döngüsü |
   | `admin.py` | Yönetici paneli, sınıf/öğrenci/roster yönetimi |
   | `okul_ana_panel.py` | PostgreSQL `okul_ana` yönetim ekranı ve JSON yayınlama motoru |
-  | `okul_sql.py` & `okul_bilgisi.py` | Atos (AnythingLLM) `/api/okul/sql` salt-okunur güvenli sorgu motoru |
+  | `okul_sql.py` & `okul_bilgisi.py` | Atos (AnythingLLM) `/api/okul/sql` salt-okunur güvenli sorgu motoru (`okul_ana` + `osym_*` / `osym_ygs_*` / `osym_lys_*`) |
+  | `ajan_api.py` | `okul-mcp` ve yerel otomasyon için `/api/ajan/*` uçları (`tahtalar`, `sistem`, `yoklama`, `personel`, `sunucular`, `kamera-kayitlar`, `duyurular`, `gorsel-*`) |
   | `uzaktan_yonetim.py` & `uzaktan_baslat.py` | Tahtalarda uzaktan ekran izleme, kilitleme, uygulama açma ve reboot |
   | `acil.py` | Acil durum alarmı (zil sireni, acil SMS, tahta kiosk karartma/uyarı) |
   | `duyurular_panel.py` & `duyuru.py` | Tahtalara anlık görsel/sesli duyuru gönderme |
@@ -44,8 +45,8 @@ journalctl -u farabi-yoklama-dashboard.service -f      # servis logları
 ## Kimlik Doğrulama ve Yetkilendirme Katmanları
 1. **Yönetici Oturumu (`auth.dogrula`):** Ortak yönetici şifresi doğrulaması (`config/gizli.json` scrypt hash), çerez tabanlı oturum.
 2. **Güvenlik Paneli (`/guvenlik`):** Kendi özel şifresi ve oturum çerezi (`config/guvenlik.json`). `/admin` oturumundan tamamen ayrıdır.
-3. **Makine API Anahtarları (Yerel Ağ / LAN Zorunlu):**
-   - `/api/ajan/*` → `X-Farabi-Ajan-Key`
+3. **Makine API Anahtarları (Yerel Makine / LAN Zorunlu):**
+   - `/api/ajan/*` → Yalnız `127.0.0.1/::1` + `X-Farabi-Ajan-Key`
    - `/api/v1/tahta/*` → Tahta başına token (SHA-256 doğrulaması)
    - `/api/okul/sql` → `X-Farabi-Okul-Key` + `X-Farabi-Rol: admin`
 

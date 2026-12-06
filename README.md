@@ -32,7 +32,7 @@ Farabi, Şehit Murat Ustaoğlu Anadolu Lisesi akıllı tahtalarında çalışan 
 - 🌍 **Farabi Atlas (Çevrimdışı Harita Laboratuvarı):** Tamamen yerel ağda çalışan SVG/D3 ve 3D küre harita laboratuvarı; Türkiye'yi Bul, Komşunu Bul, Bölge Avcısı ve Tarih Rotası sınıf oyunları.
 - 🎮 **Sınıf Arenası:** Akıllı tahtalarda takım ve bireysel oynanan çok oyunculu eğitsel yarışmalar (HexaFetih, Tahta Düellosu).
 - 🧭 **Okul 3D Dijital İkiz:** Okul binası ve yerleşkesinin Three.js WebGL modeli, kat/oda mimarisi ve acil tahliye planları.
-- 🔒 **Gizlilik ve Güvenlik:** Öğrenci, veli ve personel kişisel verileri hiçbir koşulda harici bulut servislerine veya LLM'lere aktarılmaz. Tüm idari işlemler yerel veritabanlarında ve yerel yapay zekâ (`qwen3.8:27b`) ile yürütülür.
+- 🔒 **Gizlilik ve Güvenlik:** Öğrenci, veli ve personel kişisel verileri hiçbir koşulda harici bulut servislerine veya LLM'lere aktarılmaz. Tüm idari işlemler yerel veritabanlarında ve yerel yapay zekâ (`farabi` — Qwen3.8-27B, 65536 bağlam) ile yürütülür.
 
 ---
 
@@ -64,7 +64,7 @@ flowchart TD
     ArenaSvc["sinif-arena (:8030)<br/>HexaFetih · Düello Oyun Motoru"]
     KelebekSvc["farabi-kelebek (:8050)<br/>Sınav Salon Dağıtımı & PDF Yoklama"]
     Okul3DSvc["farabi-okul3d (:8095)<br/>Three.js 3D Okul Dijital İkizi"]
-    YerelLLM["Ollama (:11434)<br/>farabi = qwen3.8:27b (think:false)"]
+    YerelLLM["Ollama (:11434)<br/>farabi = Qwen3.8-27B (65536 ctx, think:false)"]
   end
 
   subgraph VERI_KATMANI["Veritabanı Katmanı"]
@@ -126,11 +126,11 @@ flowchart TD
 | [`arenasinif/`](arenasinif) | `sinif-arena` | 8030 | FastAPI / Uvicorn | Tahtada interaktif sınıf yarışmaları (HexaFetih, Tahta Düellosu) |
 | [`tahtaatlasfarabi/`](tahtaatlasfarabi) | `farabi-atlas` | 8099 | FastAPI / TypeScript / D3 | Çevrimdışı Türkiye/Dünya harita laboratuvarı ve 3D küre coğrafya oyunları |
 | [`kelebek/`](kelebek) | `farabi-kelebek` | 8050 | FastAPI / ReportLab | Kelebek sınav oturma düzeni algoritması ve PDF salon yoklama listesi üretimi |
-| [`okul3d/`](okul3d) | `farabi-okul3d` | 8095 | Stdlib HTTP / Three.js | Okul yerleşkesinin 3D modeli, kat planları ve oda mimarisi |
+| [`okul3d/`](okul3d) | `farabi-okul3d` | 8095, 8096 | Stdlib HTTP / Three.js | Okul yerleşkesinin 3D modeli, kat planları ve oda mimarisi |
 | [`progmatik/`](progmatik) | `progmatik` | 8060 | FastAPI / CP-SAT / React | Google OR-Tools CP-SAT kısıt çözücülü haftalık ders programı planlayıcı |
 | [`anythingllm/`](anythingllm) | `pm2-anythingllm` | 8010 | Node.js / AnythingLLM | Atos: Okul idari asistanı ve onaylı veri sorgulayıcı agent |
 | [`soruhavuzu/`](soruhavuzu) | — | — | PostgreSQL / Python | Onaylı eğitsel soru bankası ve soru görseli arşivi |
-| [`kameralar/`](kameralar) | `farabi-kameralar` | 8889 | MediaMTX / WebRTC | Düşük gecikmeli WebRTC kamera yayını ve hareket algılama motoru |
+| [`kameralar/`](kameralar) | `farabi-kameralar` / `farabi-hareket` | 8889 | MediaMTX / WebRTC | Düşük gecikmeli WebRTC kamera yayını ve hareket algılama motoru |
 
 ---
 
@@ -139,7 +139,7 @@ flowchart TD
 1. **İstemci İnce Kalır, Ağır İş Sunucuda Çalışır:** Akıllı tahta istemcisi (`client/`) hafif tutulmuştur; karmaşık hesaplamalar, dosya çözümleme ve dil modeli iletişimi merkezi sunucuda yürütülür.
 2. **Kişisel Veri Asla Buluta Gitmez:** Öğrenci, veli ve personel bilgileri yerel PostgreSQL ve SQLite veritabanlarında saklanır. Harici bulut API'lerine (Gemini Live) yalnızca ders soruları ve eğitsel ses verisi gider.
 3. **Gevşek Bağlılık (Loose Coupling):** Her alt servis bağımsız bir systemd birimi ve kendi sanal ortamına (`venv/`) sahiptir. Servisler arası iletişim standart HTTP/JSON API'leri ve yetki belirteçleri ile yürütülür.
-4. **Yerel Yapay Zekâ:** İdari ve metin işleme görevlerinde yerel Ollama motoru (`qwen3.8:27b`, servisler tarafından `farabi` adıyla çağrılır) kullanılır; internet kesilse bile okul içi zekâ servisleri çalışmayı sürdürür.
+4. **Yerel Yapay Zekâ:** İdari ve metin işleme görevlerinde yerel Ollama motoru (`farabi` takma adı, Qwen3.8-27B, 65536 bağlam) kullanılır; internet kesilse bile okul içi zekâ servisleri çalışmayı sürdürür.
 
 ---
 

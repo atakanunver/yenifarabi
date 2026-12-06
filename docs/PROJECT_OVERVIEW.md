@@ -1,12 +1,11 @@
 # FARABİ PROJESİ GENEL BAKIŞ (PROJECT OVERVIEW)
 
-> **2026-11-01 canlı model/port doğrulaması:** Yoklama Panosu **80**, Atos/AnythingLLM **8010**; Ollama istemci adı **`farabi`**, aynı digest ile **`qwen3.8:27b`**. Eski model çağrısı üretim modelini tahliye edebileceğinden kullanılmamalıdır.
+> **2026-12-06 canlı sistem doğrulaması:** Yoklama Panosu **80**, Atos/AnythingLLM **8010**; Ollama istemci portu `:11434` (`ollama-ctx-kilit` → `127.0.0.1:11435`), sabit bağlam **65536**, tek izinli model **`farabi`** (digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored). `farabi-coder:latest` (Huihui-Qwen3-Coder-30B) ayrı takma addır, `farabi`'ye bağlı değildir; `gemma4:12b` 2026-12-04'te silindi.
 
-> **Belge Sürümü:** 1.0.0  
-> **Tarih:** 29 Ekim 2026  
-> **Denetçi:** Kıdemli Sistem Mimarı & Kod Denetçisi  
+> **Belge Sürümü:** 1.1.0  
+> **Tarih:** 6 Aralık 2026 (29 Ekim 2026 ilk sürümünden canlı sistemle güncellendi)  
 > **Depo Yolu:** `/home/ata/farabi`  
-> **Aktif Çalışma Dalı:** `atos-anythingllm-gemma`
+> **Aktif Çalışma Dalı:** `master`
 
 ---
 
@@ -14,14 +13,13 @@
 
 **Farabi**, lise düzeyindeki bir eğitim kurumunun tüm dijital, operasyonel, donanımsal ve yapay zekâ ihtiyaçlarını entegre biçimde karşılamak üzere tasarlanmış, dağıtık ve çok bileşenli bir **Okul Otomasyon ve Akıllı Asistan Platformudur**.
 
-Sistem; sınıflardaki Raspberry Pi / Orange Pi / Linux tabanlı akıllı tahtalar, merkezi yerel sunucu (2× NVIDIA RTX 3060 12 GB), RTSP güvenlik kameraları, dijital panolar, SMS bilgilendirme gateway'i ve öğrenci/öğretmen/yönetici web portallarından oluşmaktadır.
+Sistem; sınıflardaki Vestel Pardus ETAP 23 akıllı tahtalar, merkezi yerel sunucu (2× NVIDIA RTX 3060 12 GB), RTSP güvenlik kameraları (MediaMTX WebRTC), dijital panolar, Müdür PC GSM modem köprülü SMS servisi ve öğrenci/öğretmen/veli/yönetici web portallarından oluşmaktadır.
 
-### Temel İstatistikler
-- **Python Kod Tabanı:** 9 ana alt proje (`server`, `client`, `tahtayoklama`, `okul`, `smssistemi`, `soruhavuzu`, `kazanimtest`, `kelebek`, `osym`).
-- **Toplam Test Sayısı:** 1.637 adet otomatik test (1.635 başarılı, 2 adet `smssistemi` HTTP 410 testi güncellenmeyi bekliyor).
-- **Aktif Systemd Servisleri:** 8 adet servis daemon, 4 adet timer aktif çalışmaktadır.
-- **Veri Saklama Katmanı:** PostgreSQL 16 (`okul_ana`, pgvector) + 6 farklı SQLite veritabanı + JSON/YAML yapılandırma dosyaları.
-- **Yapay Zekâ Katmanı:** Yerel Ollama `farabi` takma adı (`qwen3.8:27b`, 49152 bağlam, süresiz yüklü) + tahtalarda Gemini Live. RAG ve embedding servisi kalıcı kapalıdır.
+### Temel İstatistikler (2026-12-06 doğrulandı)
+- **Ana Alt Projeler:** `server`, `client`, `tahtayoklama`, `okul`, `smssistemi`, `arenasinif`, `kelebek`, `progmatik`, `tahtaatlasfarabi`, `okul3d`, `kameralar`, `soruhavuzu`, `anythingllm`, `tahtaayar`, `tahtamasaustuduzeni`, `mudur` (`kazanimtest` ve `benchmark` pasif/arşiv).
+- **Otomatik Testler (toplanan):** `okul` (1.135), `tahtayoklama/dashboard` (755), `server` (385), `smssistemi` (316), `soruhavuzu` (106), `arenasinif` (71), `progmatik` (55 Python + JS), `kelebek` (26), `anythingllm` (20 Node), `tahtaatlasfarabi` (19).
+- **Veri Saklama Katmanı:** PostgreSQL 18 (`okul_ana`, `soru_havuzu`, `farabi`) + servis başına izole SQLite WAL veritabanları (`yoklama_pano.db`, `okul.db`, `smssistemi.db`, `sonuclar.db`, `kelebek.db`, `progmatik.db`, `atlas.db`).
+- **Yapay Zekâ Katmanı:** Yerel Ollama `farabi` takma adı (digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored; `:11434` `ollama-ctx-kilit` → `127.0.0.1:11435`, **65536** sabit bağlam, `keep_alive=-1`) + tahtalarda Gemini Live. RAG ve embedding servisi (`farabi-embed`) kalıcı kapalıdır.
 
 ---
 
@@ -29,18 +27,23 @@ Sistem; sınıflardaki Raspberry Pi / Orange Pi / Linux tabanlı akıllı tahtal
 
 | Alt Proje / Dizin | Teknoloji & Çatılar | Port / Çalışma Modu | Sorumluluk / İşlevi |
 | :--- | :--- | :--- | :--- |
-| **`server/`** | FastAPI, Uvicorn, WebRTC (aiortc), WebSocket, ChromaDB | Port 8000 (Systemd: `farabi-api`) | Akıllı tahta asistanı arka yüzü: STT (Whisper), LLM yönlendirme (Ollama/Gemini), TTS (Edge/Piper), RAG, WebRTC ses kanalı, tahta durum telemetry. |
-| **`client/`** | PyQt6, QWebEngine, WebRTC, PyAudio/SoundDevice | İstemci (Fiziksel Akıllı Tahtalar) | Akıllı tahta asistan arayüzü, wake-word dinleme, ekran karartma, ders programı/yoklama entegrasyonu. |
-| **`tahtayoklama/`** | Flask / FastAPI, Jinja2, SQLite, Paramiko (SSH) | Port 80 (Systemd: `farabi-yoklama-dashboard`) | Sınıf akıllı tahtalarının anlık yoklama bildirimleri, ders zili yönetimi, uzaktan komut/SSH çalıştırma, kamera izleme. |
-| **`okul/`** | FastAPI, SQLite, Jinja2, Tailwind, Chart.js | Port 9090 (Systemd: `farabi-okul`) | Öğrenci, veli, öğretmen ve idari portal. Notlar, ödevler, devamsızlık, analitikler, soru bankası, sudoku, pano yönetimi. |
-| **`smssistemi/`** | FastAPI, SQLite, Netgsm API | Port 8020 (Systemd: `farabi-smssistemi`) | Toplu veli/öğrenci/personel SMS gönderimi, devamsızlık ve doğum günü şablonları, onay akışı. |
-| **`soruhavuzu/`** | FastAPI, PostgreSQL (`okul_ana`), pgvector | Bağımsız / API Modülü | Müfredat kazanımlarına göre vektörel soru havuzu, TYT/AYT soru arama, soru üretim döngüleri. |
-| **`kazanimtest/`** | FastAPI, SQLite, ReportLab (PDF) | Bağımsız Servis | MEB kazanım kavrama testleri derleme, öğrenciye özel test kitapçığı (PDF) üretimi. |
-| **`kelebek/`** | FastAPI, Python Algoritmaları | Port 8050 (Systemd: `farabi-kelebek`) | Ortak sınavlarda kopya önleyici Kelebek Dağıtım Algoritması (öğrenci-sınıf optimizasyonu). |
-| **`osym/`** | Python Kütüphanesi | Kütüphane / Modül | YKS/ÖSYM yerleştirme puan hesaplama, standart sapma ve net analizi. |
-| **`kameralar/`** | Python, OpenCV, RTSP, go2rtc | Arka Plan Servisi (Systemd: `farabi-kameralar`) | Sınıf ve koridor RTSP kamera akışlarının proxy edilmesi ve yoklama/güvenlik snapshot üretimi. |
-| **`tahtaayar/`** | Python CLI / GUI | Bakım Aracı | Akıllı tahtaların ağ ayarları, IP atamaları ve SSH provisioning otomasyonu. |
-| **`mudur/`** | CLI / Python Betikleri | İdari Otomasyon | e-Okul / MEB Excel/CSV çıktılarının ayrıştırılması ve sisteme aktarımı. |
+| **`server/`** | FastAPI, Uvicorn, PostgreSQL, PyMuPDF | Port 8000 (`farabi-api`) | Akıllı tahta merkezi API: MEB kitapları, PDF render, YKS arama, kazanım, ders planı, LLM proxy, tahta nabızları. RAG kapalı. |
+| **`client/`** | PyQt6, Google Gemini Live WebSocket | Fiziksel Akıllı Tahtalar | İnce tahta asistan arayüzü, canlı ses oturumu, ders görseli gözlemcisi ve yerel araçlar. |
+| **`tahtayoklama/`** | FastAPI, React/Jinja2, SQLite WAL, PyQt6 | Port 80 (`farabi-yoklama-dashboard`) | Dokunmatik tahta yoklaması, canlı pano, uzaktan tahta yönetimi, acil siren/anons, okul veri merkezi ve `/api/ajan/*`. |
+| **`okul/`** | FastAPI, SQLite WAL, Jinja2, PWA | Port 9090 (`farabi-okul`, `smual.app`) | Öğrenci, veli, öğretmen ve yönetici portalı: ödev, izin, deneme, devamsızlık mektubu, kütüphane, Soru Maratonu, Bilgi Arenası. |
+| **`smssistemi/`** | FastAPI, SQLite WAL, Huawei HiLink Proxy | Port 8020 (`farabi-smssistemi`) | Toplu/bireysel SMS, devamsızlık ve doğum günü otomasyonu, iki adımlı araç API'si. |
+| **`arenasinif/`** | FastAPI, SQLite WAL, Tailwind CSS | Port 8030 (`sinif-arena`) | Akıllı tahtalarda Sınıf Arenası, Düello ve HexaFetih sınıf yarışmaları. |
+| **`kelebek/`** | FastAPI, SQLite WAL, ReportLab | Port 8050 (`farabi-kelebek`) | Ortak sınavlarda kelebek salon dağıtımı ve PDF yoklama çizelgeleri. |
+| **`progmatik/`** | FastAPI, React 19/Vite, OR-Tools CP-SAT | Port 8060 (`progmatik`) | Kısıt bazlı haftalık ders programı planlayıcı ve Farabi JSON üreticisi. |
+| **`tahtaatlasfarabi/`** | FastAPI, TypeScript, D3/MapLibre | Port 8099 (`farabi-atlas`) | Çevrimdışı Türkiye/Dünya harita laboratuvarı ve 3D küre oyunları. |
+| **`okul3d/`** | Stdlib HTTP, Three.js (r128 & r187) | 8095, 8096 (`farabi-okul3d`) | Okul yerleşkesi 3D dijital ikizi, kat/tahliye planları ve oda adları API'si. |
+| **`kameralar/`** | MediaMTX, FFmpeg, OpenCV | 8889 / 8554 (`farabi-kameralar`, `farabi-hareket`) | RTSP→WebRTC kamera yayını ve hareket/yangın algılamalı olay kaydı. |
+| **`anythingllm/`** | Node.js / AnythingLLM (PM2) | Port 8010 (`pm2-anythingllm`) | Atos okul idari asistanı: SQL, Debian belge arşivi, tablo/çıktı ve SMS yetenekleri. |
+| **`soruhavuzu/`** | Python, PostgreSQL (`soru_havuzu`) | Zamanlayıcı (`soru-katki.timer`) | Onaylı soru ve görsel arşivi; öğretmen PDF katkı kuyruğu. Otomatik LLM üretimi kapalı. |
+| **`kazanimtest/`** | Python | Kalıcı iptal (2026-10-24) | Arşivlenmiş kazanım testi modülü; zamanlayıcıları silindi. |
+| **`tahtaayar/`** | Python CLI (stdlib) | Elle bakım aracı | Tahta işletim sistemi ve oturum provizyonu (`tahta_fix_uygula.py`). |
+| **`tahtamasaustuduzeni/`** | Python CLI (cron 23:00) | Gece bakım aracı | Tahta masaüstü kısayolları ve HGM Küre eşitlemesi (`bakim.py`). |
+| **`mudur/`** | İdari veri kaynakları | Servis değil | Ders programı ve idari kaynak dizini (kişisel veri repo dışıdır). |
 
 ---
 
@@ -48,12 +51,12 @@ Sistem; sınıflardaki Raspberry Pi / Orange Pi / Linux tabanlı akıllı tahtal
 
 - **Merkezi Sunucu:**
   - **İşlemci / Bellek:** Çok çekirdekli Linux Host, 64 GB+ RAM.
-  - **GPU:** 2× NVIDIA GeForce RTX 3060 12 GB — Ollama `qwen3.8:27b`, istemci adı `farabi`; toplam yaklaşık 19 GB VRAM, 49152 bağlam. `gemma4:12b` diskte bulunur, üretimde kullanılmaz. RAG ve embedding servisi kalıcı kapalıdır.
-  - **İşletim Sistemi:** Linux (Ubuntu 24.04 LTS tabanlı, systemd tabanlı servis yönetimi).
+  - **GPU:** 2× NVIDIA GeForce RTX 3060 12 GB — Ollama `farabi` (digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored), sabit **65536** bağlam (`ollama-ctx-kilit` :11434 → `127.0.0.1:11435`), `keep_alive=-1`. `gemma4:12b` 2026-12-04'te silindi; `farabi-coder:latest` ayrı takma addır. RAG ve embedding servisi kalıcı kapalıdır.
+  - **İşletim Sistemi:** Ubuntu Linux (systemd servis yönetimi, Python 3.14.4).
 - **Ağ ve Uç Cihazlar:**
-  - Kurum içi VLAN / LAN ağı (`192.168.1.0/24` ve `10.x.x.x` alt ağları).
-  - 30+ Akıllı Tahta (Raspberry Pi 4 / Orange Pi 5 veya x86 mini PC).
-  - Cloudflare Tunnel entegrasyonu (dış erişim: `okul.farabi...`, `sms.farabi...`).
+  - Kurum içi LAN ağı (`192.168.23.0/24` / mDNS `*.local`).
+  - 9 kayıtlı Vestel Pardus ETAP 23 akıllı tahta (`server/tahtalar.json`, sabit IP `192.168.23.9–17`).
+  - Cloudflare Tunnel entegrasyonu (`https://smual.app` → `farabi-okul :9090`; `/ozel` → `farabi-ozel :9091`).
 
 ---
 

@@ -1,6 +1,6 @@
 # FARABI VISUAL PULSE — DISCOVERY REPORT
 
-> **2026-11-01 güncellemesi:** Sonraki salt-okunur canlı kontrol, Ollama'da yalnız `qwen3.8:27b` yüklü olduğunu ve `farabi:latest` ile aynı digest'i kullandığını doğruladı (49152 bağlam, yaklaşık 19 GB model VRAM). `gemma4:12b` diskte, yüklü değil. Aşağıdaki 31 Ekim erişim kısıtları o keşfin tarihsel sınırlarıdır; burada vision inference/başarım testi yapılmış sayılmaz.
+> **2026-12-06 güncellemesi:** Canlı sistemde Ollama `:11434` üzerinde `ollama-ctx-kilit` vekili (`127.0.0.1:11435`'e iletir, sabit **65536** bağlam, `keep_alive=-1`, yalnız `farabi` izinli) çalışır; `farabi:latest` digest `15dae76329e0` (qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored) kullanır. `gemma4:12b`, `mistral-nemo:12b` ve `cosmos-8b` 2026-12-04'te silindi; `farabi-coder:latest` (Huihui-Qwen3-Coder-30B) ayrı takma addır. `soru-havuzu-uret.timer` kalıcı kapalıdır (`disabled`). Aşağıdaki 31 Ekim metni o keşfin tarihsel kaydıdır; burada vision inference/başarım testi yapılmış sayılmaz.
 
 Tarih: 2026-10-31. Kapsam: yalnız PHASE 0. Kaynak kökü: `/home/ata/farabi`.
 Bu belge tasarımdır; burada önerilen bileşenler kurulmadı veya çalıştırılmadı.

@@ -22,7 +22,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
 | `sinif-arena` | `arenasinif/` | 8030 | FastAPI / Uvicorn | Akıllı tahtalarda oynanan çok oyunculu ders yarışmaları (Sınıf Arenası, Düello, HexaFetih) |
 | `farabi-atlas` | `tahtaatlasfarabi/` | 8099 | FastAPI + D3 / MapLibre | Yerel çevrimdışı Türkiye/Dünya harita laboratuvarı ve 3D küre oyunları |
 | `progmatik` | `progmatik/` | 8060 | FastAPI + React + CP-SAT | Google OR-Tools CP-SAT çözücülü kısıt bazlı ders programı planlayıcı |
-| `farabi-kameralar` / `hareket` | `kameralar/` | 8889 | MediaMTX / WebRTC | RTSP kamera akışlarının WebRTC'ye dönüştürülmesi ve harekete/yangına duyarlı kayıt |
+| `farabi-kameralar` / `farabi-hareket` | `kameralar/` | 8889 | MediaMTX / WebRTC | RTSP kamera akışlarının WebRTC'ye dönüştürülmesi ve harekete/yangına duyarlı kayıt |
 | `farabi-okul3d` | `okul3d/` | 8095, 8096 | Stdlib HTTP / Three.js | Okul binası ve yerleşkesinin WebGL 3D dijital ikizi ve ortak mimari/oda adları API'si |
 | `pm2-anythingllm` | `/opt/anythingllm` | 8010 | Node.js / AnythingLLM | Atos: Okul idari asistanı ve yerel veritabanı sorgulayıcı agent yetenekleri |
 | *(Tahta İstemcisi)* | `client/` | — | PyQt6 + Gemini Live | Sınıf akıllı tahtalarında koşan sesli asistan arayüzü ve araç yürütücüsü |
@@ -37,7 +37,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
   - SQLite (WAL modu): `yoklama_pano.db`, `smssistemi.db`, `okul.db`, `sonuclar.db` (arena), `kelebek.db`, `progmatik.db`, `atlas.db`.
 - **Yapay Zekâ & LLM:**
   - Akıllı Tahta Sesi: Google Gemini Live WebSocket API (`google.genai`).
-  - Yerel LLM: Ollama (`qwen3.8:27b`, servisler tarafından `farabi` takma adıyla çağrılır, `127.0.0.1:11434`, `think:false`).
+  - Yerel LLM: Ollama (`farabi` takma adı = digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored; `:11434` üzerindeki `ollama-ctx-kilit` vekili `127.0.0.1:11435` Ollama'ya sabit `num_ctx=65536` ve `keep_alive=-1` ile iletir, `think:false`). `farabi-coder:latest` (Huihui-Qwen3-Coder-30B) ayrı takma addır, `farabi`'ye bağlı değildir.
 - **Görüntü / PDF / Çözücü:** PyMuPDF (fitz), Pillow, ReportLab, Google OR-Tools CP-SAT.
 - **Medya & Donanım:** MediaMTX (WebRTC), FFmpeg (H.264 transcoding), Huawei HiLink LTE Modem, ALSA / PulseAudio.
 
@@ -73,6 +73,7 @@ Servisler arası iletişimde temel kural **gevşek bağlılık (loose coupling)*
 4. **Tahta İstemcisi → Pano:** `tahta_istemci.py`, yoklama kayıtlarını ve nabzını `POST /api/v1/tahta/*` uçlarına token doğrulamalı gönderir.
 5. **Tahta İstemcisi → Server:** `client`, eğitsel sorular ve ders içeriği için `server/` uçlarına `X-Farabi-Board-Key` ile istek atar.
 6. **Atos → Dashboard:** Atos SQL yeteneği, panonun `/api/okul/sql` ucuna `X-Farabi-Okul-Key` ile bağlanarak bellek içi geçici SQLite üzerinden salt-okunur sorgu çalıştırır.
+7. **okul-mcp → Dashboard:** `okul-mcp` (`127.0.0.1:8770`, `/home/ata/okul-mcp`), panonun `/api/ajan/*` uçlarına yalnızca yerel makineden (`127.0.0.1/::1`) `X-Farabi-Ajan-Key` ile bağlanır.
 
 ---
 
@@ -112,7 +113,7 @@ cd /home/ata/farabi/tahtaatlasfarabi && .venv/bin/python -m pytest tests/test_at
 Canlı kod dizini tek olduğundan master dalına commit sonrası ilgili servisin systemd birimi yeniden başlatılır:
 ```bash
 sudo systemctl restart farabi-api.service
-sudo systemctl restart farabi-yoklama-dashboard.service   # YALNIZCA 08:00-17:00 TR DIŞINDA!
+sudo systemctl restart farabi-yoklama-dashboard.service   # Hafta içi 08:00-17:00 TR YASAK; Cmt 13:00–Paz sonu serbest
 sudo systemctl restart farabi-smssistemi.service
 sudo systemctl restart farabi-okul.service
 sudo systemctl restart farabi-kelebek.service

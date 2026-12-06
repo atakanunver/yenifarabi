@@ -21,7 +21,7 @@ venv/bin/uvicorn app:app --reload --port 8099          # yerel geliştirme (life
 venv/bin/python -m unittest discover -p 'test_*.py'    # tüm testler (unittest kullanılır; pytest YOKTUR)
 venv/bin/python -m unittest test_uzaktan_ekran -v      # tek test dosyası (.py uzantısı olmadan)
 venv/bin/python -m unittest test_uzaktan_ekran.TestUzaktanEkran.test_route_gecersiz_tahta   # tek test metodu
-sudo systemctl restart farabi-yoklama-dashboard.service   # YALNIZCA ders saatleri (08:00-17:00 TR) DIŞINDA!
+sudo systemctl restart farabi-yoklama-dashboard.service   # Hafta içi 08:00-17:00 TR YASAK; Cmt 13:00–Paz sonu serbest
 
 # Tahta GUI Testi (PyQt6 dev ortamında)
 QT_QPA_PLATFORM=offscreen python3 -m pytest tahtayoklama/test_yoklama.py -q
@@ -35,5 +35,5 @@ QT_QPA_PLATFORM=offscreen python3 -m pytest tahtayoklama/test_yoklama.py -q
 
 ## Güvenlik ve Kurallar
 - Tahta başı kimlik: Her tahtanın `istemci.json` dosyasında gizli bir token bulunur. Sunucu tarafında yalnızca SHA-256 hash'i saklanır.
-- Canlı Üretim Hassasiyeti: Dashboard servisi canlı okul saatlerinde (08:00 - 17:00 TR) kesinlikle yeniden başlatılmamalıdır.
+- Canlı Üretim Hassasiyeti: Dashboard servisi hafta içi okul saatlerinde (08:00 - 17:00 TR) kesinlikle yeniden başlatılmamalıdır; hafta sonu Cumartesi 13:00'dan Pazar sonuna serbesttir.
 - Tahta İstemci Kodu: `tahta_istemci.py` ve `yoklama.py` doğrudan sınıflardaki tahtalarda çalıştığı için geriye dönük uyum kesinlikle korunmalıdır.

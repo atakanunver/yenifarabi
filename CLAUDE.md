@@ -9,7 +9,7 @@ Bu belge, Claude Code ve diğer yapay zekâ geliştirici ajanların Farabi monor
 2. 🛑 **KOD DEĞİŞTİRMEDEN ÖNCE İLGİLİ MODÜLLERİ OKU:** Tahminle veya eski belgelere güvenerek kod yazma. Önce ilgili modülü, importları ve bağımlılıkları oku.
 3. 🛑 **MEVCUT MİMARİYİ VE API SÖZLEŞMELERİNİ KORU:** Servisler arası HTTP/JSON sözleşmelerini bozma. Tahtalarda çalışan `client` ve `tahta_istemci.py` kodlarının geriye dönük uyumunu daima koru.
 4. 🛑 **GEREKSİZ BAĞIMLILIK EKLEME:** Yeni harici kütüphane, CDN linki veya ağır framework ekleme. Her zaman mevcut standart kütüphane veya kurulu paketleri kullan.
-5. 🛑 **ÇALIŞAN SERVİSLERİ İZİNSİZ DURDURMA:** Ders saatlerinde (08:00 - 17:00 TR) `farabi-yoklama-dashboard` veya `farabi-api` gibi tahta/okul servislerini asla yeniden başlatma veya durdurma.
+5. 🛑 **ÇALIŞAN SERVİSLERİ İZİNSİZ DURDURMA:** Hafta içi ders saatlerinde (08:00 - 17:00 TR) kesinti riski olan işlem yapma; `farabi-yoklama-dashboard` veya `farabi-api` gibi tahta/okul servislerini yeniden başlatma veya durdurma. Hafta sonu Cumartesi 13:00'dan Pazar sonuna kadar serbesttir.
 6. 🛑 **GİZLİ BİLGİLERİ VE KİMLİK BİLGİLERİNİ AÇIĞA ÇIKARMA:** Repo PUBLIC'tir. `.env`, `gizli.json`, API tokenları, şifreler, öğrenci/veli kişisel verileri (TC, telefon, devamsızlık) kesinlikle commit'lenemez, kodlara yazılamaz veya genel belgelere aktarılamaz.
 7. 🛑 **DEĞİŞİKLİKLERDEN SONRA İLGİLİ TESTLERİ ÇALIŞTIR:** Yapılan her değişiklikten sonra ilgili modülün testlerini koştur ve geçtiğini gözlerinle gör.
 8. 🛑 **YAPILMAYAN TESTLERİ YAPILMIŞ GİBİ RAPORLAMA:** Testi atlama, sonucu gizleme, çalıştırmadığın bir testi "başarılı" diye raporlama. Ölçülebilir ve doğrulanabilir kanıt sun.
@@ -51,6 +51,7 @@ Değişiklik yaptığın modüle göre ilgili test komutunu mutlaka çalıştır
 - **Lint:** Dokunduğun dosyayı `.venv-tools/bin/ruff check <dosya>` ile denetle. F821/F811/F632 hataları sıfır olmalı, mevcut uyarı sayısı artmamalı.
 - **Git Komutları:** `git sparse-checkout set/reapply` komutunu ASLA çalıştırma (izlenmeyen dizinleri silebilir).
 - **CRLF Uyarısı:** `okul/` dizini altındaki bazı dosyalar CRLF olabilir; Python ile düzenleme yaparken satır sonu formatını bozma.
+- **Karar Kaydı (`DECISIONS.md`):** Mimari karar ve kök neden kayıtları tek satır `tarih | karar | neden` biçiminde eklenir.
 
 ---
 

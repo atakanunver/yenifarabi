@@ -115,8 +115,7 @@ olarak basar.
   `pencere_kapat`) — kullanıcı kararı, yalnızca talimat modunda.
 - **`geogebra`** — localhost'taki kilitli bir `chrome --app` penceresi açar
   (onaylı istisna).
-- **`yoklama_al`** — yoklama ekranını başlatır; yalnızca 9-A'nın tam klon
-  yapısında yolu bulur, diğer tahtalarda "bulunamadı" der.
+- **`yoklama_al`** — yoklama ekranını başlatır; önce `<client>/../tahtayoklama/` (9-A tam klon), ardından `~/tahtayoklama/` (sparse-checkout tahtalar) yolunu arar (`actions/yoklama_al.py`).
 - **Açık delikler:** `youtube_video`'nun oynatma eylemi ve `eba`'nın video
   eylemi `xdg-open` ile sistem tarayıcısını açar; YouTube özetinin
   "kaydet" seçeneği `~/Desktop`'a yazar. Ayrıntı: `CLAUDE.md`, "Capability
@@ -255,9 +254,10 @@ Kitaba dayalı RAG soru-cevap kapalıdır. Kitap sayfası gösterme, kitap metni
 getirme ve YKS araması ayrı sunucu uçlarını kullanır.
 
 Kitap PDF'leri, sayfa metinleri ve YKS arşivi **sunucuda**
-hazırlanır ve tutulur (`/mnt/farabi-data/farabi/`, PostgreSQL + pgvector).
-Tahtaya bir şey kopyalanmaz; yeni bir kitap sunucuya eklendiğinde bütün
-tahtalar onu hemen görür. Hazırlama betikleri `tools/` altında ama sunucuda
+hazırlanır ve tutulur (`/mnt/farabi-data/farabi/`, PostgreSQL).
+Render ve arama sunucuda kalır; öğretmenin tahtada elle dosya açabilmesi için
+kitap PDF'lerinin yerel kopyası `~/DERSLER/<DERS>/` altına dağıtılabilir
+(`server/kitap_dagit.sh`, 2026-11-25). Hazırlama betikleri `tools/` altında ama sunucuda
 çalıştırılır; ayrıntı kök `CLAUDE.md`.
 
 Şu an 25 kitap kayıtlı (9. ve 10. sınıf çoğu ders; 11. sınıfta Coğrafya,
@@ -284,8 +284,7 @@ Fizik, Kimya, Tarih, Temel Matematik, TDE; 12. sınıfta İnkılap Tarihi).
 
 ## Proje durumu
 
-8 tahtada kurulu ve çalışıyor (9-A, 9-B, 10-A, 11-A, 11-B, 12-A, 12-B,
-fenlab). Ses kalıcı olarak Gemini Live'da (yerel ses denemesi 2026-09-28'de
+8 tahtada (9-A, 9-B, 10-A, 11-A, 11-B, 12-A, 12-B, fenlab) Farabi client kurulu ve çalışıyor (`server/tahtalar.json` toplam 9 sabit IP'li tahta içerir: `192.168.23.9–17`, 9.'su `sporodasi`). Ses kalıcı olarak Gemini Live'da (yerel ses denemesi 2026-09-28'de
 kalıcı iptal). Sunucu tarafı, dağıtım ve kurallar için kök `CLAUDE.md` ve
 `DECISIONS.md` esas.
 

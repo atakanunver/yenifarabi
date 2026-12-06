@@ -11,7 +11,7 @@
 - Yükleyicileri çalıştırmadan önce kullanıcıya sor.
 
 ## Komutlar
-`benchmark/venv` kurulu; `requirements.txt` YOK, yalnız `requirements.lock.txt` (`venv/bin/pip install -r requirements.lock.txt`).
+`benchmark/venv` 2026-11-03'te diskten kaldırıldı (RAG kalıcı iptal); yeniden çalıştırılacaksa `requirements.lock.txt` ile kurulmalıdır (`requirements.txt` YOK).
 ```bash
 venv/bin/python rag_test.py --sorular sorular.json --kitap-id 1              # gerçek server/rag.py'ye karşı
 venv/bin/python rag_test.py --sorular sorular.json --kitap-id 1 --llm-atla   # yalnız retrieval/rerank/eşik
