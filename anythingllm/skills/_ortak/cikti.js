@@ -385,7 +385,7 @@ async function dosyaKaydet(agent, tur, buffer, gorunenAd, secenekler = {}) {
   if (!lib) throw new Error("Dosya kütüphanesine ulaşılamadı.");
 
   const kayit = await lib.saveGeneratedFile({
-    fileType: normTur,
+    fileType: secenekler.fileType || normTur, // depolama adı yalnız harfli tür ister (mp3 gibi uzantılar için)
     extension: normTur,
     buffer,
     displayFilename: gorunenAd,

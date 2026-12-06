@@ -1,4 +1,7 @@
+const cikti = require("../_ortak/cikti.js");
+
 const YOL_ONEKI = /^\/srv\/dev-disk-by-uuid-[^/]+\//;
+const AZAMI_BAYT = 50 * 1024 * 1024; // sohbete indirme kartı olarak eklenecek en büyük belge
 const kisa = (y) => String(y || "").replace(YOL_ONEKI, "");
 
 async function istek(taban, yol, govde, ms) {
@@ -39,13 +42,29 @@ module.exports.runtime = {
         const metin = String(d.preview_text || "").slice(0, 3000);
         return `${d.filename} | ${kisa(d.path)} | ${d.category || ""}\n` + (metin || "(metin çıkarılamamış)") + "\nKaynak: belge arşivi, belge " + Number(id);
       }
+      if (islem === "indir") {
+        if (!id) return "id gerekli.";
+        const d = await istek(taban, `/api/documents/${Number(id)}`, null, 30000);
+        if (Number(d.size_bytes) > AZAMI_BAYT) return `${d.filename} çok büyük (${Math.round(d.size_bytes / 1048576)} MB); arşiv arayüzünden indirin.`;
+        let y;
+        try {
+          y = await fetch(`${taban}/api/files/${Number(id)}/download`, { signal: AbortSignal.timeout(120000) });
+        } catch {
+          throw new Error("Belge arşivine ulaşılamadı.");
+        }
+        if (!y.ok) throw new Error(`Arşiv hatası ${y.status}.`);
+        const buffer = Buffer.from(await y.arrayBuffer());
+        const uzantisi = (String(d.filename || "").match(/\.(\w{1,10})$/)?.[1] || "bin").toLowerCase();
+        await cikti.dosyaKaydet(this, uzantisi, buffer, d.filename || `belge-${Number(id)}.${uzantisi}`, { fileType: "arsiv" });
+        return `Dosya hazır: "${d.filename}". İndirme kartı sohbette gösterildi.`;
+      }
       if (islem === "sor") {
         if (!sorgu) return "sorgu gerekli.";
         const d = await istek(taban, "/api/ask", { question: sorgu, ...suz }, 120000);
         const k = (d.sources || []).slice(0, 5).map((x, i) => `[${i + 1}] ${x.id} | ${x.filename}`).join("\n");
         return `${d.answer || "Cevap yok."}\n\nKaynaklar (cevap küçük modelden, doğrula):\n${k}`;
       }
-      return "islem ara, belge veya sor olmalı.";
+      return "islem ara, belge, indir veya sor olmalı.";
     } catch (e) {
       return e.message;
     }

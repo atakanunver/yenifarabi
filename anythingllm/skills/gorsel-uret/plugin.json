@@ -4,7 +4,7 @@
   "name": "Görsel Üret",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Kullanıcı bir görsel, resim, afiş veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). Görselin üzerinde başlık veya yazı istenirse onu prompt'a YAZMA, 'yazi' alanına koy: yapay zekâ yazıyı bozuk çizer, yazı kodla basılır. Günlük hak sınırlıdır.",
+  "description": "Kullanıcı bir görsel, resim, afiş, takvim görseli veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). prompt buluta (yapay zekâ görsel servisine) gider: ÖĞRENCİ ADLARINI prompt'a ASLA yazma, 'yazi' alanına koy; yazi buluta gitmez, görselin üstüne kodla düzgün Türkçe harflerle basılır. Başlık, tarih, rakam gibi diğer yazılar prompt'ta kalabilir. Günlük hak sınırlıdır.",
   "author": "Farabi",
   "license": "MIT",
   "setup_args": {
@@ -26,15 +26,15 @@
       "call": "{\"prompt\": \"okul bahçesinde kitap okuyan öğrenciler\"}"
     },
     {
-      "prompt": "üstünde '9-B Bilim Şenliği' yazan bir afiş görseli üret",
-      "call": "{\"prompt\": \"renkli bilim şenliği afişi, deney tüpleri ve yıldızlar\", \"yazi\": \"9-B Bilim Şenliği\"}"
+      "prompt": "Ayşe Yılmaz için 'Ayın Öğrencisi' tebrik görseli üret",
+      "call": "{\"prompt\": \"ayın öğrencisi tebrik afişi, kutlama, yıldızlar ve konfeti\", \"yazi\": \"Ayın Öğrencisi: Ayşe Yılmaz\"}"
     }
   ],
   "entrypoint": {
     "file": "handler.js",
     "params": {
       "prompt": {
-        "description": "Üretilecek görselin tarifi (Türkçe olabilir, en çok 2000 karakter)",
+        "description": "Üretilecek görselin tarifi (buluta gider; öğrenci adı İÇERMEZ). En çok 2000 karakter.",
         "type": "string"
       },
       "tur": {
@@ -42,7 +42,7 @@
         "type": "string"
       },
       "yazi": {
-        "description": "Görselin üst bandına kodla basılacak başlık/metin (isteğe bağlı, en çok 120 karakter; Türkçe harfler bozulmaz). Prompt'a yazı ekleme.",
+        "description": "Öğrenci adları ve tam doğru yazılması gereken kısa metin (isteğe bağlı, en çok 120 karakter): buluta gitmez, görselin üst bandına kodla basılır.",
         "type": "string"
       }
     }

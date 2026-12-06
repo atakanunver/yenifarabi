@@ -31,8 +31,9 @@ module.exports.runtime = {
     if (!TURLER.has(tur)) tur = "serbest";
     yazi = typeof yazi === "string" ? yazi.trim() : "";
     if (yazi.length > 120) return "Görsel üzerindeki yazı en çok 120 karakter olabilir; kısaltın.";
-    // Yazıyı yapay zekâ bozuk çizer: model yazısız çizer, yazı sonra kodla (Türkçe yazı tipiyle) basılır.
-    prompt = yazi ? `${prompt.trim()}. Görselde hiçbir yazı, harf veya rakam olmasın.` : prompt.trim();
+    // Prompt olduğu gibi buluta gider (takvim rakamı vb. yazıyı yapay zekâ çizebilir).
+    // Öğrenci adları prompt'a değil 'yazi'ya konur: buluta gitmez, sonra kodla (Türkçe yazı tipiyle) basılır.
+    prompt = prompt.trim();
 
     const aibitat = this.super || {};
     const pendingId = randomUUID();

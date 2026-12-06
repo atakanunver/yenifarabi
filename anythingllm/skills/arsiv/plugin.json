@@ -4,7 +4,7 @@
   "name": "Okul belge arşivi",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Okulun belge arşivinde (fatura, resmî yazı, Excel, PDF, eski yıl evrakı; ~190 bin belge) arama yapar, belge metnini okur veya arşiv belgelerinden kaynaklı cevap üretir. Veri tabanında olmayan dosya ve evrak soruları için kullan. Öğrenci/personel/ÖSYM sayıları için sql-sorgu kullan, bunu kullanma. Örnekler: 2019 yerleştirme sonuçları dosyasını bul, şu faturanın metnini göster, arşivde iş sağlığı güvenliği kurulu yazısı var mı.",
+  "description": "Okulun belge arşivinde (fatura, resmî yazı, Excel, PDF, eski yıl evrakı; ~190 bin belge) arama yapar, belge metnini okur, belgeyi indirme kartıyla sohbete ekler (islem=indir) veya arşiv belgelerinden kaynaklı cevap üretir. Veri tabanında olmayan dosya ve evrak soruları için kullan. Öğrenci/personel/ÖSYM sayıları için sql-sorgu kullan, bunu kullanma. Örnekler: 2019 yerleştirme sonuçları dosyasını bul, şu faturanın metnini göster, arşivde iş sağlığı güvenliği kurulu yazısı var mı.",
   "author": "Farabi",
   "author_url": "",
   "license": "MIT",
@@ -19,14 +19,15 @@
   "examples": [
     { "prompt": "Arşivde 2019 yerleştirme sonuçlarını ara", "call": "{\"islem\": \"ara\", \"sorgu\": \"2019 yerleştirme sonuçları\"}" },
     { "prompt": "12345 numaralı arşiv belgesinin metnini göster", "call": "{\"islem\": \"belge\", \"id\": 12345}" },
+    { "prompt": "12345 numaralı arşiv belgesini indir", "call": "{\"islem\": \"indir\", \"id\": 12345}" },
     { "prompt": "Arşive göre kurum yangın tatbikatı ne zaman yapılmış", "call": "{\"islem\": \"sor\", \"sorgu\": \"yangın tatbikatı ne zaman yapıldı\"}" }
   ],
   "entrypoint": {
     "file": "handler.js",
     "params": {
-      "islem": { "type": "string", "description": "ara (dosya listesi) | belge (id ile metin) | sor (arşivden kaynaklı cevap, yalnız yön gösterir)." },
+      "islem": { "type": "string", "description": "ara (dosya listesi) | belge (id ile metin) | indir (id ile dosyanın kendisi, sohbette indirme kartı) | sor (arşivden kaynaklı cevap, yalnız yön gösterir)." },
       "sorgu": { "type": "string", "description": "ara ve sor için zorunlu: arama metni veya soru." },
-      "id": { "type": "number", "description": "belge işleminde zorunlu: arşiv belge numarası (ara sonucundan)." },
+      "id": { "type": "number", "description": "belge ve indir işleminde zorunlu: arşiv belge numarası (ara sonucundan)." },
       "uzanti": { "type": "string", "description": "YALNIZCA kullanıcı dosya türü söylediyse: .pdf gibi. Excel için doldurma (.xls ve .xlsx ayrı sayılır, eşleşme kaçar)." },
       "kategori": { "type": "string", "description": "İsteğe bağlı: fatura_mali, resmi_yazi_ebys, personel_bordro, ogrenci_isleri, rehberlik, egitim_ders, diger..." }
     }
