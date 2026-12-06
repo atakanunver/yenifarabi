@@ -194,20 +194,6 @@
   </div>
 
   <div class="ui-sutun-yan">
-    {% if okunmamis_duyurular is defined and okunmamis_duyurular %}
-    <section class="kart sari">
-      <h2>{{ ikon('duyuru') }} Okunmamış duyurular <span class="etiket sari">{{ okunmamis_duyurular|length }}</span></h2>
-      {% for d in okunmamis_duyurular %}
-      <div class="duyuru-satir">
-        <b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yazar }} · {{ d.yayin|tarih }}</span>
-        <div class="kucuk" style="margin:.25rem 0 .45rem; line-height:1.45; white-space:pre-line;">{{ d.metin }}</div>
-        <form method="post" action="/ogretmen/duyuru/{{ d.id }}/okudum"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus ikincil kucuk">{{ ikon('onay', 'kucuk') }} Okudum</button></form>
-      </div>
-      {% endfor %}
-      <p class="kucuk" style="margin:.55rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
-    </section>
-    {% endif %}
-
     {% if not_acik is defined and not_acik %}
     <section class="kart">
       <h2>{{ ikon('not') }} Hızlı not <a href="/ogretmen/not">Notlarım</a></h2>
@@ -261,6 +247,25 @@
       </ul>
     </section>
 
+    {% include "_belirli_gunler.html" %}
+    {% include "_gunun_bilgisi.html" %}
+
+    {% if okunmamis_duyurular is defined and okunmamis_duyurular %}
+    <details class="kart sari">
+      <summary style="display:flex;align-items:center;gap:.45rem;"><b>{{ ikon('duyuru', 'kucuk') }} Okunmamış duyurular</b> <span class="etiket sari">{{ okunmamis_duyurular|length }}</span></summary>
+      <div style="margin-top:.55rem">
+      {% for d in okunmamis_duyurular %}
+      <div class="duyuru-satir">
+        <b>{{ d.baslik }}</b> <span class="soluk kucuk">{{ d.yazar }} · {{ d.yayin|tarih }}</span>
+        <div class="kucuk" style="margin:.25rem 0 .45rem; line-height:1.45; white-space:pre-line;">{{ d.metin }}</div>
+        <form method="post" action="/ogretmen/duyuru/{{ d.id }}/okudum"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus ikincil kucuk">{{ ikon('onay', 'kucuk') }} Okudum</button></form>
+      </div>
+      {% endfor %}
+      <p class="kucuk" style="margin:.55rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
+      </div>
+    </details>
+    {% endif %}
+
     <details class="kart">
       <summary style="display:flex;align-items:center;gap:.45rem;"><b>{{ ikon('duyuru', 'kucuk') }} Yayındaki duyurular</b>{% if duyurular %} <span class="etiket">{{ duyurular|length }}</span>{% endif %}{% if duyuru_okunmamis|default(0) %} <span class="etiket sari">{{ duyuru_okunmamis }} yeni</span>{% endif %}</summary>
       <ul class="liste" style="margin-top:.5rem">
@@ -273,9 +278,6 @@
       </ul>
       <p class="kucuk" style="margin:.5rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
     </details>
-
-    {% include "_belirli_gunler.html" %}
-    {% include "_gunun_bilgisi.html" %}
   </div>
 </div>
 </div>
