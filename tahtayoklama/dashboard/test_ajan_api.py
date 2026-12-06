@@ -736,20 +736,6 @@ class TestGorsel(_Temel):
                     _calistir(ajan_api.gorsel_arsiv_dosya(_istek(basliklar=self._hdr()), kotu))
                 self.assertEqual(c.exception.status_code, 404)
 
-    def test_arsiv_dosyasi_yazili(self):
-        with tempfile.TemporaryDirectory() as td, patch.object(gorsel, "GORSEL_DIZINI", Path(td)), \
-                patch.object(gorsel, "yazi_bas", return_value=b"YAZILI") as bas:
-            ad = "2026-12-06_1017_serbest.png"
-            (Path(td) / "2026-12-06").mkdir()
-            (Path(td) / "2026-12-06" / ad).write_bytes(b"HAM")
-            y = _calistir(ajan_api.gorsel_arsiv_dosya(_istek(basliklar=self._hdr()), ad, yazi="9-B Şubat"))
-            self.assertEqual((y.body, y.media_type), (b"YAZILI", "image/png"))
-            bas.assert_called_once_with(b"HAM", "9-B Şubat")
-            bas.side_effect = gorsel.GorselHatasi("Yazı en çok 120 karakter olabilir.")
-            with self.assertRaises(HTTPException) as c:
-                _calistir(ajan_api.gorsel_arsiv_dosya(_istek(basliklar=self._hdr()), ad, yazi="x" * 121))
-            self.assertEqual(c.exception.status_code, 400)
-
     def test_arsiv_dosyasi_anahtarsiz_401(self):
         with self.assertRaises(HTTPException) as c:
             _calistir(ajan_api.gorsel_arsiv_dosya(_istek(), "2026-12-06_1017_serbest.png"))

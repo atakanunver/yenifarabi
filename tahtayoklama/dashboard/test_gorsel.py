@@ -641,18 +641,3 @@ class TestGenelListe(unittest.TestCase):
              mock.patch.dict(gorsel_panel._is, {}):
             asyncio.run(gorsel_panel._uret('serbest', 'kırmızı tesla'))
         ai.assert_called_once_with('kırmızı tesla', ham=True)
-
-    def test_yazi_bas_ust_bantta_bozulmaz(self):
-        """Yazıyı yapay zekâ değil kod basar (DejaVu, Türkçe harfler): üst bant değişir, alt kısım aynı kalır."""
-        ham = _png((1536, 1024), (200, 30, 30))
-        sonuc = Image.open(io.BytesIO(gorsel.yazi_bas(ham, 'ŞÜKRÜ ĞÜLİZ IŞIK — İçöz Çağrı Ilgaz 9-B')))
-        self.assertEqual(sonuc.size, (1536, 1024))
-        ust = sonuc.convert('RGB').crop((0, 0, 1536, 120))
-        alt = sonuc.convert('RGB').crop((0, 900, 1536, 1024))
-        self.assertGreater(len(ust.getcolors(1 << 16) or [0, 0]), 2)  # yazı + bant pikselleri
-        self.assertEqual(alt.getcolors(), [(1536 * 124, (200, 30, 30))])
-
-    def test_yazi_bas_gecersiz_metin(self):
-        for metin in ('', '   ', 'x' * 121):
-            with self.subTest(n=len(metin)), self.assertRaises(gorsel.GorselHatasi):
-                gorsel.yazi_bas(_png(), metin)

@@ -4,7 +4,7 @@
   "name": "Görsel Üret",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Kullanıcı bir görsel, resim, afiş, takvim görseli veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). prompt buluta (yapay zekâ görsel servisine) gider: ÖĞRENCİ ADLARINI prompt'a ASLA yazma, 'yazi' alanına koy; yazi buluta gitmez, görselin üstüne kodla düzgün Türkçe harflerle basılır. Başlık, tarih, rakam gibi diğer yazılar prompt'ta kalabilir. Günlük hak sınırlıdır.",
+  "description": "Kullanıcı bir görsel, resim, afiş, takvim görseli veya çizim üretmeni istediğinde kullan. Görseli üretir ve sohbette kart olarak gösterir (indirilebilir). Görselde olması istenen yazıları (ad soyad, başlık, tarih, rakam) prompt'a tırnak içinde aynen yaz. Günlük hak sınırlıdır.",
   "author": "Farabi",
   "license": "MIT",
   "setup_args": {
@@ -27,22 +27,18 @@
     },
     {
       "prompt": "Ayşe Yılmaz için 'Ayın Öğrencisi' tebrik görseli üret",
-      "call": "{\"prompt\": \"ayın öğrencisi tebrik afişi, kutlama, yıldızlar ve konfeti\", \"yazi\": \"Ayın Öğrencisi: Ayşe Yılmaz\"}"
+      "call": "{\"prompt\": \"ayın öğrencisi tebrik afişi, kutlama, yıldızlar ve konfeti; üstte 'Ayın Öğrencisi: Ayşe Yılmaz' yazsın\"}"
     }
   ],
   "entrypoint": {
     "file": "handler.js",
     "params": {
       "prompt": {
-        "description": "Üretilecek görselin tarifi (buluta gider; öğrenci adı İÇERMEZ). En çok 2000 karakter.",
+        "description": "Üretilecek görselin tarifi ve görselde yazacak metin (Türkçe olabilir, en çok 2000 karakter)",
         "type": "string"
       },
       "tur": {
         "description": "serbest (varsayılan), manuel veya arka_plan",
-        "type": "string"
-      },
-      "yazi": {
-        "description": "Öğrenci adları ve tam doğru yazılması gereken kısa metin (isteğe bağlı, en çok 120 karakter): buluta gitmez, görselin üst bandına kodla basılır.",
         "type": "string"
       }
     }
