@@ -12,26 +12,36 @@ buraya şifre yazılmaz.
 
 1. **Vestel akıllı tahtalar** (Pardus ETAP GNU/Linux, hostname
    `vestel<düzey><şube>` deseninde — ör. `vestel9a`, ağ `192.168.23.0/24`,
-   VLAN/güvenlik duvarı yok). **Sayım:** ağda 11 fiziksel tahta; **8'inde**
-   Farabi client kurulu (aşağıdaki tablo = `config_dagit.sh`'in varsayılan
-   hedef listesi), 8'in **7'si** sınıf, 8.'si `fenlab`. Kalan 2 tahta
-   (`.234`, `.236`) `server/tahtalar.json`'da `tahta-NNN` geçici
-   adıyla kayıtlı, sınıfı atanmamış, client kurulu değil. Eski 9-B (`.239`,
-   MAC `…:5c:a9`) 2026-10-14'te söküldü; yerine `.235`'teki tahta 9-B oldu. Eski 9-B donanımı 2026-10-18'den
-   beri spor odasında `sporodasi` (`.239`, sınıfsız). Kurulum tarihleri
+   VLAN/güvenlik duvarı yok). **Sayım:** ağda 9 tahta, hepsi
+   `server/tahtalar.json`'da kayıtlı (7 sınıf + `fenlab` + `sporodasi`; eski
+   geçici `tahta-234`/`tahta-236` kayıtları kaldırıldı, o IP'ler artık yok).
+   İlk 8'inde (7 sınıf + `fenlab`) Farabi client kurulu (aşağıdaki tablo =
+   `config_dagit.sh`'in varsayılan hedef listesi); `sporodasi` sınıfsızdır,
+   client durumu doğrulanmadı. Eski 9-B donanımı (MAC `…:5c:a9`) 2026-10-14'te
+   söküldü; 2026-10-18'den beri spor odasında `sporodasi`. Kurulum tarihleri
    ve ayrıntıları DECISIONS.md'de.
 
    | Sınıf/Ad | IP             | Hostname  | Yoklama | Farabi client |
    |----------|----------------|-----------|---------|---------------|
-   | 9-A      | 192.168.23.249 | vestel9a  | evet (Farabi client venv'ini paylaşır) | evet (pilot; tam klon yapısı `~/farabi/repo`) |
-   | 9-B      | 192.168.23.235 | vestel9b  | evet | evet (2026-10-14 tahta değişti, eski .239) |
-   | 10-A     | 192.168.23.242 | vestel10a | evet | evet |
-   | 11-A     | 192.168.23.228 | vestel11a | evet | evet |
-   | 11-B     | 192.168.23.233 | vestel11b | evet | evet |
-   | 12-A     | 192.168.23.226 | vestel12a | evet | evet |
-   | 12-B     | 192.168.23.240 | vestel12b | evet | evet |
-   | fenlab   | 192.168.23.244 | fenlab    | evet (7 sınıfın rosterı birden; dashboard'da sınıf atanmamış) | evet |
-   | sporodasi | 192.168.23.239 | sporodasi | sınıfsız (fenlab gibi ortak; dashboard'da `sinif_id` NULL) | doğrulanmadı |
+   | 9-A      | 192.168.23.9 | vestel9a  | evet (Farabi client venv'ini paylaşır) | evet (pilot; tam klon yapısı `~/farabi/repo`) |
+   | 9-B      | 192.168.23.10 | vestel9b  | evet | evet (2026-10-14 tahta değişti) |
+   | 10-A     | 192.168.23.11 | vestel10a | evet | evet |
+   | 11-A     | 192.168.23.12 | vestel11a | evet | evet |
+   | 11-B     | 192.168.23.13 | vestel11b | evet | evet |
+   | 12-A     | 192.168.23.14 | vestel12a | evet | evet |
+   | 12-B     | 192.168.23.15 | vestel12b | evet | evet |
+   | fenlab   | 192.168.23.16 | fenlab    | evet (7 sınıfın rosterı birden; dashboard'da sınıf atanmamış) | evet |
+   | sporodasi | 192.168.23.17 | sporodasi | sınıfsız (fenlab gibi ortak; dashboard'da `sinif_id` NULL) | doğrulanmadı |
+
+   **Sabit IP bloğu (2026-11-29):** tahtalar DHCP yerine sabit IP kullanır
+   (`192.168.23.9–19`, /21, ağ geçidi 192.168.16.1, DNS 195.175.37.137/138);
+   yukarıdaki tablo bu değerleri gösterir; **tüm tahtalara uygulandı**
+   (2026-12-06, kullanıcı doğrulaması; fenlab `.16` 2026-12-03'te canlı
+   doğrulandı). `sporodasi` (`.17`) çoğu gün kapalıdır. `fenlab` genelde boş
+   sınıf olduğundan denemeler orada yapılır; tahtası açık kalır ama elektrik
+   kesintisinde veya bazen kapalı olabilir. Bir tahtaya ulaşılamıyorsa önce
+   tahtanın açık olduğunu doğrula, hemen arıza sayma. Tahta tarafı ayar:
+   `etapadmin` + `sudo nmcli con mod <bağlantı> ipv4.method manual ...`.
 
    ⚠️ **fenlab'ın `derslik` değeri `"fenlab"`** — Farabi sınıf düzeyini
    `derslik`ten çıkarıyor (`10-A` → 10. sınıf); `"fenlab"` bir düzeye
