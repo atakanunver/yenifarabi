@@ -41,7 +41,8 @@ async function sorgula(sorgu, ayar, azamiSatir) {
 }
 
 function tabloMetni(veri, azamiKarakter = 12000) {
-  if (!veri.satirlar.length) return "Sorgu çalıştı, eşleşen kayıt yok.";
+  if (!veri.satirlar.length)
+    return "Sorgu çalıştı, eşleşen kayıt yok. Bu sonuç kesin: ara() büyük/küçük harf ve Türkçe karakter duyarsızdır; aynı aramayı başka yazımla (LIKE, büyük harf vb.) tekrarlama, kullanıcıya bulunamadığını söyle.";
   const satirlar = [veri.kolonlar.join(" | ")];
   for (const s of veri.satirlar) satirlar.push(s.map((h) => (h === null || h === undefined ? "" : String(h))).join(" | "));
   let metin = satirlar.join("\n");
