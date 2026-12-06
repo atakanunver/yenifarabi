@@ -33,6 +33,43 @@
 
 <div class="ui-iki-sutun">
   <div class="ui-sutun-ana">
+    <section class="kart">
+      <h2>{{ ikon('daha') }} Araçlar ve raporlar</h2>
+      <ul class="ui-grup">
+        <li>
+          <a class="ui-satir" href="/ogretmen/deneme">
+            <span class="ui-satir-ikon">{{ ikon('grafik') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Deneme sonuçları</span><span class="ui-satir-alt">Sınıf karneleri ve eksik kazanımlar</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/liderlik">
+            <span class="ui-satir-ikon">{{ ikon('kupa') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Yarışmalar bu hafta</span>
+              <span class="ui-satir-alt">{% if liderlik_pano is defined and liderlik_pano %}{% for s in liderlik_pano %}{{ s.sinif }} ({{ s.katilan }}/{{ s.mevcut }}){% if s.lider %} · lider <b>{{ s.lider }}</b>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% else %}Soru Maratonu ve Bilgi Arenası{% endif %}</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/ogretmen/tahtaya-gonder">
+            <span class="ui-satir-ikon">{{ ikon('tahta') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Tahtaya dosya gönder</span><span class="ui-satir-alt">Sınıf akıllı tahtasına hızlı aktarım</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        <li>
+          <a class="ui-satir" href="/static/farabi-kilavuz.html">
+            <span class="ui-satir-ikon">{{ ikon('bilgi') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Farabi kullanma kılavuzu</span><span class="ui-satir-alt">Akıllı tahta asistanı rehberi</span></span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
     {% if canli_ders is defined and canli_ders %}
     {% set c = canli_ders %}
     {% set devam = canli_durum == 'devam' %}
@@ -236,43 +273,6 @@
       </ul>
       <p class="kucuk" style="margin:.5rem 0 0;"><a href="/duyurular">Tüm duyurular →</a></p>
     </details>
-
-    <section class="kart">
-      <h2>{{ ikon('daha') }} Araçlar ve raporlar</h2>
-      <ul class="ui-grup">
-        <li>
-          <a class="ui-satir" href="/ogretmen/deneme">
-            <span class="ui-satir-ikon">{{ ikon('grafik') }}</span>
-            <span class="ui-satir-govde"><span class="ui-satir-baslik">Deneme sonuçları</span><span class="ui-satir-alt">Sınıf karneleri ve eksik kazanımlar</span></span>
-            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
-          </a>
-        </li>
-        <li>
-          <a class="ui-satir" href="/ogretmen/liderlik">
-            <span class="ui-satir-ikon">{{ ikon('kupa') }}</span>
-            <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">Yarışmalar bu hafta</span>
-              <span class="ui-satir-alt">{% if liderlik_pano is defined and liderlik_pano %}{% for s in liderlik_pano %}{{ s.sinif }} ({{ s.katilan }}/{{ s.mevcut }}){% if s.lider %} · lider <b>{{ s.lider }}</b>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}{% else %}Soru Maratonu ve Bilgi Arenası{% endif %}</span>
-            </span>
-            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
-          </a>
-        </li>
-        <li>
-          <a class="ui-satir" href="/ogretmen/tahtaya-gonder">
-            <span class="ui-satir-ikon">{{ ikon('tahta') }}</span>
-            <span class="ui-satir-govde"><span class="ui-satir-baslik">Tahtaya dosya gönder</span><span class="ui-satir-alt">Sınıf akıllı tahtasına hızlı aktarım</span></span>
-            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
-          </a>
-        </li>
-        <li>
-          <a class="ui-satir" href="/static/farabi-kilavuz.html">
-            <span class="ui-satir-ikon">{{ ikon('bilgi') }}</span>
-            <span class="ui-satir-govde"><span class="ui-satir-baslik">Farabi kullanma kılavuzu</span><span class="ui-satir-alt">Akıllı tahta asistanı rehberi</span></span>
-            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
-          </a>
-        </li>
-      </ul>
-    </section>
 
     {% include "_belirli_gunler.html" %}
     {% include "_gunun_bilgisi.html" %}
