@@ -1,14 +1,14 @@
 [
-  {"heading": "Sunucu sağlığı", "message": "@agent Okul sunucularının şu anki durumunu kontrol et; çalışmayan ya da dikkat isteyen bir şey varsa öne çıkararak özetle."},
-  {"heading": "Bugünkü zil", "message": "@agent Bugünün zil programını göster ve bir sonraki ziline ne kadar kaldığını söyle."},
-  {"heading": "Kamera kayıtları", "message": "@agent Kamera kayıtlarının durumuna bak: hangi kameralar kayıt alıyor, kayıt eksiği ya da disk sorunu var mı?"},
-  {"heading": "Duyuru taslağı", "message": "@agent Yayındaki duyuruları listele; ardından önümüzdeki hafta için veli toplantısı hatırlatan kısa bir duyuru taslağı hazırla."},
-  {"heading": "Arşivde ara", "message": "@agent Arşivde geçen yıl yapılan 23 Nisan töreninin programını bul ve bu yıl için buna benzer bir duyuru taslağı hazırla."},
-  {"heading": "Sınıf mevcutları", "message": "@agent Okuldaki her sınıfın öğrenci sayısını ve sınıf öğretmenini tablo halinde göster; en kalabalık üç sınıfı ayrıca belirt."},
-  {"heading": "Devamsızlık analizi", "message": "@agent Bu ay en çok devamsızlık yapılan sınıfları sırala ve hangi günlerde yoğunlaştığını özetle."},
-  {"heading": "Ders programı", "message": "@agent 10-A sınıfının haftalık ders programını çıkar ve boş kalan saatleri göster."},
-  {"heading": "SMS durumu", "message": "@agent Son gönderilen SMS'lerin teslim durumunu özetle; başarısız olan varsa nedenini belirt."},
-  {"heading": "Veli SMS taslağı", "message": "@agent Yarınki gezi için velilere gidecek kısa ve net bir SMS taslağı hazırla."},
-  {"heading": "Anons taslağı", "message": "@agent Okul genelinde çalınacak, yangın tatbikatını duyuran kısa bir anons metni taslağı hazırla."},
-  {"heading": "Afiş görseli", "message": "@agent Okulun kitap okuma haftası için sade ve renkli bir afiş görseli taslağı hazırla."}
+  {"heading": "Sınıf listesi", "message": "@agent 9-A sınıf listesini okul numarası sırasıyla göster ve Excel dosyası olarak ver."},
+  {"heading": "TC'li sınıf listesi", "message": "@agent 10-A sınıfının öğrenci listesini okul no, ad soyad ve TC kimlik numarasıyla tablo halinde çıkar; Excel olarak ver."},
+  {"heading": "Veli iletişim listesi", "message": "@agent 11-B sınıfındaki öğrencilerin anne ve baba adlarını ve telefon numaralarını tek tabloda listele; Excel olarak ver."},
+  {"heading": "Öğrenci sorgula", "message": "@agent Bir öğrenciyi sorgulamak istiyorum. Önce adını veya okul numarasını sor; sonra sınıfını, TC kimlik numarasını, doğum tarihini, telefonunu ve veli bilgilerini göster."},
+  {"heading": "Veli sorgula", "message": "@agent Bir veliyi sorgulamak istiyorum. Önce veli adını sor; sonra hangi öğrencinin velisi olduğunu, öğrencinin sınıfını, yakınlık derecesini ve velinin telefonunu göster."},
+  {"heading": "Öğretmen sorgula", "message": "@agent Bir öğretmeni sorgulamak istiyorum. Önce adını sor; sonra branşını, telefonunu, e-postasını, haftalık ders saatini ve bugünkü derslerini göster."},
+  {"heading": "Öğretmen rehberi", "message": "@agent Tüm öğretmenlerin ad soyad, branş ve telefon listesini branşa göre sıralı çıkar; PDF olarak ver."},
+  {"heading": "Personel TC listesi", "message": "@agent Tüm personelin ad soyad, görev, branş ve TC kimlik numarası listesini Excel olarak ver."},
+  {"heading": "Boştaki öğretmenler", "message": "@agent Şu anki ders saatinde dersi olmayan öğretmenleri listele; boş derse görevlendirme yapacağım."},
+  {"heading": "Sınıf mevcutları", "message": "@agent Her sınıfın öğrenci sayısını kız/erkek ayrımıyla tablo halinde göster ve okul toplamını ver."},
+  {"heading": "Alınmayan yoklamalar", "message": "@agent Bugün yoklaması alınmamış dersleri sınıf ve ders saatine göre listele."},
+  {"heading": "Bu ay yapılacaklar", "message": "@agent Müdür el kitabına göre bu ay yapmam gereken işleri son tarih ve sorumlusuyla, önceliğe göre sıralı göster."}
 ]
