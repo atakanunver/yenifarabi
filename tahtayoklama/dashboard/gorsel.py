@@ -658,6 +658,7 @@ def durum_oku() -> dict:
     varsayilan = {
         "onayli_arka_plan": None, "aday_arka_plan": None, "hafta": None, "onay_zamani": None,
         "uretim": {"tarih": None, "sayi": 0}, "gonderim_gunlugu": [], "hafta_kartlari": {},
+        "hafta_gonderilen": {},
     }
     try:
         return {**varsayilan, **json.loads(DURUM_YOLU.read_text(encoding="utf-8"))}

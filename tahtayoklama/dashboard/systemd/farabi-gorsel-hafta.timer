@@ -1,8 +1,9 @@
 [Unit]
-Description=Haftalık birincilerin kartı — Pazartesi 06:10
+Description=Haftalık birincilerin kartı — Pazartesi 08:50 (1. teneffüs), kapalı tahtalar için 10:30 tekrar
 
 [Timer]
-OnCalendar=Mon *-*-* 06:10:00 Europe/Istanbul
+OnCalendar=Mon *-*-* 08:50:00 Europe/Istanbul
+OnCalendar=Mon *-*-* 10:30:00 Europe/Istanbul
 Persistent=true
 
 [Install]

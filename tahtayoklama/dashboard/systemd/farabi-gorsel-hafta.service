@@ -1,5 +1,5 @@
 [Unit]
-Description=Farabi haftalık birincilerin kartını üret (veri/gorseller/; tahtaya göndermez)
+Description=Farabi haftalık birincilerin kartını üret, tahtalara ve panoya gönder
 After=network-online.target farabi-okul.service
 
 [Service]

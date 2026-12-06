@@ -3,7 +3,7 @@
 Arka plan yapay zekâdan (isimsiz prompt) gelir; ad/sınıf Pillow ile burada basılır (gorsel.py).
 Üretim ~22 sn sürer: arka plan görevi olarak koşar, sayfa /gorsel/durum'u yoklar. Aynı anda tek üretim.
 Kartlar: önizleme (kazananlar GEÇİCİ), onay, görsel arşivi (veri/gorseller/), seçili tahtalara ELLE gönderim,
-tüm tahtalarda geri alma. Otomatik gönderim YOK; haftalık kartı scripts/hafta_karti_uret.py yalnız arşive bırakır.
+tüm tahtalarda geri alma. Haftalık kartı scripts/hafta_karti_uret.py (Pzt timer) üretir, tahtalara ve panoya gönderir.
 Eylemler uzaktan_denetim'e yazılır (öğrenci adı/prompt yazılmaz). Öğrenci adı loga yazılmaz.
 """
 

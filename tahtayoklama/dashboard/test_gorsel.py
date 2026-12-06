@@ -247,18 +247,22 @@ def _kaz(kesin=True, dolu=True):
 
 
 class TestHaftaKarti(_Ortak):
-    def _kos(self, kaz, ai=None, **kw):
+    def _kos(self, kaz, ai=None, kapali=(), **kw):
         ai = ai or mock.Mock(return_value=_png())
         from scripts import duvar_kagidi
+        g = mock.AsyncMock(side_effect=lambda a, y: {"tahta": a, "basarili": a not in kapali, "detay": "x"})
+        pano = mock.AsyncMock(return_value={"tahta": "Pano (Kiosk)", "basarili": True, "detay": "x"})
         with mock.patch.object(gorsel, "hafta_kazananlari", return_value=kaz), \
              mock.patch.object(gorsel, "ai_arka_plan", ai), \
-             mock.patch.object(duvar_kagidi, "gonder", mock.AsyncMock()) as g, \
+             mock.patch("tahta_kaydi.tahtalari_yukle", return_value=[{"ad": "a"}, {"ad": "b"}]), \
+             mock.patch.object(duvar_kagidi, "gonder", g), \
+             mock.patch.object(duvar_kagidi, "panoya_gonder", pano), \
              mock.patch.object(duvar_kagidi, "geri_al", mock.AsyncMock()) as ga, \
              mock.patch("ssh_istemci.komut_calistir", mock.AsyncMock()) as ssh:
             kod = hafta_karti_uret.calistir(**kw)
-        g.assert_not_called()
         ga.assert_not_called()
         ssh.assert_not_called()
+        self.gonderilen = [c.args[0] for c in g.await_args_list] + ["pano"] * pano.await_count
         return kod, ai
 
     def test_aday_yok(self):
@@ -280,6 +284,18 @@ class TestHaftaKarti(_Ortak):
         self.assertEqual(len([x for x in gorsel.arsiv_listele() if x["tur"] == "hafta-kart"]), 1)
         self._kos(_kaz(), zorla=True)
         self.assertEqual(len([x for x in gorsel.arsiv_listele() if x["tur"] == "hafta-kart"]), 2)
+
+    def test_kart_tahtalara_ve_panoya_gider_kapali_tahta_sonra_alir(self):
+        kod, _ = self._kos(_kaz(), kapali=("b",))
+        self.assertEqual(kod, 1)  # b kapalı: timer başarısız görünür
+        self.assertEqual(sorted(self.gonderilen), ["a", "b", "pano"])
+        self.assertEqual(gorsel.durum_oku()["hafta_gonderilen"]["2026-11-02"], ["Pano (Kiosk)", "a"])
+        kod, ai = self._kos(_kaz())  # ikinci çalışma: kart yeniden üretilmez, yalnız b'ye gider
+        self.assertEqual((kod, self.gonderilen), (0, ["b"]))
+        ai.assert_not_called()
+        self.assertEqual(self._kos(_kaz())[0], 0)  # herkes almış: gönderim yok
+        self.assertEqual(self.gonderilen, [])
+        self.assertEqual(len(gorsel.durum_oku()["gonderim_gunlugu"]), 4)
 
     def test_onayli_arka_plan_kullanilir_ve_sinir(self):
         gorsel.aday_kaydet(_png())
