@@ -86,7 +86,8 @@ Ders programı yalnızca hafta içi (gun 1-5) vardır. En fazla 200 satır döne
   JOIN veli_ogrenci vo ON vo.okul_no=o.okul_no JOIN veli v ON v.id=vo.veli_id WHERE ara(o.ad_soyad,'çağla')
 - Öğrencinin/velinin TC kimliği veya sınıf TC listesi: SELECT okul_no, ad_soyad, sinif, ogrenci_tc, anne_tc, baba_tc FROM ogrenci_genis WHERE ara(ad_soyad,'çağla')
 - ÖSYM/YKS soruları (doğrulanmış sorgular; sütun UYDURMA, yalnız şemadakileri kullan):
-  yerleşen sayısı → SELECT yil, yerlesen, mezun, sinava_giren FROM osym_ozet ORDER BY yil   (4 yıllık/2 yıllık ayrımı veride YOK, söyleme; yerleşen = o yılın toplamı)
+  yerleşen sayısı → SELECT yil, yerlesen, mezun, sinava_giren FROM osym_ozet ORDER BY yil   (yerleşen = o yılın toplamı)
+  4 yıllık / 2 yıllık → puan_turu SAY|SÖZ|EA|DİL = 4 yıllık (lisans), TYT = 2 yıllık (önlisans, MYO): SELECT yil, CASE WHEN puan_turu LIKE 'TYT%' OR puan_turu LIKE 'YGS%' THEN '2 yıllık' ELSE '4 yıllık' END AS tur, count(DISTINCT tc_kimlik) FROM osym_yerlestirme GROUP BY 1,2 ORDER BY 1,2
   üniversiteler → SELECT universite, count(DISTINCT tc_kimlik) FROM osym_yerlestirme WHERE yil=2024 GROUP BY 1 ORDER BY 2 DESC
   bölümler → SELECT DISTINCT program_adi, universite, puan_turu FROM osym_yerlestirme WHERE yil=2024
   puan ortalaması → SELECT puan_turu, round(avg(puan),1), count(*) FROM osym_yerlestirme WHERE yil=2024 GROUP BY puan_turu   (puan türleri birleştirilip tek ortalama alınmaz)
