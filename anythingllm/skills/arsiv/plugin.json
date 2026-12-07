@@ -4,7 +4,7 @@
   "name": "Okul belge arşivi",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Okulun belge arşivinde (fatura, resmî yazı, Excel, PDF, eski yıl evrakı; ~190 bin belge) arama yapar, belge metnini okur, belgeyi indirme kartıyla sohbete ekler (islem=indir) veya arşiv belgelerinden kaynaklı cevap üretir. Veri tabanında olmayan dosya ve evrak soruları için kullan. Öğrenci/personel/ÖSYM sayıları için sql-sorgu kullan, bunu kullanma. Örnekler: 2019 yerleştirme sonuçları dosyasını bul, şu faturanın metnini göster, arşivde iş sağlığı güvenliği kurulu yazısı var mı.",
+  "description": "Okulun belge arşivinde (fatura, resmî yazı, Excel, PDF, eski yıl evrakı; ~190 bin belge) arama yapar, belge metnini okur, belgeyi indirme kartıyla sohbete ekler (islem=indir) veya arşiv belgelerinden kaynaklı cevap üretir. Veri tabanında olmayan dosya ve evrak soruları için kullan. Öğrenci/personel/ÖSYM sayıları için sql-sorgu kullan, bunu kullanma. Anne-baba ayrı/ölü, hastalık, maddi durum ve risk haritası sorularında da arşiv değil sql-sorgu (ogrenci_bilgi_formu, okul_risk_haritasi). Güncel eğitim yılı 2026-2027: yıl belirtilmemişse yalnız 2026-2027 klasör/dosyasını kullan; eski yıl (2025-2026 vb.) dosyasını güncel diye sunma, kullanırsan yılını açıkça yaz. Örnekler: 2019 yerleştirme sonuçları dosyasını bul, şu faturanın metnini göster, arşivde iş sağlığı güvenliği kurulu yazısı var mı.",
   "author": "Farabi",
   "author_url": "",
   "license": "MIT",

@@ -1,7 +1,7 @@
 [
   {"heading": "Sohbet", "message": null, "desen": ["^\\W*(selam|merhaba|merhamaba|slm|sa)\\W*$", "^\\W*.{0,3}\\W*$"]},
   {"heading": "Teknik/meta", "message": null, "desen": ["gpu", "thinking", "anyth?in ?llm", "regex", "sorabileceğim", "kendini.*tanıt", "veri tabanı veya wiki"]},
-  {"heading": "Anne-baba ayrı", "message": null, "not": "veride yok (sema_aciklamasi.txt'de aile durumu sütunu yok)", "desen": ["ayr[ıi]", "boşan", "bosan", "riskli"]},
+  {"heading": "Anne-baba ayrı", "message": "@agent 2026-2027 öğrenci bilgi formuna göre anne-babası ayrı veya vefat etmiş öğrencileri sınıf, okul no ve aile durumuyla listele.", "desen": ["ayr[ıi]", "boşan", "bosan", "riskli"]},
   {"heading": "Deneme sonuçları", "message": "@agent Son denemenin ilk 10 öğrencisini ad, sınıf ve toplam netiyle listele.", "desen": ["deneme"]},
   {"heading": "ÖSYM yerleşme", "message": "@agent Son 5 yılın ÖSYM yerleşme sayılarını 4 yıllık (lisans) ve 2 yıllık (önlisans) ayrımıyla yıl yıl karşılaştır.", "desen": ["ösym", "osym", "yerleş", "yerles", "üniversite", "fakülte", "yks", "tyt", "ayt", "lisans", "puan türü", "\\bnet", "mezuniyet", "en iyi"]},
   {"heading": "Bu ay yapılacaklar", "message": "@agent Müdür el kitabına göre bu ay yapmam gereken işleri son tarih ve sorumlusuyla, önceliğe göre sıralı göster.", "desen": ["el kitab", "yapılacak", "^\\W*(eylül|ekim|kasım|kasim|aralık|aralik|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos)( ayı)?( işler[i]?)?\\W*$", "ayı işler"]},

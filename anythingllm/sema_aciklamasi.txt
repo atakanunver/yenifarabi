@@ -19,7 +19,9 @@ simdi(tarih, saat 'SS:DD', gun 1..7, gun_adi, durum 'ders'|'teneffus'|'okul_disi
 kazanim(seviye '9'|'10'|'11'|'12', ders (küçük harf, örn. 'biyoloji'), hafta 1.., hafta_baslangic 'YYYY-AA-GG', metin)  -- haftalık işlenecek kazanım
 zil(yil_id, gun_tipi, ders_no, baslangic 'SS:DD', bitis 'SS:DD')
 yonetici_el_kitabi(kod 'EYL-01', ay 'Eylül'..'Ağustos', ay_no 1..12 (Ocak=1, Eylül=9), kategori, gorev, son_tarih (serbest metin), sorumlu, oncelik 'Yüksek'|'Orta'|'Düşük', mevzuat)  -- müdürün yıllık görev takvimi (342 görev). 'Bu ay yapılacak işler' = WHERE ay_no = <bugünkü ay> (simdi.tarih'ten); gorev + son_tarih + sorumlu göster
-ogretim_yili(id, ad, baslangic, bitis, aktif)     -- geçerli yıl: aktif = 1 (yil_id = 2026)
+ogretim_yili(id, ad, baslangic, bitis, aktif)     -- geçerli yıl: aktif = 1 (yil_id = 2026, ad '2026-2027'). Eğitim yılı 1 Eylül–30 Haziran; Temmuz–Ağustos yeni yıl hazırlığı. Arşiv belgelerinde güncel yıl klasörü/dosyası (2026-2027) esastır, eski yıl dosyası yalnız istenirse
+ogrenci_bilgi_formu(egitim_yili '2026-2027', okul_no, sinif '9-A', ad_soyad, maddi_durum 'DÜŞÜK'|NULL, hastalik, aile_durumu 'AYRI'|'BABA VEFAT ETTİ'|'TEYZESİ ... YANINDA'|NULL)  -- rehberlik öğrenci bilgi formu: anne-baba ayrı/ölü, hastalık, maddi durum (öğrenci başına; yalnız formda adı geçenler)
+okul_risk_haritasi(egitim_yili, sinif '9-A', risk (sütun başlığı, ör. 'Anne ve babası boşanmış olan', 'Maddi Sıkıntı Yaşayan', 'Süreğen hastalığı olan'), sayi)  -- okul risk haritası: SINIF BAŞINA SAYI, öğrenci adı YOK
 derslik(id, ad, sinif_ad, tahta_host)
 yoklama_onbellek(tarih 'YYYY-AA-GG', sinif, ders_no, durum 'alindi'|'alinmadi'|'tahta_ulasilamaz'|'ders_yok_o_gun',
                  yok_isimleri, izinli_isimleri, yok_nolari, izinli_nolari)  -- *_isimleri / *_nolari JSON listesi
@@ -85,6 +87,12 @@ Ders programı yalnızca hafta içi (gun 1-5) vardır. En fazla 200 satır döne
 - Velinin öğrencisi ve telefonu: SELECT o.ad_soyad, v.ad_soyad, vo.yakinlik, v.telefon FROM ogrenci o
   JOIN veli_ogrenci vo ON vo.okul_no=o.okul_no JOIN veli v ON v.id=vo.veli_id WHERE ara(o.ad_soyad,'çağla')
 - Öğrencinin/velinin TC kimliği veya sınıf TC listesi: SELECT okul_no, ad_soyad, sinif, ogrenci_tc, anne_tc, baba_tc FROM ogrenci_genis WHERE ara(ad_soyad,'çağla')
+- Bir KİŞİNİN TC'si/telefonu sorulup öğrenci mi öğretmen mi veli mi belli değilse TEK sorguda hepsine bak (ad soyad öğretmen veya veli de olabilir):
+  SELECT 'öğrenci' kim, ad_soyad, sinif ayrinti, ogrenci_tc tc, telefon FROM ogrenci_genis WHERE ara(ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'personel', ad_soyad, gorev||' '||coalesce(brans,''), tc_kimlik, telefon FROM personel WHERE ara(ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'anne: '||ad_soyad, anne_ad_soyad, sinif, anne_tc, anne_telefon FROM ogrenci_genis WHERE ara(anne_ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'baba: '||ad_soyad, baba_ad_soyad, sinif, baba_tc, baba_telefon FROM ogrenci_genis WHERE ara(baba_ad_soyad,'ayşe yılmaz')
+  Boş gelirse yalnız ilk adla ('ayşe') aynı sorguyu BİR kez daha dene; yine boşsa "kayıtlarda bulunamadı" de ve dur. Aynı tabloda harf oynatarak tekrar tekrar arama.
+- Anne-baba ayrı/ölü öğrenci listesi: SELECT sinif, okul_no, ad_soyad, aile_durumu FROM ogrenci_bilgi_formu WHERE egitim_yili='2026-2027' AND aile_durumu IS NOT NULL ORDER BY sinif
+  (hastalık için hastalik IS NOT NULL, maddi sıkıntı için maddi_durum IS NOT NULL). Risk haritası sınıf sayıları: SELECT sinif, risk, sayi FROM okul_risk_haritasi WHERE egitim_yili='2026-2027' ORDER BY sinif
+  Form ↔ risk haritası karşılaştırma (ayrı/boşanmış): SELECT s.sinif, (SELECT count(*) FROM ogrenci_bilgi_formu b WHERE b.sinif=s.sinif AND b.aile_durumu LIKE '%AYRI%') form, (SELECT coalesce(sum(sayi),0) FROM okul_risk_haritasi r WHERE r.sinif=s.sinif AND r.risk IN ('Anne ve babası ayrı yaşayan','Anne ve babası boşanmış olan')) harita FROM (SELECT DISTINCT sinif FROM okul_risk_haritasi) s ORDER BY 1
 - ÖSYM/YKS soruları (doğrulanmış sorgular; sütun UYDURMA, yalnız şemadakileri kullan):
   yerleşen sayısı → SELECT yil, yerlesen, mezun, sinava_giren FROM osym_ozet ORDER BY yil   (yerleşen = o yılın toplamı)
   4 yıllık / 2 yıllık → puan_turu SAY|SÖZ|EA|DİL = 4 yıllık (lisans), TYT = 2 yıllık (önlisans, MYO): SELECT yil, CASE WHEN puan_turu LIKE 'TYT%' OR puan_turu LIKE 'YGS%' THEN '2 yıllık' ELSE '4 yıllık' END AS tur, count(DISTINCT tc_kimlik) FROM osym_yerlestirme GROUP BY 1,2 ORDER BY 1,2
