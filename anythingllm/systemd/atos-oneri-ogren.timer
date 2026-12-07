@@ -1,0 +1,9 @@
+[Unit]
+Description=Atos önerilerini her gece 03:00'te güncelle
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+[Unit]
+Description=Atos önerilerini kullanıcı promptlarından güncelle (oneri_ogren.py)
+
+[Service]
+Type=oneshot
+# root: AnythingLLM DB'si anythingllm kullanıcısında, betik /home/ata (0750) altında
+ExecStart=/usr/bin/python3 /home/ata/farabi/anythingllm/oneri_ogren.py
+Nice=10
