@@ -1142,3 +1142,77 @@ html[data-tema] #root div.justify-center:has(> div > h1.text-center) {
     line-height: 32px;
   }
 }
+
+/* Neşeli bekleme rozeti ve kelime oyunlu durum animasyonu */
+html[data-tema*="acik"],
+html[data-tema="material"],
+html[data-tema="argon"] {
+  --atos-rozet-bg: rgba(255, 255, 255, 0.94);
+  --atos-rozet-border: rgba(99, 102, 241, 0.35);
+  --atos-rozet-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 0 12px rgba(99, 102, 241, 0.15);
+  --atos-rozet-text: #1e293b;
+}
+
+:root,
+html[data-tema] {
+  --atos-rozet-bg: rgba(24, 24, 27, 0.90);
+  --atos-rozet-border: rgba(99, 102, 241, 0.45);
+  --atos-rozet-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 16px rgba(99, 102, 241, 0.25);
+  --atos-rozet-text: #f8fafc;
+}
+
+.atos-neseli-rozet {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: 9999px;
+  background: var(--atos-rozet-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--atos-rozet-border);
+  box-shadow: var(--atos-rozet-shadow);
+  color: var(--atos-rozet-text);
+  pointer-events: none;
+  z-index: 50;
+  white-space: nowrap;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: atos-rozet-giris 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes atos-rozet-giris {
+  from { opacity: 0; transform: translate(-50%, 8px) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.atos-neseli-metin {
+  display: inline-block;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.atos-neseli-metin.atos-degisiyor {
+  opacity: 0;
+  transform: translateY(-5px);
+}
+
+.atos-neseli-nokta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6366f1;
+  box-shadow: 0 0 10px #6366f1, 0 0 4px #818cf8;
+  animation: atos-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes atos-pulse {
+  0%, 100% { transform: scale(0.8); opacity: 0.5; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
+

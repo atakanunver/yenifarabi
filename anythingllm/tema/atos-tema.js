@@ -375,3 +375,193 @@
     baslatOneri();
   }
 })();
+
+/* Neşeli bekleme animasyonu ve kelime oyunlu durum mesajları (Claude tarzı "chilling / pişiyoring").
+   Model yanıt üretirken veya araç çalışırken kullanıcıyı gülümseten dinamik durum rozeti ve düşünce başlığı. */
+(function () {
+  var SOZLER = [
+    // Orijinal neşeliler
+    "Habalahubala çorba pişiyoring... 🍲",
+    "Getiriyoruming, az sabreding... 🏃‍♂️",
+    "Kayıtlar karıştırılıyoring... 🔍",
+    "Okul kütüğü taranıyoring... 📑",
+    "Çay demleniyoring, şeker atılıyoring... ☕",
+    "Beyin hücreleri toplantıdaying... 🧠",
+    "Nöbetçi öğrenci hızında koşuşturmaca... 🎒",
+    "Evraklar dosyalanıyoring... 🗂️",
+    "Hepsini toparlayıp geliyoring... ✨",
+    "Düşünceler havalarda uçuşuyoring... 🪁",
+    "Zil çalmadan yetiştiriyoring... 🔔",
+    "Matrisler çözülüyoring... ⚡",
+
+    // Okul & İdare esintileri
+    "Müdür Bey koridorda göründü, toparlanıyoring... 🚶‍♂️",
+    "Yoklama fişi elden ele dolaşıyoring... 📋",
+    "Tahtanın tozu siliniyoring... 🧼",
+    "Akıllı tahtanın kalemi aranıyoring... 🖊️",
+    "Kantin sırasından tost kapıyoring... 🥪",
+    "Öğretmenler odasında çay tazeleniyoring... 🫖",
+    "Kütüphane sessizliğinde araştırıyoring... 🤫",
+    "Sarı zarflar mühürleniyoring... ✉️",
+    "Nöbetçi öğretmen imza atıyoring... ✍️",
+    "İdare katında hızlı adımlarla ilerliyoring... 👔",
+    "Sınav kağıtları tasnif ediliyoring... 📊",
+    "e-Okul sayfaları hızlıca çevriliyoring... 💻",
+
+    // Teknoloji & Yapay zeka kelime oyunları
+    "GPU fanları hafiften vızıldayıp serinliyoring... ❄️",
+    "Bütün şarteller aynı anda inip kalkıyoring... 🔌",
+    "Devreler ısınıyoring, kafa zehir... 🧪",
+    "Veri tabanının altı üstüne getiriliyoring... 🗄️",
+    "Pikseller yerine oturuyoring... 🎨",
+    "Algoritmalar halay çekiyoring... 🕺",
+    "Bitler baytlara sarılıp dans ediyoring... 💃",
+    "SQL motoru gaza basıyoring... 🏎️",
+    "Cevap fırından yeni çıkıyoring, dumanı üstünde... 🥐",
+
+    // Sempatik / Türkçe deyişler
+    "Hemen şuracıktaydı, bulup çıkarıyoring... 🎯",
+    "Fikrimin ince gülü çalıyoring... 🎵",
+    "İki eli kanda olsa yanıt veriyoring... 🫡",
+    "Gözlükler burun ucuna indirildi, inceleniyoring... 👓",
+    "Sonuca bir adım kalıyoring... 🏁",
+    "Şapkadan tavşan değil bilgi çıkarıyoring... 🎩",
+    "Düğüm çözülüyoring, su akıp yolunu buluyoring... 🌊",
+
+    // Sınıf & Öğrenci halleri
+    "Hocam ödevi evde unuttum açıklamaları dinleniyoring... 🤥",
+    "Sözlüye kaldırmasın diye göz göze gelmekten kaçınıyoring... 🙈",
+    "Hocam bu soru sınavda çıkar mı pazarlığı yapılıyoring... 🧐",
+    "Fotokopi makinesi kağıt sıkıştırdı, vurarak düzeltiyoring... 🖨️",
+    "Sınıf başkanı tahtaya konuşanların adını yazıyoring... 📝",
+    "Arka sıradakiler gizlice poğaça bölüşüyoring... 🥐",
+    "Tahtayı kim silecek kavgası aralanıyoring... 🧽",
+    "Kırmızı kalem kalmamış, sıra arkadaşından isteniyoring... 🖍️",
+    "Pencere kenarında uzaklara dalıp düşünüyoring... 🪟",
+    "Hocam sınav çok zordu feryatları bastırılıyoring... 🥺",
+    "Son dersin son 5 dakikası geçmek bilmiyoring... ⏳",
+    "Cuma gününün İstiklal Marşı hizası alınıyoring... 🇹🇷",
+
+    // İdare & Öğretmenler odası
+    "Sınıf defteri imzalanıyoring, kırmızı mürekkep damlatılmadan... ✒️",
+    "Öğretmenler odasındaki çay semaveri fokurduyoring... 🫖",
+    "Ders programında boş gün aranıyoring, bulunamıyoring... 📅",
+    "Toplantı uzadıkça 'kısa keselim' bakışları atılıyoring... 🥱",
+    "Raporlu öğretmenin yerine ders dolduruluyoring... 🏃",
+    "İdareye dilekçe arz ediliyoring, gereği rica ediliyoring... 📜",
+    "Disiplin kurulu toplanmasın diye ortam yumuşatılıyoring... 🕊️",
+    "Karneler basılıyoring, takdirler havada uçuşuyoring... 🎖️",
+
+    // Bilişim & Teknoloji komedisi
+    "Bilişimciye 'aç kapa düzelir' tavsiyesi veriliyoring... 🔌",
+    "Akıllı tahtanın dokunmatiği kalibre ediliyoring... 🎯",
+    "Sunucu odasındaki fanlarla rüzgar türbini kuruluyoring... 💨",
+    "Hafıza kartı üflenip tekrar yuvaya oturtuluyoring... 💾",
+    "Klavye tıkırtılarıyla hacker havası estiriliyoring... ⌨️",
+    "Kayıp USB bellek koridorlarda aranıyoring... 🛸",
+    "Kablolar kördüğüm olmuş, sabırla çözülüyoring... 🧶",
+    "RAM'lere tatlı dille 'biraz daha dayan' deniyoring... 🚀",
+    "Yapay zekâ derin düşüncelere dalıp kayboluyoring... 🌀",
+    "Son model hesap makineleri bile şaşkın izliyoring... 🧮"
+  ];
+
+  var STOP_ID = "stop-generation-button";
+  var rozetEl = null;
+  var intervalId = null;
+  var currentIndex = 0;
+
+  function siradakiSoz() {
+    currentIndex = (currentIndex + 1) % SOZLER.length;
+    return SOZLER[currentIndex];
+  }
+
+  function rozetOlustur() {
+    var el = document.createElement("div");
+    el.className = "atos-neseli-rozet";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+
+    var nokta = document.createElement("span");
+    nokta.className = "atos-neseli-nokta";
+
+    var metin = document.createElement("span");
+    metin.className = "atos-neseli-metin";
+    metin.textContent = SOZLER[currentIndex];
+
+    el.appendChild(nokta);
+    el.appendChild(metin);
+    return el;
+  }
+
+  function guncelle() {
+    var stopBtn = document.querySelector('[data-tooltip-id="' + STOP_ID + '"]') ||
+                  document.querySelector('button[aria-label="Stop generating"]');
+    var inputKutu = document.getElementById("primary-prompt-input");
+
+    if (stopBtn && inputKutu) {
+      if (!rozetEl || !rozetEl.isConnected) {
+        rozetEl = rozetOlustur();
+        var formKapsayici = inputKutu.closest(".bg-zinc-800, form") || inputKutu.parentElement;
+        if (formKapsayici && formKapsayici.parentElement) {
+          formKapsayici.parentElement.style.position = "relative";
+          formKapsayici.parentElement.insertBefore(rozetEl, formKapsayici);
+        }
+      }
+
+      if (!intervalId) {
+        currentIndex = Math.floor(Math.random() * SOZLER.length);
+        var ilkMetin = rozetEl ? rozetEl.querySelector(".atos-neseli-metin") : null;
+        if (ilkMetin) ilkMetin.textContent = SOZLER[currentIndex];
+
+        var ilkShimmer = document.querySelector("button span.animate-shimmer");
+        if (ilkShimmer) ilkShimmer.textContent = SOZLER[currentIndex];
+
+        intervalId = setInterval(function () {
+          var yeniMetin = siradakiSoz();
+          if (rozetEl) {
+            var mEl = rozetEl.querySelector(".atos-neseli-metin");
+            if (mEl) {
+              mEl.classList.add("atos-degisiyor");
+              setTimeout(function () {
+                mEl.textContent = yeniMetin;
+                mEl.classList.remove("atos-degisiyor");
+              }, 200);
+            }
+          }
+          var shimmer = document.querySelector("button span.animate-shimmer");
+          if (shimmer) shimmer.textContent = yeniMetin;
+        }, 4000);
+      }
+    } else {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      if (rozetEl && rozetEl.isConnected) {
+        rozetEl.style.opacity = "0";
+        rozetEl.style.transform = "translate(-50%, 6px) scale(0.96)";
+        setTimeout(function () {
+          if (rozetEl && rozetEl.parentNode) {
+            rozetEl.parentNode.removeChild(rozetEl);
+          }
+          rozetEl = null;
+        }, 250);
+      }
+    }
+  }
+
+  function baslat() {
+    if (typeof MutationObserver === "undefined" || !document.body) return;
+    new MutationObserver(function () {
+      guncelle();
+    }).observe(document.body, { childList: true, subtree: true });
+    guncelle();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", baslat);
+  } else {
+    baslat();
+  }
+})();
+
