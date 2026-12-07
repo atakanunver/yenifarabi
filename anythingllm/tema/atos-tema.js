@@ -729,3 +729,38 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", baslatCeviri);
   else baslatCeviri();
 })();
+
+
+// Mesajın cevabı bitince sol sohbet listesini yeniden çeker; sunucu listeyi son mesaja göre sıraladığı için
+// yazışılan sohbet hemen en üste çıkar. AnythingLLM'in liste yenileme olayı (THREAD_FORK_EVENT) kullanılır.
+(function () {
+  function listeyiYenile() {
+    setTimeout(function () { window.dispatchEvent(new Event("forkToThread")); }, 300);
+  }
+
+  var yerliFetch = window.fetch;
+  window.fetch = function (girdi, ayar) {
+    var sonuc = yerliFetch.apply(this, arguments);
+    var adres = typeof girdi === "string" ? girdi : (girdi && girdi.url) || "";
+    if (/\/stream-chat$/.test(adres)) {
+      sonuc.then(function (yanit) {
+        if (!yanit.ok || !yanit.body) return;
+        var okuyucu = yanit.clone().body.getReader();
+        (function oku() {
+          okuyucu.read().then(function (p) { p.done ? listeyiYenile() : oku(); }, listeyiYenile);
+        })();
+      }, function () {});
+    }
+    return sonuc;
+  };
+
+  // @agent cevapları websocket ile gelir; oturum kapanınca liste yenilenir.
+  var YerliWS = window.WebSocket;
+  if (!YerliWS) return;
+  window.WebSocket = class extends YerliWS {
+    constructor(adres, protokoller) {
+      super(adres, protokoller);
+      if (/\/agent-invocation\//.test(String(adres))) this.addEventListener("close", listeyiYenile);
+    }
+  };
+})();
