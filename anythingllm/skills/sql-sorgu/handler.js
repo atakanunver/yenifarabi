@@ -1,15 +1,34 @@
 // Atos: tek fonksiyonlu okul veri sorgusu (salt-okunur SELECT). Ortak mantık: ../_ortak/okul.js
 const okul = require("../_ortak/okul.js");
 
+// Döngü freni (2026-12-07): model boş sonuca inanmayıp aynı aramayı harf oynatarak 10+ kez deniyordu; şemadaki
+// kural yetmedi. Sayaç bir sohbet isteğine (this.super = o isteğin ajan nesnesi) bağlıdır, sonraki mesajda sıfırdır.
+const AZAMI_BOS = 2;
+const AZAMI_HATA = 3;
+const DUR =
+  "DUR: Bu soru için okul kayıtlarında yeterince arandı, sonuç yok. sql-sorgu'yu bu soru için yeniden ÇAĞIRMA; " +
+  "kullanıcıya kayıtlarda bulunamadığını kısaca söyle ve gerekirse adı/sınıfı doğrulamasını iste.";
+
+function durum(ajan) {
+  if (!ajan.__atosSql) ajan.__atosSql = { bos: 0, hata: 0, gorulen: new Set() };
+  return ajan.__atosSql;
+}
+
 module.exports.runtime = {
   handler: async function ({ sorgu }) {
+    const d = durum(this.super || this);
+    if (d.bos >= AZAMI_BOS || d.hata >= AZAMI_HATA) return DUR;
+    const anahtar = String(sorgu || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (d.gorulen.has(anahtar)) return "Bu sorgu bu sohbette zaten çalıştı; sonucu yukarıda. Aynı sorguyu tekrarlama, o sonuca göre cevap ver.";
+    d.gorulen.add(anahtar);
     try {
       this.introspect("Okul kayıtlarında sorgu çalıştırılıyor…");
       const veri = await okul.sorgula(sorgu, this.runtimeArgs || {});
+      if (!veri.satirlar.length && ++d.bos >= AZAMI_BOS) return DUR;
       return okul.tabloMetni(veri);
     } catch (e) {
-      // Hata metni modele okunur halde döner: sorguyu düzeltip yeniden denesin.
-      return e.message;
+      // Hata metni modele okunur halde döner: sorguyu düzeltip yeniden denesin (en çok AZAMI_HATA kez).
+      return ++d.hata >= AZAMI_HATA ? DUR : e.message;
     }
   },
 };

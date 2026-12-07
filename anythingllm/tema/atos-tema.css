@@ -710,7 +710,8 @@ html[data-tema="cam"] #root .bg-theme-bg-secondary {
 /* Girdi kutusu (#prompt-input-wrapper) */
 html[data-tema] #prompt-input-wrapper .bg-zinc-800,
 html[data-tema] #prompt-input-wrapper .light\:bg-white {
-  background-color: var(--renk-yuzey) !important;
+  /* Opak: sohbet yazıları kutunun arkasından kayarken içinden okunmasın */
+  background-color: var(--renk-yuzey-opak) !important;
   border: 0 !important;
   border-radius: var(--yaricap-buyuk) !important;
   box-shadow: none !important;
@@ -719,9 +720,9 @@ html[data-tema] #prompt-input-wrapper .light\:bg-white {
 }
 
 html[data-tema="cam"] #prompt-input-wrapper .bg-zinc-800 {
-  background: rgba(255, 255, 255, 0.06) !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: var(--renk-yuzey-opak) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
 }
 
 html[data-tema] #prompt-input-wrapper .bg-zinc-800:focus-within {
@@ -960,7 +961,7 @@ html[data-tema] .bg-primary-button * {
 #atos-tema-secici {
   position: fixed;
   top: 26px;
-  right: 108px;
+  right: 128px; /* sağ üstteki sohbet ayarı/hesap düğmeleri ~118px'e kadar uzanır */
   z-index: 9998;
   font-family: var(--yazi-tipi);
   font-size: 13px;
@@ -982,6 +983,16 @@ html[data-tema] .bg-primary-button * {
   cursor: pointer;
   box-shadow: var(--renk-golge-yukseltilmis);
   transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+
+/* Sohbet içeriği bu köşenin altından kayar: düğme yalnız renk noktası (ad title'da), içeriği az örtsün */
+#atos-tema-dugme {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+}
+#atos-tema-dugme .atos-tema-etiket {
+  display: none;
 }
 
 #atos-tema-dugme:hover {
@@ -1216,3 +1227,24 @@ html[data-tema] {
   50% { transform: scale(1.25); opacity: 1; }
 }
 
+
+/* Sol listede "Yeni Sohbet" listenin en üstünde ve kaydırınca da görünür
+   (AnythingLLM onu 80+ sohbetin en altına koyuyor). */
+html[data-tema] .overflow-y-scroll div.flex.flex-col > button.h-\[40px\] {
+  order: -1;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-bottom: 6px;
+  background: var(--renk-yuzey-opak) !important;
+  border: 1px solid var(--renk-kenar-vurgu) !important;
+}
+html[data-tema] .overflow-y-scroll div.flex.flex-col > button.h-\[40px\] p {
+  color: var(--renk-birincil) !important;
+}
+
+/* AnythingLLM tabloyu koyu temaya göre #bdbdbe ile boyar; açık temalarda okunmuyordu. */
+html[data-tema] .markdown table,
+html[data-tema] .markdown table thead {
+  color: var(--renk-metin) !important;
+}

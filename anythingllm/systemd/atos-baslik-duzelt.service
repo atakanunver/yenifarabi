@@ -1,0 +1,7 @@
+[Unit]
+Description=Atos sohbet başlıklarını düzelt (otomatik adı → düzgün başlık)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/ata/farabi/anythingllm/baslik_duzelt.py
+Nice=10

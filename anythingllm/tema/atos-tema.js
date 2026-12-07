@@ -1,6 +1,35 @@
 // Atos (AnythingLLM) tema yöneticisi ve sabit köşe tema seçicisi.
 // Bağımlılık yok; FOUC önleme için <head> içinde senkron çalışır.
 (function () {
+  // http://farabi.local güvenli bağlam (HTTPS) değil: tarayıcı navigator.clipboard ve ClipboardItem'ı hiç tanımlamaz,
+  // AnythingLLM'in kopyala düğmeleri sessizce çalışmaz. Yoksa execCommand("copy") ile düz metin kopyalayan yedek koy.
+  if (!navigator.clipboard) {
+    var kopyala = function (metin) {
+      var alan = document.createElement("textarea");
+      alan.value = metin;
+      alan.setAttribute("readonly", "");
+      alan.style.position = "fixed";
+      alan.style.top = "-1000px";
+      document.body.appendChild(alan);
+      alan.select();
+      var tamam = false;
+      try { tamam = document.execCommand("copy"); } catch (e) { tamam = false; }
+      alan.remove();
+      return tamam ? Promise.resolve() : Promise.reject(new Error("kopyalanamadı"));
+    };
+    if (typeof window.ClipboardItem === "undefined") {
+      window.ClipboardItem = function (ogeler) { this.ogeler = ogeler; };
+    }
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+      writeText: function (metin) { return kopyala(String(metin)); },
+      write: function (liste) {
+        var duz = liste && liste[0] && liste[0].ogeler && liste[0].ogeler["text/plain"];
+        if (!duz) return Promise.reject(new Error("düz metin yok"));
+        return (typeof duz === "string" ? Promise.resolve(duz) : duz.text()).then(kopyala);
+      }
+    }});
+  }
+
   // Chrome otomatik çevirisi Türkçe metni bozuyor ve DOM'u yeniden yazıp titretiyor: çeviriyi kapat.
   var kok = document.documentElement;
   if (kok.getAttribute("translate") !== "no") kok.setAttribute("translate", "no");
@@ -24,7 +53,7 @@
     ["argon-koyu", "Argon koyu"],
     ["material", "Material açık"],
     ["material-koyu", "Material koyu"],
-    ["black", "Black"],
+    ["black", "Siyah"],
     ["koyu", "Taş Tahta"]
   ];
 
@@ -67,6 +96,8 @@
     }
     var etiket = document.querySelector("#atos-tema-dugme .atos-tema-etiket");
     if (etiket) etiket.textContent = temaAdiBul(tema);
+    var dugme = document.getElementById("atos-tema-dugme");
+    if (dugme) dugme.title = "Tema: " + temaAdiBul(tema);
     var dugmeler = document.querySelectorAll("[data-atos-tema]");
     for (var i = 0; i < dugmeler.length; i++) {
       duzmeyiGuncelle(dugmeler[i], tema);
@@ -131,7 +162,7 @@
     acDugme.setAttribute("aria-expanded", "false");
     acDugme.setAttribute("aria-controls", "atos-tema-panel");
     acDugme.setAttribute("aria-label", "Tema seçici");
-    acDugme.title = "Farabi temaları";
+    acDugme.title = "Tema: " + temaAdiBul(aktifTema);
 
     var nokta = document.createElement("span");
     nokta.className = "atos-tema-nokta";
@@ -565,3 +596,136 @@
   }
 })();
 
+
+// Arayüzde kalan İngilizce sabitleri Türkçeye çevirir (AnythingLLM tr çevirisinde olmayan sabit metinler,
+// ipuçları, varsayılan sohbet adları, mesaj altı tarih). Sohbet içeriğine (.markdown, yazma alanı) dokunmaz.
+(function () {
+  var SOZLUK = {
+    "default": "Varsayılan",
+    "Thread": "Sohbet",
+    "New Thread": "Yeni sohbet",
+    "*New Thread": "*Yeni sohbet",
+    "Threads": "Sohbetler",
+    "Thread options": "Sohbet seçenekleri",
+    "Rename": "Yeniden adlandır",
+    "Delete Thread": "Sohbeti sil",
+    "Add anything": "Dosya ekle",
+    "Drop a file or image here to attach it to your": "Dosya veya görseli buraya bırakın,",
+    "workspace auto-magically.": "sohbete kendiliğinden eklenir.",
+    "Spreadsheet": "Tablo",
+    "Download": "İndir",
+    "Edit": "Düzenle",
+    "Edit Promptu düzenle": "Promptu düzenle",
+    "Edit Yanıtı düzenle": "Yanıtı düzenle",
+    "Home": "Ana sayfa",
+    "Workspaces": "Çalışma alanları",
+    "Settings": "Ayarlar",
+    "Open settings": "Ayarları aç",
+    "General appearance settings": "Görünüm ayarları",
+    "Upload documents to this workspace for RAG indexing": "Çalışma alanına belge yükle",
+    "Speak message": "Sesli oku",
+    "Stop generating": "Durdur",
+    "Click to show metrics as soon as they are available": "Ölçümleri göstermek için tıklayın",
+    "Hide Sidebar (Ctrl + Shift + S)": "Kenar çubuğunu gizle (Ctrl + Shift + S)",
+    "Show Sidebar (Ctrl + Shift + S)": "Kenar çubuğunu göster (Ctrl + Shift + S)"
+  };
+  var NITELIKLER = ["title", "aria-label", "placeholder", "data-tooltip-content"];
+  var AYLAR = { Jan: "Oca", Feb: "Şub", Mar: "Mar", Apr: "Nis", May: "May", Jun: "Haz",
+                Jul: "Tem", Aug: "Ağu", Sep: "Eyl", Oct: "Eki", Nov: "Kas", Dec: "Ara" };
+  // Mesaj altı ölçüm satırı: "model · 8.1s (25.01 tok/s) · Oct 25, 7:48 PM"
+  var TARIH = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)/;
+
+  function cevir(metin) {
+    var yalin = metin.trim();
+    if (Object.prototype.hasOwnProperty.call(SOZLUK, yalin)) return metin.replace(yalin, SOZLUK[yalin]);
+    if (TARIH.test(metin)) {
+      return metin.replace(TARIH, function (_, ay, gun, sa, dk, ogle) {
+        var s = (+sa % 12) + (ogle === "PM" ? 12 : 0);
+        return gun + " " + AYLAR[ay] + ", " + (s < 10 ? "0" : "") + s + ":" + dk;
+      }).replace("tok/s", "token/sn");
+    }
+    return null;
+  }
+
+  function icerikMi(el) {
+    return !el || !!el.closest(".markdown, textarea, [contenteditable='true'], script, style");
+  }
+
+  // Sol listedeki sohbet başlıkları: Türkçe kurala göre Her Kelimenin İlk Harfi Büyük ("işler" → "İşler")
+  // Tamamı büyük harfli başlık ("ARZU ORAL KİMDİR") önce küçültülür; kısaltmalar büyük kalır, diğerlerinin içi korunur.
+  var KISALTMALAR = { TC: 1, "ÖSYM": 1, YKS: 1, TYT: 1, AYT: 1, LGS: 1, DYK: 1, GPU: 1, MEB: 1, SMS: 1, PDF: 1, SEMA: 1 };
+  function baslikBuyut(metin) {
+    var hepsiBuyuk = metin === metin.toLocaleUpperCase("tr") && /[A-ZÇĞİÖŞÜ]{2}/.test(metin);
+    var s = hepsiBuyuk ? metin.toLocaleLowerCase("tr") : metin;
+    s = s.replace(/(^|[\s\-\/(])(\S)/g, function (_, onu, harf) {
+      return onu + harf.toLocaleUpperCase("tr");
+    });
+    return s.replace(/[A-Za-zÇĞİÖŞÜçğıöşü]+/g, function (k) {
+      var b = k.toLocaleUpperCase("tr");
+      return KISALTMALAR[b] ? b : k;
+    });
+  }
+
+  function metinIsle(n) {
+    var ebeveyn = n.parentElement;
+    if (icerikMi(ebeveyn)) return;
+    var yeni = cevir(n.nodeValue);
+    if (yeni === null) yeni = n.nodeValue;
+    if (ebeveyn.matches('a[href^="/workspace/"] p')) yeni = baslikBuyut(yeni);
+    if (yeni !== n.nodeValue) n.nodeValue = yeni;
+  }
+
+  function nitelikIsle(el) {
+    for (var i = 0; i < NITELIKLER.length; i++) {
+      var v = el.getAttribute(NITELIKLER[i]);
+      if (!v) continue;
+      var yeni = cevir(v);
+      if (yeni !== null && yeni !== v) el.setAttribute(NITELIKLER[i], yeni);
+    }
+  }
+
+  // İpucu nitelikleri sohbet içindeki düğmelerde de çevrilir (yalnız SOZLUK'taki tam eşleşmeler); metin çevrilmez.
+  function agacIsle(kok) {
+    if (kok.nodeType === 3) return metinIsle(kok);
+    if (kok.nodeType !== 1) return;
+    nitelikIsle(kok);
+    var w = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    var n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) metinIsle(n);
+      else nitelikIsle(n);
+    }
+  }
+
+  var bekleyen = [];
+  var planli = false;
+  function isle() {
+    planli = false;
+    var liste = bekleyen;
+    bekleyen = [];
+    for (var i = 0; i < liste.length; i++) if (liste[i].isConnected) agacIsle(liste[i]);
+  }
+
+  function baslatCeviri() {
+    if (!document.body || typeof MutationObserver === "undefined") return;
+    agacIsle(document.body);
+    new MutationObserver(function (kayitlar) {
+      for (var i = 0; i < kayitlar.length; i++) {
+        var k = kayitlar[i];
+        if (k.type === "childList") {
+          for (var j = 0; j < k.addedNodes.length; j++) bekleyen.push(k.addedNodes[j]);
+        } else {
+          bekleyen.push(k.target);
+        }
+      }
+      if (!planli && bekleyen.length) {
+        planli = true;
+        requestAnimationFrame(isle);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true,
+                                attributes: true, attributeFilter: NITELIKLER });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", baslatCeviri);
+  else baslatCeviri();
+})();
