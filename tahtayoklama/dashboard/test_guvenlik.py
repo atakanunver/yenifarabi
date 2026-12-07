@@ -44,8 +44,10 @@ class TestCerez(unittest.TestCase):
 
     def test_oturum_bir_saatte_duser(self):
         c = guvenlik.cerez_uret(AYAR, simdi=1000)
-        self.assertTrue(guvenlik.cerez_gecerli(AYAR, c, simdi=1000 + 3599))
-        self.assertFalse(guvenlik.cerez_gecerli(AYAR, c, simdi=1000 + 3601))
+        self.assertTrue(guvenlik.cerez_gecerli(AYAR, c, simdi=1000 + 3600 * 24))
+        self.assertFalse(
+            guvenlik.cerez_gecerli(AYAR, c, simdi=1000 + guvenlik.OTURUM_SN + 1)
+        )
 
     def test_kilitle_cerezi_siler(self):
         y = asyncio.run(guvenlik.cikis())

@@ -126,7 +126,7 @@ const KAMERALAR = [
   { dvr: "altkoridor_dvr",  ip: "altkoridor_ip",    ad: "Alt Koridor" },
   { dvr: "ustkoridor_dvr",  ip: "ustkoridor_ip",    ad: "Üst Koridor" },
   { dvr: "ogretmenler_dvr", ip: "ogretmenler_ip",   ad: "Öğretmenler" },
-  { dvr: "arkataraf",       ip: null,                ad: "Yan Bahçe" },
+  { dvr: "yanbahce_dvr",    ip: "arkataraf",        ad: "Yan Bahçe" },
   { dvr: "wc_girisi",       ip: null,                ad: "WC Girişi" },
   { dvr: "dis1_dvr",        ip: "rsvideo_250",      ad: "Dış 1" },  // .250 = DIS1 (2026-10-18 görüntüyle doğrulandı)
   { dvr: "dis2_dvr",        ip: "disbina_kaliteli", ad: "Dış 2" },
@@ -177,7 +177,7 @@ function kaynakYenile(k, yol) {
   }, 250);
 }
 
-// Titremeyi önlemek için kaynak değişikliği art arda 2 yoklamada aynı çıkarsa uygulanır.
+// Titremeyi ve gereksiz yeniden yüklemeyi önlemek için kaynak değişikliği art arda 4 yoklamada (12 sn) aynı çıkarsa uygulanır.
 function kameralariGuncelle(hazir) {
   if (!hazir) return;  // mediamtx API'si yoksa dokunma
   for (const k of KAMERALAR) {
@@ -191,7 +191,7 @@ function kameralariGuncelle(hazir) {
       if (yok) {
         k.kayip = true;
         k.iyilesmeSayac = 0;
-      } else if (k.kayip && ++k.iyilesmeSayac >= 2) {
+      } else if (k.kayip && ++k.iyilesmeSayac >= 3) {
         k.kayip = false;
         k.iyilesmeSayac = 0;
         kaynakYenile(k, hedef);
@@ -199,7 +199,7 @@ function kameralariGuncelle(hazir) {
       continue;
     }
     if (k.bekleyen === hedef) k.sayac++; else { k.bekleyen = hedef; k.sayac = 1; }
-    if (k.sayac >= 2) {
+    if (k.sayac >= 4) {
       kaynakAta(k, hedef);
       k.kayip = yok;
       k.iyilesmeSayac = 0;

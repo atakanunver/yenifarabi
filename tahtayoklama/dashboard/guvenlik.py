@@ -38,8 +38,8 @@ HAREKET_DURUM = Path.home() / "farabi" / "kameralar" / "hareket" / "durum.json"
 MEDIAMTX_API = "http://127.0.0.1:9997/v3/paths/list"
 COOKIE_ADI = "guvenlik_oturum"
 OTURUM_SN = (
-    60 * 60
-)  # görevli kalkınca başkası kullanamasın: girişten 1 saat sonra şifre tekrar sorulur
+    10 * 365 * 24 * 3600
+)  # Kalıcı oturum: güvenlik görevlisi ekranında oturum düşmez (manuel kilitleme hariç)
 ALARMLAR = ("kilit", "tahliye", "yangin", "deprem")
 NOBETCI_HEDEFLERI = {
     "mudur": "Nöbetçi Müdür Odasına Gidin Lütfen",
