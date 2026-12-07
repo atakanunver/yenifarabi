@@ -7,7 +7,7 @@
   {"heading": "Öğretmen sorgula", "message": "@agent Bir öğretmeni sorgulamak istiyorum. Önce adını sor; sonra branşını, telefonunu, e-postasını, haftalık ders saatini ve bugünkü derslerini göster."},
   {"heading": "Öğretmen rehberi", "message": "@agent Tüm öğretmenlerin ad soyad, branş ve telefon listesini branşa göre sıralı çıkar; PDF olarak ver."},
   {"heading": "Personel TC listesi", "message": "@agent Tüm personelin ad soyad, görev, branş ve TC kimlik numarası listesini Excel olarak ver."},
-  {"heading": "Boştaki öğretmenler", "message": "@agent Şu anki ders saatinde dersi olmayan öğretmenleri listele; boş derse görevlendirme yapacağım."},
+  {"heading": "ÖSYM yerleşme", "message": "@agent 2024 ÖSYM sonuçlarına göre 4 yıllık lisans programlarına yerleşen öğrenci sayısını ver ve son 5 yılla karşılaştır."},
   {"heading": "Sınıf mevcutları", "message": "@agent Her sınıfın öğrenci sayısını kız/erkek ayrımıyla tablo halinde göster ve okul toplamını ver."},
   {"heading": "Alınmayan yoklamalar", "message": "@agent Bugün yoklaması alınmamış dersleri sınıf ve ders saatine göre listele."},
   {"heading": "Bu ay yapılacaklar", "message": "@agent Müdür el kitabına göre bu ay yapmam gereken işleri son tarih ve sorumlusuyla, önceliğe göre sıralı göster."}
