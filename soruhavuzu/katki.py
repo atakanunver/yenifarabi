@@ -277,11 +277,14 @@ def calistir(conn) -> dict:
 
 
 def main():
-    from soruhavuzu import vt
+    from soruhavuzu import okul_bildirim, vt
 
     conn = vt.baglan()
     try:
         print(f"[katki] {calistir(conn)}", flush=True)
+        bildirim = okul_bildirim.calistir(conn)
+        if bildirim and (bildirim["askiya"] or bildirim["acilan"]):
+            print(f"[geri-bildirim] {bildirim}", flush=True)
     finally:
         conn.close()
 
