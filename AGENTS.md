@@ -19,6 +19,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
 | `farabi-smssistemi` | `smssistemi/` | 8020 | FastAPI + Uvicorn | Toplu/bireysel SMS, devamsızlık ve doğum günü SMS otomasyonu (Müdür PC GSM modem köprüsü) |
 | `farabi-okul` | `okul/` | 9090 | FastAPI / smual.app | Mobil öncelikli dijital okul portalı (Cloudflare Tunnel ile dışa açık), Soru Maratonu, Bilgi Arenası |
 | `farabi-kelebek` | `kelebek/` | 8050 | FastAPI / ReportLab | Kelebek ortak sınav salon ve oturma düzeni dağıtımı, PDF yoklama listesi üretimi |
+| `farabi-muhasebe` | `muhasebe/` | 127.0.0.1:8070 | FastAPI / openpyxl / Chromium | Okul muhasebesi ve 4734/22-d Doğrudan Temin (9 evrak PDF/Excel; dashboard `/muhasebe` ters vekili) |
 | `sinif-arena` | `arenasinif/` | 8030 | FastAPI / Uvicorn | Akıllı tahtalarda oynanan çok oyunculu ders yarışmaları (Sınıf Arenası, Düello, HexaFetih) |
 | `farabi-atlas` | `tahtaatlasfarabi/` | 8099 | FastAPI + D3 / MapLibre | Yerel çevrimdışı Türkiye/Dünya harita laboratuvarı ve 3D küre oyunları |
 | `progmatik` | `progmatik/` | 8060 | FastAPI + React + CP-SAT | Google OR-Tools CP-SAT çözücülü kısıt bazlı ders programı planlayıcı |
@@ -34,7 +35,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
 - **Frontend:** React 19 / Vite, TypeScript, Tailwind CSS (Ortak cam tema `cam-tema.css`), Framer Motion, vanilla HTML5/ES modülleri, Three.js (r128 & r187), D3.js.
 - **Veritabanları:**
   - PostgreSQL: `okul_ana` (ana okul verisi), `soru_havuzu` (merkezi soru arşivi), `farabi` (temel sistem DB).
-  - SQLite (WAL modu): `yoklama_pano.db`, `smssistemi.db`, `okul.db`, `sonuclar.db` (arena), `kelebek.db`, `progmatik.db`, `atlas.db`.
+  - SQLite (WAL modu): `yoklama_pano.db`, `smssistemi.db`, `okul.db`, `sonuclar.db` (arena), `kelebek.db`, `progmatik.db`, `atlas.db`, `muhasebe.db`.
 - **Yapay Zekâ & LLM:**
   - Akıllı Tahta Sesi: Google Gemini Live WebSocket API (`google.genai`).
   - Yerel LLM: Ollama (`farabi` takma adı = digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored; `:11434` üzerindeki `ollama-ctx-kilit` vekili `127.0.0.1:11435` Ollama'ya sabit `num_ctx=65536` ve `keep_alive=-1` ile iletir, `think:false`). `farabi-coder:latest` (Huihui-Qwen3-Coder-30B) ayrı takma addır, `farabi`'ye bağlı değildir.
@@ -51,6 +52,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
 - `client/`: Tahtada çalışan ince PyQt6 sesli asistan istemcisi, Gemini Live döngüsü ve yerel eylemler (`actions/`).
 - `arenasinif/`: Tahtalarda interaktif oynanan Sınıf Arenası, Düello ve HexaFetih oyun motoru.
 - `kelebek/`: Kelebek sınav salonu dağıtım motoru ve PDF yoklama çizelgesi oluşturucu.
+- `muhasebe/`: Okul muhasebesi ve 4734/22-d Doğrudan Temin servisi (ayrı özel repo; `http://farabi.local/muhasebe`).
 - `progmatik/`: Okul ders programı planlama aracı (Google OR-Tools CP-SAT çözücüsü).
 - `tahtaatlasfarabi/`: Çevrimdışı coğrafya/tarih harita oyunları servisi.
 - `kameralar/`: Güvenlik kameraları WebRTC yayınları ve hareket algılama motoru.
@@ -74,6 +76,7 @@ Servisler arası iletişimde temel kural **gevşek bağlılık (loose coupling)*
 5. **Tahta İstemcisi → Server:** `client`, eğitsel sorular ve ders içeriği için `server/` uçlarına `X-Farabi-Board-Key` ile istek atar.
 6. **Atos → Dashboard:** Atos SQL yeteneği, panonun `/api/okul/sql` ucuna `X-Farabi-Okul-Key` ile bağlanarak bellek içi geçici SQLite üzerinden salt-okunur sorgu çalıştırır.
 7. **okul-mcp → Dashboard:** `okul-mcp` (`127.0.0.1:8770`, `/home/ata/okul-mcp`), panonun `/api/ajan/*` uçlarına yalnızca yerel makineden (`127.0.0.1/::1`) `X-Farabi-Ajan-Key` ile bağlanır.
+8. **Pano → Muhasebe:** `tahtayoklama/dashboard/muhasebe_proxy.py`, yönetici oturumunu doğruladıktan sonra `/muhasebe/*` isteklerini `X-Farabi-Muhasebe-Proxy` başlığıyla `127.0.0.1:8070`'teki `farabi-muhasebe` servisine iletir.
 
 ---
 
@@ -102,6 +105,9 @@ cd /home/ata/farabi/arenasinif && venv/bin/python -m pytest -q
 # Kelebek sınav sistemi testleri (pytest)
 cd /home/ata/farabi/kelebek && venv/bin/python -m pytest tests -q
 
+# Muhasebe (doğrudan temin) testleri (pytest)
+cd /home/ata/farabi/muhasebe && venv/bin/python -m pytest -q
+
 # Progmatik ders programı testleri (pytest + npm)
 cd /home/ata/farabi/progmatik && venv/bin/python -m pytest tests -q && cd frontend && npm test
 
@@ -117,6 +123,7 @@ sudo systemctl restart farabi-yoklama-dashboard.service   # Hafta içi 08:00-17:
 sudo systemctl restart farabi-smssistemi.service
 sudo systemctl restart farabi-okul.service
 sudo systemctl restart farabi-kelebek.service
+sudo systemctl restart farabi-muhasebe.service
 sudo systemctl restart sinif-arena.service
 sudo systemctl restart farabi-atlas.service
 sudo systemctl restart progmatik.service
@@ -161,6 +168,7 @@ Her alt servisin kendine özgü mimarisi ve geliştirme kuralları ilgili klasö
 - **Tahta İstemcisi:** [client/AGENTS.md](file:///home/ata/farabi/client/AGENTS.md)
 - **Sınıf Arenası:** [arenasinif/AGENTS.md](file:///home/ata/farabi/arenasinif/AGENTS.md)
 - **Kelebek Sınav Sistemi:** [kelebek/AGENTS.md](file:///home/ata/farabi/kelebek/AGENTS.md)
+- **Muhasebe (Doğrudan Temin):** [muhasebe/AGENTS.md](file:///home/ata/farabi/muhasebe/AGENTS.md)
 - **Progmatik Ders Programı:** [progmatik/AGENTS.md](file:///home/ata/farabi/progmatik/AGENTS.md)
 - **Farabi Atlas:** [tahtaatlasfarabi/AGENTS.md](file:///home/ata/farabi/tahtaatlasfarabi/AGENTS.md)
 - **Kameralar:** [kameralar/AGENTS.md](file:///home/ata/farabi/kameralar/AGENTS.md)

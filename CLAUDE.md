@@ -38,6 +38,7 @@ Değişiklik yaptığın modüle göre ilgili test komutunu mutlaka çalıştır
 | `client/` | `cd client && venv/bin/python -m pytest tests/ -q` | pytest |
 | `arenasinif/` | `cd arenasinif && venv/bin/python -m pytest -q` | pytest |
 | `kelebek/` | `cd kelebek && venv/bin/python -m pytest tests -q` | pytest |
+| `muhasebe/` | `cd muhasebe && venv/bin/python -m pytest -q` | pytest |
 | `progmatik/` | `cd progmatik && venv/bin/python -m pytest tests -q` | pytest + npm test |
 | `tahtaatlasfarabi/` | `cd tahtaatlasfarabi && .venv/bin/python -m pytest tests/test_atlas.py -q` | pytest |
 | `soruhavuzu/` | `server/venv/bin/python -m pytest soruhavuzu/tests -q` | pytest |
