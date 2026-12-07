@@ -247,7 +247,9 @@ async def gorsel_gonder(request: Request):
     secili = [a for a in dict.fromkeys(form.getlist("tahta")) if a in bilinen]
     if not secili:
         return _hata("Tahta seçilmedi.")
-    sonuclar = list(await asyncio.gather(*(duvar_kagidi.gonder(a, yol) for a in secili)))
+    gorevler = [duvar_kagidi.gonder(a, yol) for a in secili]
+    gorevler.append(duvar_kagidi.panoya_gonder(yol))
+    sonuclar = list(await asyncio.gather(*gorevler))
     gorsel.gonderim_kaydet(sonuclar)
     uzaktan_yonetim._denetim_yaz(request, "gorsel_gonder", sonuclar)
     basarili = sum(r["basarili"] for r in sonuclar)

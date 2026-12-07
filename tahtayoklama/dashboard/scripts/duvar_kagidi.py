@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import shlex
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -20,6 +21,10 @@ UZAK_DIZIN = ".local/share/farabi"
 PNG_AD = "hafta-birincileri.png"
 YEDEK_AD = "onceki-arkaplan.txt"
 ANAHTAR = "org.cinnamon.desktop.background"
+
+KIOSK_HOSTS = ("kiosk.local", "192.168.23.24")
+KIOSK_KULLANICI = "atakan"
+KIOSK_DUYURU_DIZIN = "/home/atakan/web/panoresim/duyuru"
 
 
 def _tahta_bul(ad: str) -> dict | None:
@@ -100,6 +105,42 @@ async def geri_al(tahta_adi: str) -> dict:
     if not s.basarili:
         return _sonuc(t, False, _hata_metni(s))
     return _sonuc(t, True, "Önceki arka plana dönüldü.")
+
+
+async def panoya_gonder_bayt(icerik: bytes, uzanti: str = ".jpg") -> dict:
+    """Duvar kağıdını Kiosk dijital pano duyuru klasörüne kopyalar."""
+    uzak_ad = f"duyuru_{int(time.time())}{uzanti}"
+    uzak_yol = f"{KIOSK_DUYURU_DIZIN}/{uzak_ad}"
+    komut = (
+        f"mkdir -p {shlex.quote(KIOSK_DUYURU_DIZIN)} && "
+        f"cat > {shlex.quote(uzak_yol)}.tmp && "
+        f"mv {shlex.quote(uzak_yol)}.tmp {shlex.quote(uzak_yol)}"
+    )
+    for host in KIOSK_HOSTS:
+        try:
+            s = await ssh_istemci.komut_calistir(
+                host, KIOSK_KULLANICI, komut, stdin_bytes=icerik, zaman_asimi=10
+            )
+            if s.basarili:
+                return {
+                    "tahta": "Pano (Kiosk)",
+                    "basarili": True,
+                    "detay": f"Duyuru panosu slaytına eklendi ({uzak_ad}).",
+                }
+        except Exception:
+            continue
+    return {
+        "tahta": "Pano (Kiosk)",
+        "basarili": False,
+        "detay": "Kiosk panosuna ulaşılamadı.",
+    }
+
+
+async def panoya_gonder(png_yolu) -> dict:
+    png = Path(png_yolu)
+    if not png.is_file():
+        return {"tahta": "Pano (Kiosk)", "basarili": False, "detay": f"Dosya bulunamadı: {png}"}
+    return await panoya_gonder_bayt(png.read_bytes(), png.suffix.lower() or ".png")
 
 
 async def _calistir(args) -> int:

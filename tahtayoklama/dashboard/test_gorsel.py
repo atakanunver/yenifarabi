@@ -360,22 +360,29 @@ class TestPanel(_Ortak):
     def test_gonder_secili_tahtalara_ve_hatalar(self):
         yol = gorsel.arsivle("hafta-kart", _png())
         sahte = mock.AsyncMock(side_effect=lambda a, y: {"tahta": a, "basarili": a != "b", "detay": "x"})
+        pano = mock.AsyncMock(return_value={"tahta": "Pano (Kiosk)", "basarili": True, "detay": "x"})
         with mock.patch("uzaktan_yonetim._dogrula"), \
              mock.patch("tahta_kaydi.tahtalari_yukle", return_value=[{"ad": "a"}, {"ad": "b"}, {"ad": "c"}]), \
              mock.patch.object(gorsel_panel.duvar_kagidi, "gonder", sahte), \
+             mock.patch.object(gorsel_panel.duvar_kagidi, "panoya_gonder", pano), \
              mock.patch("uzaktan_yonetim._denetim_yaz") as den:
             v = asyncio.run(gorsel_panel.gorsel_gonder(self._gonder_istegi(yol.name, ["a", "b", "yok"])))
             self.assertEqual(sahte.await_count, 2)  # bilinmeyen tahta elenir
+            pano.assert_awaited_once_with(yol)
             self.assertFalse(v["ok"])
-            self.assertEqual([r["ok"] for r in v["sonuclar"]], [True, False])
+            # tahtalar + sonda pano (Kiosk) sonucu
+            self.assertEqual([r["ok"] for r in v["sonuclar"]], [True, False, True])
+            self.assertEqual(v["sonuclar"][-1]["tahta"], "Pano (Kiosk)")
             self.assertEqual(sahte.await_args.args[1], yol)
             self.assertEqual(den.call_args.args[1], "gorsel_gonder")
-            self.assertEqual(len(gorsel.durum_oku()["gonderim_gunlugu"]), 2)
+            self.assertEqual(len(gorsel.durum_oku()["gonderim_gunlugu"]), 3)
             # seçili boş / geçersiz dosya
             sahte.reset_mock()
+            pano.reset_mock()
             self.assertEqual(asyncio.run(gorsel_panel.gorsel_gonder(self._gonder_istegi(yol.name, []))).status_code, 400)
             self.assertEqual(asyncio.run(gorsel_panel.gorsel_gonder(self._gonder_istegi("../x.png", ["a"]))).status_code, 400)
             sahte.assert_not_awaited()
+            pano.assert_not_awaited()
 
     def test_arsivden_sil(self):
         a = gorsel.arsivle("serbest", _png())

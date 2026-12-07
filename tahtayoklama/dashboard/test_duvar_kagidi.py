@@ -91,6 +91,23 @@ class TestGeriAl(Taban):
         self.assertFalse(kos(dk.geri_al("yok"))["basarili"])
 
 
+class TestPanoyaGonder(Taban):
+    def test_panoya_gonder_bayt_basarili(self):
+        r = kos(dk.panoya_gonder_bayt(b"icerik", ".jpg"))
+        self.assertTrue(r["basarili"])
+        self.assertEqual(r["tahta"], "Pano (Kiosk)")
+        self.assertIn("panoresim/duyuru", self.komutlar[-1])
+
+    def test_panoya_gonder_dosya(self):
+        r = kos(dk.panoya_gonder(self.png))
+        self.assertTrue(r["basarili"])
+        self.assertEqual(r["tahta"], "Pano (Kiosk)")
+
+    def test_panoya_gonder_dosya_yok(self):
+        r = kos(dk.panoya_gonder("olmayan.png"))
+        self.assertFalse(r["basarili"])
+
+
 class TestCLI(Taban):
     def test_kuru_baglanti_acmaz(self):
         with mock.patch("builtins.print") as pr:

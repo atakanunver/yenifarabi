@@ -618,17 +618,18 @@ async def duvar_kagidi_route(request: Request):
     if uzanti not in _GORSEL_UZANTILARI:
         uzanti = ".jpg"
 
+    from scripts import duvar_kagidi
+
     hedefler = [t for t in tahta_kaydi.tahtalari_yukle() if t["ad"] in secilenler]
-    if hedefler:
-        sonuclar = list(
-            await asyncio.gather(
-                *(_duvar_kagidi_tek(t, icerik, uzanti) for t in hedefler)
-            )
+    gorevler = [_duvar_kagidi_tek(t, icerik, uzanti) for t in hedefler]
+    # Pano slayt gösterisi duyuru klasörüne de gönderilsin
+    gorevler.append(duvar_kagidi.panoya_gonder_bayt(icerik, uzanti))
+    sonuclar = list(await asyncio.gather(*gorevler))
+    if not hedefler:
+        sonuclar.insert(
+            0,
+            {"tahta": None, "basarili": False, "detay": "Hiçbir tahta seçilmedi (yalnızca panoya gönderildi)."},
         )
-    else:
-        sonuclar = [
-            {"tahta": None, "basarili": False, "detay": "Hiçbir tahta seçilmedi."}
-        ]
     _denetim_yaz(request, "duvar_kagidi", sonuclar)
     durumlar = await tum_durumlar()
     return templates.TemplateResponse(
