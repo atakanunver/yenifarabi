@@ -56,6 +56,7 @@ import uzaktan_baslat
 import uzaktan_yonetim
 import veli_mesajlari
 import yoklayici
+import muhasebe_proxy
 import zil
 
 templates = Jinja2Templates(directory="templates")
@@ -193,6 +194,7 @@ app.include_router(duyurular_panel.router)
 app.include_router(gorsel_panel.router)
 app.include_router(yakinda.router)
 app.include_router(panel_duvar.router)
+app.include_router(muhasebe_proxy.router)
 
 
 @app.get("/giris", response_class=HTMLResponse)

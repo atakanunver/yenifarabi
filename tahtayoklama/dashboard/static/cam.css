@@ -204,6 +204,19 @@ body { background: #070914; min-height: 100vh; font-variant-numeric: tabular-num
 .ust-yz .atos-fab-ses { width: 18px; height: 18px; }
 .ust-yz:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 0 22px rgba(99, 102, 241, 0.7); }
 .ust-yz:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+/* Muhasebe: üst çubukta Atos'un hemen yanında */
+.ust-muhasebe {
+  display: inline-flex; align-items: center; gap: 0.45rem; height: 38px; padding: 0 14px 0 12px;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28); color: var(--cam-metin);
+  font-weight: 600; white-space: nowrap; text-decoration: none;
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.88), rgba(245, 158, 11, 0.78));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 8px 24px -8px rgba(217, 119, 6, 0.7);
+  transition: box-shadow 0.3s, transform 0.3s var(--cam-yay), filter 0.3s;
+}
+.ust-muhasebe .ikon { width: 17px; height: 17px; flex: none; }
+.ust-muhasebe:hover { transform: translateY(-1px); filter: brightness(1.08); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 0 22px rgba(245, 158, 11, 0.65); }
+.ust-muhasebe:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+@media (max-width: 1279px) { .ust-muhasebe-yazi { display: none; } .ust-muhasebe { width: 38px; padding: 0; justify-content: center; } }
 /* Akıllı Belge Arşivi: üst çubukta Atos'un yanında */
 .ust-arsiv {
   display: inline-flex; align-items: center; gap: 0.45rem; height: 38px; padding: 0 14px 0 12px;

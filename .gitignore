@@ -213,3 +213,7 @@ tahtayoklama/dashboard/config/cliproxy.json
 
 # Veli izin talepleri (2026-11-23) — dashboard → okul /api/izinler anahtarı
 tahtayoklama/dashboard/config/izin.json
+
+# Muhasebe servisi: kendi özel (private) git deposu var; kaynak evrak/DB public repoya girmez
+muhasebe/
+tahtayoklama/dashboard/config/muhasebe_proxy.json

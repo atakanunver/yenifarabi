@@ -74,6 +74,8 @@ window.FARABI_DUVAR = {{ agac.duvar_kagitlari | tojson }};
           {# Atos: eskiden sağ altta yüzen düğmeydi (2026-11-11); içeriğin üstüne bindiği için üst çubukta (2026-11-14) #}
           <a class="ust-yz" href="{{ baglanti(agac.atos) }}" data-kisayol="{{ agac.atos.kisayol }}" target="_blank" rel="noopener" title="Atos yapay zekâ (yeni sekmede açılır)" aria-label="Yapay Zekaya Sor — Atos">
             <span class="atos-fab-ses" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="ust-yz-yazi">Yapay Zekaya Sor</span></a>
+          <a class="ust-muhasebe" href="/muhasebe" title="Okul Muhasebe ve Doğrudan Temin Paneli" aria-label="Muhasebe">
+            <svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/></svg><span class="ust-muhasebe-yazi">Muhasebe</span></a>
           <a class="ust-arsiv" href="http://debian.local:8085/" target="_blank" rel="noopener" title="Akıllı Belge Arşivi (yeni sekmede açılır)" aria-label="Akıllı Belge Arşivi">
             <svg class="ikon" aria-hidden="true"><use href="#ik-log"/></svg><span class="ust-arsiv-yazi">Akıllı Belge Arşivi</span></a>
           <a class="ust-okul" href="http://{{ request.url.hostname }}:8095/yeni-mimari/index.html" target="_blank" rel="noopener" title="3D Okul (yeni sekmede açılır)" aria-label="3D Okul (yeni sekmede açılır)">
