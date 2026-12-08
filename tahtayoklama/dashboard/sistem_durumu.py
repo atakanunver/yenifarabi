@@ -80,16 +80,14 @@ POSTGRES_CONF = "/etc/postgresql/18/main/postgresql.conf"
 # nodes/bilgehan.md, nodes/mudur-pc.md). `beklenen`: "ayakta" sayılan HTTP kodları
 # (zil paneli Basic Auth'lu → 401 = ayakta). Zil paneli 2026-11-28'de bilgehan'a taşındı.
 UZAK_SERVISLER = [
-    # farabi2-ses (Trendyol-TTS RTX 3060 + Whisper 1660 Ti) — zil anonsları buraya gider (2026-10-08); :5002 değil.
-    {"anahtar": "bilgehan_tts", "ad": "Trendyol TTS (zil anonsları)", "makine": "bilgehan",
+    # farabi2-ses: 2026-11-29'dan beri yalnız Whisper STT (RTX 3060); Trendyol TTS kapatıldı.
+    {"anahtar": "bilgehan_stt", "ad": "Whisper STT (farabi2-ses)", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8060, "yol": "/saglik", "beklenen": (200,)},
     # EMA TTS 2026-11-29'da debian:5002'den (GPU arızası, servis silindi) bilgehan:8122'ye taşındı.
-    {"anahtar": "tts", "ad": "EMA TTS (EBYS/Atos sesi)", "makine": "bilgehan",
+    {"anahtar": "tts", "ad": "EMA TTS (Zil / Atos / EBYS / NOVA)", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8122, "yol": "/saglik", "beklenen": (200,)},
     {"anahtar": "zil", "ad": "Zil Paneli", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8090, "yol": "/", "beklenen": (200, 401)},
-    {"anahtar": "dersnotu", "ad": "Ders notları (dersnotu-web)", "makine": "bilgehan",
-     "host": "bilgehan.local", "port": 8071, "yol": "/", "beklenen": (200, 401)},
     {"anahtar": "bilgehan_panel", "ad": "Bilgehan yönetim paneli", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 9100, "yol": "/", "beklenen": (200, 401)},
     {"anahtar": "sms_kopru", "ad": "SMS Köprüsü (Müdür PC proxy → modem)", "makine": "mudur-pc",

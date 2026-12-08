@@ -60,14 +60,14 @@ MAKINELER = {
     },
     "bilgehan": {
         "ad": "Bilgehan",
-        "rol": "Ses düğümü (Whisper STT + Trendyol TTS) + zil/anons botu ve paneli :8090",
+        "rol": "Ses düğümü (Whisper STT + EMA TTS) + zil/anons botu ve paneli :8090",
         "host": "bilgehan.local",
         "proxy_dugmesi": True,
         "kontroller": (("Zil paneli", 8090),),
     },
     "debian": {
         "ad": "Debian",
-        "rol": "OMV NAS + EMA Lightning TTS",
+        "rol": "OMV NAS + Akıllı Okul Arşivi :8085",
         "host": "debian.local",
         "proxy_dugmesi": False,
     },
