@@ -200,36 +200,22 @@ function chatterboxKarti(c) {
   const kart = el('section', 'sunucu-kart');
   const ust = el('div', 'sunucu-kart-ust');
   const ad = el('div', 'sunucu-kart-ad');
-  const saglikli = c.ulasilabilir && c.model_yuklu && !c.son_hata;
+  const saglikli = c.ulasilabilir && c.durum === 'ok';
   ad.append(nokta(!c.ulasilabilir ? 'nokta-kirmizi' : (saglikli ? 'nokta-yesil' : 'nokta-amber')),
-    el('strong', null, 'EMA Lightning TTS'), el('span', 'soluk', 'debian :5002 — EBYS + zil anonsları'));
+    el('strong', null, 'EMA Lightning TTS'), el('span', 'soluk', 'bilgehan :8122 — zil, Atos, EBYS, duyurular'));
   ust.append(ad);
   kart.append(ust);
   if (!c.ulasilabilir) {
     kart.append(el('p', 'sunucu-hata', 'Ulaşılamıyor: ' + (c.hata || '')));
     return kart;
   }
-  const s = c.sayaclar || {};
   const izgara = el('div', 'sunucu-olcumler');
   izgara.append(
-    olcum('Model', c.model_yuklu ? 'Yüklü' : 'Yüklü değil', `ses: ${c.referans_ses}`, c.model_yuklu ? null : 'hata'),
-    olcum('Çalışma', sure(c.calisma_suresi_sn), `yanıt ${c.ms} ms`),
-    olcum('Üretim', String(s.uretim ?? 0), `${s.istek ?? 0} istek · ${s.onbellek_hit ?? 0} önbellekten`),
-    olcum('Ort. süre', c.ort_uretim_sn != null ? c.ort_uretim_sn + ' sn' : '—',
-      c.ort_rtf != null ? `RTF ${c.ort_rtf} (son ${c.son_uretim_sayisi})` : 'henüz üretim yok'),
-    olcum('Kuyruk kesilen', String(s.kuyruk_kesilen ?? 0), c.kuyruk_temizleme ? 'boğulma temizliği açık' : 'temizlik kapalı',
-      c.kuyruk_temizleme ? null : 'uyari'),
-    olcum('Hata', String(s.hata ?? 0), c.son_hata ? 'son: ' + c.son_hata : 'hata yok', s.hata ? 'hata' : null),
+    olcum('Durum', c.durum || '—', `yanıt ${c.ms} ms`, saglikli ? null : 'hata'),
+    olcum('Cihaz', c.cihaz || '—', c.surum ? 'sürüm ' + c.surum : '', c.cihaz === 'cuda' ? null : 'uyari'),
+    olcum('Aktif akış', String(c.aktif_akis ?? 0), 'canlı ses akışı'),
   );
   kart.append(izgara);
-  if (c.gpu) {
-    const g = c.gpu;
-    const satir = el('div', 'sunucu-gpu');
-    const bas = el('div', 'sunucu-gpu-ust');
-    bas.append(el('span', 'servis-adi', g.ad), el('span', 'soluk', `${g.vram_kullanilan_mib} / ${g.vram_toplam_mib} MiB (süreç görünümü)`));
-    satir.append(bas, cubuk(g.vram_kullanilan_mib / g.vram_toplam_mib));
-    kart.append(satir);
-  }
   return kart;
 }
 

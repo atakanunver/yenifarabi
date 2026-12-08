@@ -3,7 +3,7 @@ dersi bölmeyen küçük bir pencere olarak görünür (tahtayoklama/announcemen
 
 İletim "tahta çeker": tahta_istemci.py birkaç saniyede bir `GET /api/v1/tahta/duyuru`
 çağırır (bkz. tahta_api.py). Tahtaya inbound bağlantı ya da yeni bağımlılık yok.
-Sesli okuma: idare/acil duyurularında metin yerel EMA Lightning TTS'e (debian:5002)
+Sesli okuma: idare/acil duyurularında metin EMA Lightning TTS'e (bilgehan:8122)
 gönderilir, wav `veri/duyuru_ses/` altında saklanır, tahta indirip çalar. TTS
 ulaşılamazsa duyuru sessiz gider (Farabi dersi bozmaz). Mesaj metni log'a YAZILMAZ
 (öğrenci adı içerebilir).
@@ -27,7 +27,7 @@ GECERLILIK_DK = {"bilgi": 10, "idare": 30, "acil": 120}
 # Sesli okuma sayısı: idare 1x, acil 3x, bilgi sessiz.
 OKUMA_SAYISI = {"bilgi": 0, "idare": 1, "acil": 3}
 
-TTS_URL = "http://debian.local:5002/konus"
+TTS_URL = "http://bilgehan.local:8122/konus"  # 2026-11-29: debian:5002 silindi
 TTS_ZAMAN_ASIMI_SN = 20
 SES_DIZINI = db.DB_YOLU.parent / "duyuru_ses"
 _SES_ADI_RE = re.compile(r"^[0-9]+\.wav$")

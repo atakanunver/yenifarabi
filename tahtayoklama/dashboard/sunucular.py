@@ -11,7 +11,7 @@ plan döngüsü burada bilerek YOK): sekme açık değilken hedef makinelerin
 auth/journal loguna dakikada bir SSH girişi yazılmasın. Tek kilit, kaç sekme
 açık olursa olsun 60 sn'de en fazla bir tur.
 
-TTS (EMA Lightning, debian:5002; 2026-10-08 öncesi Chatterbox) kartı `/saglik/detay`'dan HTTP ile okunur.
+TTS (EMA Lightning, bilgehan:8122; 2026-11-29 öncesi debian:5002) kartı `/saglik`'tan HTTP ile okunur.
 Proxy URL'si (parolalı) hiçbir yanıta girmez — betik onu zaten basmaz,
 ek olarak hata metinlerinden de maskelenir.
 """
@@ -43,7 +43,7 @@ templates.env.globals["gun_adi_buyuk"] = zil.gun_adi_buyuk  # taban.html kullan�
 
 BETIK = "/usr/local/sbin/okul-sunucu"
 SSH_ANAHTARI = Path.home() / ".ssh" / "sunucu_izleme"
-CHATTERBOX_URL = "http://debian.local:5002/saglik/detay"  # debian EMA Lightning TTS (aynı alanlar)
+CHATTERBOX_URL = "http://bilgehan.local:8122/saglik"  # bilgehan EMA Lightning TTS (durum, cihaz, surum, aktif_akis)
 ONBELLEK_SN = 60
 DURUM_ZAMAN_ASIMI_SN = 25
 PROXY_ZAMAN_ASIMI_SN = 240  # Ollama restart'ı (model ön-yükleme dahil) sürebilir
