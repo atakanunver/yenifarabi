@@ -24,9 +24,8 @@ class TestYardimcilar(unittest.TestCase):
 
     def test_port_bul(self):
         self.assertEqual(sd._port_bul("farabi-api", "argv[]=uvicorn main:app --host 0.0.0.0 --port 8000 ;", ""), 8000)
-        self.assertEqual(sd._port_bul("ollama", "argv[]=ollama serve", "OLLAMA_HOST=0.0.0.0:11434 X=1"), 11434)
-        # son tanım kazanır (drop-in'ler)
-        self.assertEqual(sd._port_bul("ollama", "", "OLLAMA_HOST=0.0.0.0:11434 OLLAMA_HOST=0.0.0.0"), 11434)
+        # gerçek Ollama :11435'te (iptables'la kapalı); istemci kapısı ollama-ctx-kilit :11434
+        self.assertEqual(sd._port_bul("ollama", "argv[]=ollama serve", "OLLAMA_HOST=0.0.0.0 OLLAMA_HOST=127.0.0.1:11435"), 11434)
         self.assertEqual(sd._port_bul("farabi-yoklama-dashboard", "", "PORT=80"), 80)
         self.assertEqual(sd._port_bul("pm2-anythingllm", "", ""), 8010)  # birimde port yok: varsayılan tablo
 

@@ -83,8 +83,9 @@ UZAK_SERVISLER = [
     # farabi2-ses (Trendyol-TTS RTX 3060 + Whisper 1660 Ti) — zil anonsları buraya gider (2026-10-08); :5002 değil.
     {"anahtar": "bilgehan_tts", "ad": "Trendyol TTS (zil anonsları)", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8060, "yol": "/saglik", "beklenen": (200,)},
-    {"anahtar": "tts", "ad": "TTS Sunucusu (EMA Lightning)", "makine": "debian",
-     "host": "debian.local", "port": 5002, "yol": "/saglik", "beklenen": (200,)},
+    # EMA TTS 2026-11-29'da debian:5002'den (GPU arızası, servis silindi) bilgehan:8122'ye taşındı.
+    {"anahtar": "tts", "ad": "EMA TTS (EBYS/Atos sesi)", "makine": "bilgehan",
+     "host": "bilgehan.local", "port": 8122, "yol": "/saglik", "beklenen": (200,)},
     {"anahtar": "zil", "ad": "Zil Paneli", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8090, "yol": "/", "beklenen": (200, 401)},
     {"anahtar": "dersnotu", "ad": "Ders notları (dersnotu-web)", "makine": "bilgehan",
@@ -313,9 +314,10 @@ def _port_bul(birim: str, exec_start: str, ortam: str) -> int | None:
     m = re.search(r"--port[ =](\d+)", exec_start)
     if m:
         return int(m.group(1))
-    host = _ortam_degiskeni(ortam, "OLLAMA_HOST")
-    if host and re.search(r":(\d+)$", host):
-        return int(host.rsplit(":", 1)[1])
+    if birim == "ollama":
+        # 2026-12-04: gerçek Ollama 127.0.0.1:11435'te ve iptables'la yalnız proxy'ye açık;
+        # istemciler ollama-ctx-kilit proxy'sinden (:11434) girer, sağlık da oradan yoklanır.
+        return VARSAYILAN_PORTLAR["ollama"]
     port = _ortam_degiskeni(ortam, "PORT")
     if port and port.isdigit():
         return int(port)
