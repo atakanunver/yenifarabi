@@ -852,14 +852,6 @@ label.pano-tarih {
 .saglik-kutu-ust { display: flex; align-items: center; gap: var(--bosluk-2); font-weight: 600; }
 .saglik-kutu-ad { flex: 1; }
 .saglik-kutu-detay { font-size: var(--punto-kucuk); color: var(--renk-metin-soluk); }
-.rag-baslik { margin-bottom: 0.4rem; font-size: var(--punto-kucuk); color: var(--renk-metin-soluk); }
-.rag-satir { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 5.5rem; align-items: center; gap: var(--bosluk-3); padding: 0.3rem 0; }
-.rag-ad { color: var(--renk-metin-soluk); }
-.rag-deger { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rag-cubuk-alan { height: 0.6rem; }
-.rag-cubuk { display: block; height: 100%; background: var(--renk-birincil); border-radius: 0 4px 4px 0; }
-.rag-toplam { margin-top: 0.3rem; padding-top: var(--bosluk-2); border-top: 1px solid var(--renk-kenar); }
-.rag-toplam .rag-ad { color: var(--renk-metin); font-weight: 600; }
 .trend-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: var(--bosluk-2); margin-bottom: var(--bosluk-4); }
 .trend-izgara > .ipucu { grid-column: 1 / -1; margin: 0; }
 .trend-kart { padding: 0.6rem 0.8rem 0.45rem; border: 1px solid var(--renk-kenar); border-radius: var(--yaricap); background: var(--renk-yuzey); }
@@ -876,7 +868,6 @@ label.pano-tarih {
   background: var(--renk-metin); color: var(--renk-yuzey); font-size: var(--punto-kucuk); font-weight: 600;
 }
 @media (max-width: 600px) {
-  .rag-satir { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem; gap: var(--bosluk-2); }
   .iki-sutun { grid-template-columns: minmax(0, 1fr); }
 }
 

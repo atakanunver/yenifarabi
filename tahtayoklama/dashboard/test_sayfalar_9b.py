@@ -39,7 +39,7 @@ KIMLIKLER = {
     "sistem_durumu.html": [
         'id="son-guncelleme-durum"', 'id="saglik-ozet"', 'id="durum-izgara"', 'id="gpu-izgara"',
         'id="servis-tablo-govde"', 'id="tahta-tablo-govde"', 'id="uzak-listesi"', 'id="ai-kart"', 'id="db-kart"',
-        'id="rag-kart"', 'id="trend-izgara"', 'id="model-listesi"', 'id="trend-ipucu"', 'id="kart-bellek"',
+        'id="trend-izgara"', 'id="model-listesi"', 'id="trend-ipucu"', 'id="kart-bellek"',
         'id="deger-cpu"', 'id="alt-cpu"', 'id="deger-cpu-kullanim"', 'id="alt-cpu-kullanim"', 'id="deger-bellek"',
         'id="alt-bellek"', 'id="deger-disk"', 'id="alt-disk"', 'id="deger-diskio"', 'id="alt-diskio"',
         'id="deger-calisma"', 'id="alt-calisma"', "/api/sistem-durumu?trend=1", "closest('.trend-svg')",

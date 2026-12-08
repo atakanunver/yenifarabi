@@ -52,7 +52,7 @@ OLLAMA_PS_API = "http://127.0.0.1:11434/api/ps"
 # ExecStart/Environment'ından (postgres için postgresql.conf'tan) okunur.
 SERVISLER = [
     ("farabi-yoklama-dashboard", "Yoklama Panosu", "/giris"),
-    ("farabi-api", "Farabi RAG API", "/ready"),
+    ("farabi-api", "Farabi API", "/ready"),
     ("farabi-smssistemi", "SMS Sistemi", "/giris"),
     ("farabi-okul", "Dijital Okul (smual.app)", "/giris"),
     ("sinif-arena", "Sınıf Arenası", "/"),
@@ -80,8 +80,6 @@ POSTGRES_CONF = "/etc/postgresql/18/main/postgresql.conf"
 # nodes/bilgehan.md, nodes/mudur-pc.md). `beklenen`: "ayakta" sayılan HTTP kodları
 # (zil paneli Basic Auth'lu → 401 = ayakta). Zil paneli 2026-11-28'de bilgehan'a taşındı.
 UZAK_SERVISLER = [
-    {"anahtar": "bilgehan_embed", "ad": "RAG Embed & Rerank", "makine": "farabi",
-     "host": "127.0.0.1", "port": 8040, "yol": "/saglik", "beklenen": (200,)},
     # farabi2-ses (Trendyol-TTS RTX 3060 + Whisper 1660 Ti) — zil anonsları buraya gider (2026-10-08); :5002 değil.
     {"anahtar": "bilgehan_tts", "ad": "Trendyol TTS (zil anonsları)", "makine": "bilgehan",
      "host": "bilgehan.local", "port": 8060, "yol": "/saglik", "beklenen": (200,)},
@@ -602,7 +600,7 @@ async def _ollama_log_ozeti() -> dict | None:
     }
 
 
-# ---------- Veritabanı + RAG metrikleri (tek psql çağrısı) ----------
+# ---------- Veritabanı metrikleri (tek psql çağrısı) ----------
 
 _DB_SORGU = """
 SELECT json_build_object(
@@ -618,33 +616,7 @@ SELECT json_build_object(
   'cache_hit', (SELECT round(100.0 * blks_hit / nullif(blks_hit + blks_read, 0), 2)
                 FROM pg_stat_database WHERE datname = 'farabi'),
   'pgvector', (SELECT extversion FROM pg_extension WHERE extname = 'vector'),
-  'pgvector_calisiyor', ('[1,0]'::vector <=> '[1,0]'::vector) = 0,
-  'rag_24s', (SELECT json_build_object(
-      'n', count(*),
-      'n_ok', count(*) FILTER (WHERE sonuc = 'ok'),
-      'retrieval_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY retrieval_ms) FILTER (WHERE sonuc = 'ok'),
-      'rerank_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY rerank_ms) FILTER (WHERE sonuc = 'ok'),
-      'llm_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY llm_toplam_ms) FILTER (WHERE sonuc = 'ok'),
-      'toplam_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY toplam_ms) FILTER (WHERE sonuc = 'ok'),
-      'toplam_p90', percentile_cont(0.9) WITHIN GROUP (ORDER BY toplam_ms) FILTER (WHERE sonuc = 'ok'))
-    FROM metrik WHERE ts > now() - interval '24 hours' AND coalesce(sonuc, '') NOT LIKE 'webui_%'),
-  'rag_7g', (SELECT json_build_object(
-      'n', count(*),
-      'n_ok', count(*) FILTER (WHERE sonuc = 'ok'),
-      'retrieval_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY retrieval_ms) FILTER (WHERE sonuc = 'ok'),
-      'rerank_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY rerank_ms) FILTER (WHERE sonuc = 'ok'),
-      'llm_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY llm_toplam_ms) FILTER (WHERE sonuc = 'ok'),
-      'toplam_p50', percentile_cont(0.5) WITHIN GROUP (ORDER BY toplam_ms) FILTER (WHERE sonuc = 'ok'),
-      'toplam_p90', percentile_cont(0.9) WITHIN GROUP (ORDER BY toplam_ms) FILTER (WHERE sonuc = 'ok'))
-    FROM metrik WHERE ts > now() - interval '7 days' AND coalesce(sonuc, '') NOT LIKE 'webui_%'),
-  'rag_son', (SELECT row_to_json(m) FROM (
-      SELECT extract(epoch FROM ts)::bigint AS zaman, sonuc, retrieval_ms, rerank_ms,
-             llm_toplam_ms, toplam_ms
-      FROM metrik WHERE coalesce(sonuc, '') NOT LIKE 'webui_%' ORDER BY id DESC LIMIT 1) m),
-  'rag_30dk', (SELECT coalesce(json_agg(json_build_array(extract(epoch FROM ts)::bigint, toplam_ms)
-                                        ORDER BY ts), '[]'::json)
-               FROM metrik WHERE ts > now() - interval '30 minutes' AND toplam_ms IS NOT NULL
-                     AND coalesce(sonuc, '') NOT LIKE 'webui_%')
+  'pgvector_calisiyor', ('[1,0]'::vector <=> '[1,0]'::vector) = 0
 )
 """
 

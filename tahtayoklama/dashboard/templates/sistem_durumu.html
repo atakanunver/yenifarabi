@@ -106,13 +106,6 @@
   </section>
 </div>
 
-<h2 class="bolum-basligi">RAG performansı</h2>
-<p class="ipucu">Gerçek istekler — Farabi RAG API'sinin her soruda
-   yazdığı <code>metrik</code> tablosundan, başarılı (ok) cevapların medyanı.
-   Embedding ve vektör arama tek süre olarak kaydediliyor; bağlam oluşturma
-   ayrıca ölçülmüyor.</p>
-<div class="bilgi-kutu" id="rag-kart"><p class="ipucu">Okunuyor…</p></div>
-
 <h2 class="bolum-basligi">Son 30 dakika</h2>
 <p class="ipucu">Sunucu açıldığından beri bellekte tutulur (en çok 30
    dk); dashboard yeniden başlatılınca sıfırlanır. Noktanın üstüne gelince
@@ -293,32 +286,6 @@ function dbCiz(d) {
   el.innerHTML = html;
 }
 
-// ---- RAG ----
-function ragCiz(d) {
-  const el = document.getElementById('rag-kart');
-  if (!d.erisilebilir) { el.innerHTML = '<p class="ipucu">Veritabanına ulaşılamadığı için okunamadı.</p>'; return; }
-  let r = d.rag_24s, pencere = 'son 24 saat';
-  if (!r || !r.n_ok) { r = d.rag_7g; pencere = 'son 7 gün (24 saatte başarılı istek yok)'; }
-  if (!r || !r.n_ok) { el.innerHTML = '<p class="ipucu">Son 7 günde başarılı RAG isteği yok — öğrenci/öğretmen soru sordukça burada görünecek.</p>'; return; }
-  const asamalar = [
-    ['Embedding + vektör arama', r.retrieval_p50],
-    ['Rerank', r.rerank_p50],
-    ['LLM (Ollama)', r.llm_p50],
-  ];
-  const toplam = r.toplam_p50 || 1;
-  let html = `<div class="rag-baslik">${pencere} · ${r.n_ok} başarılı / ${r.n} toplam istek</div>`;
-  html += asamalar.map(([ad, deger]) => `<div class="rag-satir">
-      <span class="rag-ad">${ad}</span>
-      <span class="rag-cubuk-alan"><span class="rag-cubuk" style="width:${Math.max(0.5, 100 * (deger || 0) / toplam)}%"></span></span>
-      <span class="rag-deger">${ms(deger)}</span></div>`).join('');
-  html += `<div class="rag-satir rag-toplam"><span class="rag-ad">Toplam (medyan)</span><span class="rag-cubuk-alan"></span><span class="rag-deger">${ms(r.toplam_p50)}</span></div>`;
-  html += `<div class="rag-satir"><span class="rag-ad soluk">Toplam (p90)</span><span class="rag-cubuk-alan"></span><span class="rag-deger soluk">${ms(r.toplam_p90)}</span></div>`;
-  if (d.rag_son) {
-    html += `<p class="bilgi-not">Son istek ${saat(d.rag_son.zaman)} — ${kacis(d.rag_son.sonuc)}, ${ms(d.rag_son.toplam_ms)}.</p>`;
-  }
-  el.innerHTML = html;
-}
-
 // ---- Trend (satır içi SVG, tek seri / grafik — dış kütüphane yok) ----
 const TREND_G = 260, TREND_Y = 64, TREND_P = 4;
 function trendGrafik(baslik, noktalar, bicim, sabitMaks) {
@@ -364,11 +331,7 @@ function trendCiz(trend, veri) {
     grafikler.push(trendGrafik(`GPU ${k} sıcaklığı`, trend.map(n => [n.t, n.gpu_c ? n.gpu_c[k] : null]), derece, 100));
   }
   grafikler.push(trendGrafik('Ollama API yanıtı', trend.map(n => [n.t, n.ollama_ms]), ms));
-  grafikler.push(trendGrafik('RAG API (/ready) yanıtı', trend.map(n => [n.t, n.api_ms]), ms));
-  const rag = (veri.veritabani && veri.veritabani.rag_30dk) || [];
-  grafikler.push(rag.length >= 2
-    ? trendGrafik('RAG soru süresi (gerçek istekler)', rag, ms)
-    : `<div class="trend-kart"><div class="trend-ust"><span>RAG soru süresi (gerçek istekler)</span><span class="soluk">${rag.length ? ms(rag[0][1]) : '—'}</span></div><div class="trend-bos">${rag.length ? 'Son 30 dakikada tek istek.' : 'Son 30 dakikada RAG isteği yok.'}</div></div>`);
+  grafikler.push(trendGrafik('Farabi API (/ready) yanıtı', trend.map(n => [n.t, n.api_ms]), ms));
   document.getElementById('trend-izgara').innerHTML = grafikler.join('');
 }
 
@@ -452,7 +415,6 @@ async function durumGuncelle() {
 
   aiCiz(veri.ai);
   dbCiz(veri.veritabani);
-  ragCiz(veri.veritabani);
   trendCiz(veri.trend || [], veri);
 
   const modelListesi = document.getElementById('model-listesi');
