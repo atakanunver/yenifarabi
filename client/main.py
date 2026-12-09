@@ -1,6 +1,7 @@
 # Hazırlayan: MEB Atakan ÜNVER
 
 import asyncio
+from dataclasses import dataclass
 import re
 import threading
 import json
@@ -12,11 +13,10 @@ from io import BytesIO
 from pathlib import Path
 
 import sounddevice as sd
-from google import genai
-from google.genai import types
 from PIL import Image
 from ui import FarabiUI
-from core import transcript, zil, tahta, anahtar, olaylar, program, kullanim
+from core import transcript, zil, tahta, olaylar, program, kullanim, nova_ayar
+from ses.nova_oturum import NovaOturum, NovaHatasi
 from core.ders_motoru import DersMotoru, BEKLIYOR, YOKLAMA, ANLATIM
 from core.logger import get_logger, log_path
 
@@ -55,19 +55,26 @@ def get_base_dir():
 BASE_DIR        = get_base_dir()
 API_CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 PROMPT_PATH     = BASE_DIR / "core" / "prompt.txt"
-from core import modeller
-LIVE_MODEL          = modeller.CANLI_MODEL
 CHANNELS            = 1
 SEND_SAMPLE_RATE    = 16000
 RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE          = 1024
+SES_HATTI           = "NOVA (VAD → STT → LLM → Edge TTS)"
 
-def _get_api_key() -> str:
-    # Anahtar havuzu core/anahtar.py'de — kota dolunca oturum sıradakine geçer.
-    # Buradan da aynı havuzu okumak ŞART: yoksa oturum yeni anahtara geçerken
-    # bu modül ölü anahtarı kullanmaya devam eder.
-    from core import anahtar
-    return anahtar.simdiki()
+
+@dataclass
+class OturumAyari:
+    """Oturuma verilecek sistem istemi + araç bildirimleri (NOVA `yapilandir` olayına gider)."""
+    system_instruction: str
+    tools: list
+
+
+@dataclass
+class AracYaniti:
+    """Araç sonucu; `ses/nova_oturum.py::send_tool_response` bunu `arac_sonuc`a çevirir."""
+    id: str
+    name: str
+    response: dict
 
 
 # Ders kipleri. Bazı derslerde sınıfta insan öğretmen var (Farabi yardımcı),
@@ -985,7 +992,7 @@ class FarabiLive:
         log.error("Öğrenciye hata bildirildi: %s — %s", tool_name, short)
         self.speak(f"Efendim, {tool_name} bir hatayla karşılaştı. {short}")
 
-    def _build_config(self) -> types.LiveConnectConfig:
+    def _build_config(self) -> "OturumAyari":
         from datetime import datetime
 
         # Talimat modu DERSİ BAŞLAT'tan önce ui.py'de seçilir; ders_dili ile
@@ -1152,103 +1159,24 @@ class FarabiLive:
             )
         parts.append(dil_direktifi)
 
-        return types.LiveConnectConfig(
-            response_modalities=["AUDIO"],
-            # BU SATIR UNUTULMUŞTU — yukarıdaki `parts` listesi kuruluyor ama
-            # config'e hiç verilmiyordu, yani Farabi PERSONASIZ çalışıyordu:
-            # core/prompt.txt, ders çerçevesi, derslik, ders kipi ve Türkçe
-            # kuralı modele HİÇ ulaşmıyordu. Açılışta "Sistem promptu:
-            # prompt.txt (8033 karakter)" diye loglandığı için çalışıyor
-            # görünüyordu; dosya okunup atılıyordu.
-            #
-            # Görünen sonucu: prompt.txt'teki ARAÇ KULLANIMI tablosu modele
-            # gitmediği için Farabi ders_icerigi ve web_search'ü kendiliğinden
-            # çağırmıyordu. Araç TANIMLARI gidiyordu (tools=...), ama hangi
-            # durumda hangisini çağıracağını söyleyen metin gitmiyordu.
+        # Sistem istemi VE araç bildirimleri oturuma birlikte verilmeli: biri
+        # eksik giderse model personasız kalır ya da araçları çağırmak yerine
+        # çağırıyormuş gibi konuşur (30.07.2026 ders kaydı). Araçlar kipe göre
+        # süzülür (kayit.bildirimler(kip)).
+        return OturumAyari(
             system_instruction="\n".join(parts),
-            # BU SATIR DA UNUTULMUŞTU — system_instruction ile aynı hata, aynı
-            # yerde. `TOOL_DECLARATIONS` kuruluyordu ama config'e HİÇ
-            # verilmiyordu: model araçların varlığından habersizdi.
-            #
-            # Görünen sonucu: model aracı çağırmak yerine ÇAĞIRIYORMUŞ GİBİ
-            # KONUŞUYORDU. 30.07.2026 ders kaydı, 23:25 —
-            #   ÖĞRENCİ: "YouTube'dan bir video çevirir misin konuyla ilgili?"
-            #   FARABİ:  "...`youtube_video` aracını çağırıyorum.
-            #            (`youtube_video` çağırıldı...) Çocuklar, şu an ekranda
-            #            ... bir video dönüyor."
-            # Ekranda hiçbir şey yoktu; farabi.log'da o oturumda tek bir
-            # "ARAÇ ▶" satırı bile yok. Model, olmayan bir yeteneği sınıfa
-            # anlatmıştı.
-            #
-            # Bir aracın çalışması İKİ şeye bağlı: bildirimin buradan gitmesi
-            # ve ne zaman çağrılacağını söyleyen metnin system_instruction
-            # içinde olması. Araç sessizce hiç çağrılmıyorsa önce bu iki
-            # satıra bakın.
-            # Kip'e göre filtrelenir (kayit.bildirimler(kip)) — talimat
-            # moduna özel araçlar (web_ac, uygulama_ac, dosya_ac) normal
-            # derste modele HİÇ bildirilmez. TOOL_DECLARATIONS (filtresiz)
-            # yalnızca başlangıç banner'ındaki toplam araç sayısı için kalır.
             tools=[{"function_declarations": kayit.bildirimler(self._ders_kipi)}],
-            output_audio_transcription={},
-            # NOT: SDK'nın AudioTranscriptionConfig'inde language_codes /
-            # language_hints alanları görünüyor ama Live API sunucusu bunları
-            # REDDEDİYOR ("Unknown name language_codes at
-            # setup.input_audio_transcription"). Denendi ve doğrulandı —
-            # buraya alan eklemeyin, oturum hiç açılmaz.
-            # Türkçe transkripsiyon kalitesi yerine aşağıdaki VAD ayarıyla
-            # iyileştiriliyor (ilk hece kesilmesi ve kelime ortası kesme).
-            input_audio_transcription={},
-            # ── SES ALGILAMA AYARI DENENDİ VE GERİ ALINDI ──────────────────
-            # realtime_input_config / AutomaticActivityDetection ile kalabalık
-            # sınıf için ayar yapıldı (start/end sensitivity, prefix_padding,
-            # silence_duration). SONUÇ: Farabi konuşanı hiç duymadı — oturum
-            # açılıyor, selamlıyor, ama öğrenciden HİÇ transkript gelmiyor.
-            # Ayardan önceki oturumlarda 11 öğrenci satırı vardı, sonrasındaki
-            # dört oturumda sıfır. Önce yalnızca start_sensitivity geri alındı,
-            # yetmedi; blok tamamen kaldırıldı.
-            #
-            # BURAYA VAD AYARI EKLEMEYİN. Varsayılan davranış çalışıyor.
-            # Kalabalık sınıf gürültüsü, core/prompt.txt'teki "KALABALIK VE
-            # GÜRÜLTÜ" kuralıyla (tek tek konuşalım uyarısı) ele alınıyor —
-            # yani model tarafında, ses katmanında değil.
-            session_resumption=types.SessionResumptionConfig(),
-            # thinking_config GÖNDERİLMEZ. include_thoughts=False da,
-            # thinking_budget=0 da bu modeli susturuyordu: her tur ses
-            # üretmeden kapanıyor, tahta "dinliyor"da kalıyordu (2026-09-27,
-            # fenlab'da ölçüldü, bkz. DECISIONS.md). Düşünce sızıntısına
-            # karşı savunma `_konusma_temizle()`'de.
-            speech_config=types.SpeechConfig(
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name="Charon"
-                    )
-                )
-            ),
         )
 
-    def _build_talimat_config(self) -> types.LiveConnectConfig:
+    def _build_talimat_config(self) -> "OturumAyari":
         """
         Öğretmen talimat modu — kısa, ayrı bir sistem promptu ve yalnızca
-        kip="talimat" araçları (kayit.bildirimler(KIP_TALIMAT)). Ses/oturum
-        ayarları (session_resumption, speech_config,
-        transkripsiyon) `_build_config()`'teki ile BİREBİR aynı tutulur —
-        bunlar gerçek arızalarla ayarlanmış, kipe bağlı değil.
+        kip="talimat" araçları (kayit.bildirimler(KIP_TALIMAT)).
         """
         araclar = kayit.bildirimler(KIP_TALIMAT, haric=SADE_HARIC_ARACLAR if tahta.sade_mod() else ())
-        return types.LiveConnectConfig(
-            response_modalities=["AUDIO"],
+        return OturumAyari(
             system_instruction=_talimat_personasi(),
             tools=[{"function_declarations": araclar}],
-            output_audio_transcription={},
-            input_audio_transcription={},
-            session_resumption=types.SessionResumptionConfig(),
-            speech_config=types.SpeechConfig(
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name="Charon"
-                    )
-                )
-            ),
         )
 
     async def _isci(self, ad: str, islev):
@@ -1279,7 +1207,7 @@ class FarabiLive:
         """
         asyncio.get_event_loop().run_in_executor(None, islev)
 
-    async def _execute_tool(self, fc) -> types.FunctionResponse:
+    async def _execute_tool(self, fc) -> AracYaniti:
         name = fc.name
         args = dict(fc.args or {})
 
@@ -1489,7 +1417,7 @@ class FarabiLive:
             log.warning("%s aracı %.1f saniye sürdü — sınıfta bu uzun bir sessizlik.", name, _dt)
         await olaylar.yayinla(olaylar.ARAC_BITTI, ad=name, sure=round(_dt, 2),
                               karakter=len(str(result)))
-        return types.FunctionResponse(
+        return AracYaniti(
             id=fc.id, name=name,
             response={"result": result}
         )
@@ -1498,6 +1426,13 @@ class FarabiLive:
         while True:
             msg = await self.out_queue.get()
             await self.session.send_realtime_input(media=msg)
+
+    def _mikrofon_bayrakli(self, msg: dict) -> None:
+        """Konuşma sırasındaki mikrofon paketi: kuyruk doluysa sessizce at (söz kesme en iyi çaba)."""
+        try:
+            self.out_queue.put_nowait(msg)
+        except asyncio.QueueFull:
+            pass
 
     async def _listen_audio(self):
         log.debug("Mikrofon görevi başladı.")
@@ -1518,6 +1453,13 @@ class FarabiLive:
                 # Farabi konuşurken kendi sesini duymaması için girdi atılır.
                 # Bu sayaç olmadan "mikrofon çalışmıyor" sanılabiliyordu.
                 self._mic_atlanan += 1
+            if farabi_speaking and not self.ui.muted:
+                # Söz kesme: Farabi konuşurken de mikrofon, YANKI KAPISI için
+                # bayrakla gönderilir (ses/nova_oturum.py). Normal VAD o sırada çalışmaz.
+                loop.call_soon_threadsafe(
+                    self._mikrofon_bayrakli,
+                    {"data": indata.tobytes(), "mime_type": "audio/pcm", "farabi_konusuyor": True},
+                )
             if not farabi_speaking and not self.ui.muted:
                 data = indata.tobytes()
                 self._mic_chunk += 1
@@ -1664,10 +1606,6 @@ class FarabiLive:
 
                     if getattr(response, "usage_metadata", None):
                         self._kullanim_kaydet(response.usage_metadata)
-
-                    guncelleme = getattr(response, "session_resumption_update", None)
-                    if guncelleme and guncelleme.resumable and guncelleme.new_handle:
-                        self._devam_anahtari = guncelleme.new_handle
 
                     if response.server_content:
                         sc = response.server_content
@@ -1982,6 +1920,9 @@ class FarabiLive:
                         self._turn_done_event.clear()
                     continue
                 self.set_speaking(True)
+                kanca = getattr(self.session, "oynatilan_ses", None)
+                if kanca:
+                    kanca(chunk)    # yankı kestirimi için çalınan sesin enerjisi
                 await asyncio.to_thread(stream.write, chunk)
         except Exception as e:
             log.exception("Oynatma hatası: %s", e)
@@ -2154,7 +2095,7 @@ class FarabiLive:
     def _log_startup_banner(self) -> None:
         """Tahtadan uzaktan tanı koyabilmek için ortam künyesi."""
         log.info("=" * 58)
-        log.info("Farabi başlıyor | model=%s", LIVE_MODEL)
+        log.info("Farabi başlıyor | ses hattı=%s", SES_HATTI)
         log.info("Kök dizin: %s", BASE_DIR)
         log.info("Log dosyası: %s", log_path())
         log.info("Ders kaydı : %s", transcript.session_file())
@@ -2434,26 +2375,18 @@ class FarabiLive:
                     # ders-bitti dalına git; aksi hâlde istek yeni bağlantıda
                     # sıfırlanıp kaybolurdu (düğme kendini kapatmış olur).
                     raise _DersBitti()
-                log.info("Gemini Live oturumu açılıyor... (deneme %d, anahtar %s)",
-                         fail_streak + 1, anahtar.durum())
+                log.info("NOVA oturumu açılıyor... (deneme %d)", fail_streak + 1)
                 self.ui.set_state("THINKING")
                 config = self._build_config()
-                if self._devam_anahtariyla_baglan and self._devam_anahtari:
-                    config.session_resumption = types.SessionResumptionConfig(
-                        handle=self._devam_anahtari)
-                    log.info("DUR sonrası oturum devam anahtarıyla bağlanılıyor.")
+                ayar = nova_ayar.yukle()
+                if ayar is None:
+                    raise NovaHatasi("config/api_keys.json içinde geçerli 'nova' ayarı yok.")
                 self._devam_anahtariyla_baglan = False
 
-                # İstemci DÖNGÜ İÇİNDE kuruluyor. Eskiden döngünün dışındaydı;
-                # anahtar devri eklenince orada kalsaydı yeni anahtar SDK'ya
-                # hiç ulaşmaz, devir sessizce hiçbir işe yaramazdı.
-                client = genai.Client(
-                    api_key=_get_api_key(),
-                    http_options={"api_version": "v1beta"}
-                )
-
                 async with (
-                    client.aio.live.connect(model=LIVE_MODEL, config=config) as session,
+                    NovaOturum(ayar, config.system_instruction,
+                               config.tools[0]["function_declarations"],
+                               yeni_ders=not self._briefing_sent) as session,
                     asyncio.TaskGroup() as tg,
                 ):
                     self.session          = session
@@ -2471,7 +2404,7 @@ class FarabiLive:
                         # ders-bitti dalında False'a döner.)
                         self._ders_bitti_event.set()
 
-                    log.info("Oturum açıldı. (anahtar %s)", anahtar.durum())
+                    log.info("Oturum açıldı.")
                     try:
                         self._kullanim_sayaclari()[0].sifirla()
                     except Exception as e:
@@ -2480,7 +2413,6 @@ class FarabiLive:
                         log.info("Bağlantı %d denemeden sonra düzeldi.", fail_streak)
                     fail_streak = 0
                     last_error  = None
-                    anahtar.basarili()      # devir sayacını sıfırla
                     self.ui.set_state("LISTENING")
                     self.ui.write_log("SYS: Farabi çevrimiçi.")
                     transcript.log_session_start()
@@ -2576,27 +2508,6 @@ class FarabiLive:
                 else:
                     log.exception("Oturum hatası (%s): %s", type(e).__name__, e)
                     last_error = sig
-
-                # Kota dolduysa sıradaki anahtarı DENE — bekleme yapmadan.
-                # Geri çekilme (backoff) tek anahtar için ayarlanmıştı; havuzu
-                # dolaşırken 3-6-12 sn beklemek dersin ortasında dakikalarca
-                # sessizlik demek. Ayrıca fail_streak sıfırlanır, yoksa "3 kez
-                # bağlanılamadı" tanısı biz sadece listeyi gezerken tetiklenir.
-                if anahtar.kota_hatasi_mi(e):
-                    onceki = anahtar.durum()
-                    if anahtar.sonrakine_gec():
-                        log.warning("Kota doldu (anahtar %s) — sıradaki anahtara "
-                                    "geçiliyor: %s", onceki, anahtar.durum())
-                        self.ui.write_log(f"SYS: Kota doldu, anahtar {anahtar.durum()} deneniyor.")
-                        fail_streak = 0
-                        last_error  = None
-                        self.session = None
-                        continue
-                    log.error("Havuzdaki %d anahtarın hepsinde kota dolu. "
-                              "NOT: harcama sınırı Google Cloud PROJESİ başınadır — "
-                              "anahtarlar aynı projedense hepsi aynı sınırı paylaşır.",
-                              anahtar.adet())
-                    self.ui.write_log("SYS: Tüm anahtarlarda kota dolu.")
             finally:
                 self.session = None
                 self._kullanim_baglanti_ozeti()
