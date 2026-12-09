@@ -40,6 +40,7 @@ VARSAYILAN_SABLON_DERS = "Sayın {isim}, öğrenciniz {ogrenci_adi} bugün {ders
 
 PENCERE_DK = 10  # kural saatinden itibaren bu kadar dakika içinde tetiklenir (eski 09:00-09:10 penceresi)
 DERS_NO_AZAMI = 12
+SABAH_DERS = 2  # sabah referans dersi (2026-12-09: 1. ders yerine 2. ders); sonraki derslerde "sabah da yok" bu derse göre
 SABLON_AZAMI = 480
 AD_AZAMI = 60
 _SAAT_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -81,7 +82,7 @@ def okul_gunu_mu(hedef_tarih: date) -> bool:
 
 
 def varsayilan_sablon(ders_no: int) -> str:
-    return VARSAYILAN_SABLON if ders_no == 1 else VARSAYILAN_SABLON_DERS.replace("{ders_no}", str(ders_no))
+    return VARSAYILAN_SABLON if ders_no == SABAH_DERS else VARSAYILAN_SABLON_DERS.replace("{ders_no}", str(ders_no))
 
 
 def ders_son_tarih_anahtari(ders_no: int) -> str:
@@ -229,7 +230,7 @@ def devamsizlar_derle(
 
     Yalnızca belirtilen `ders_no` ve `durum == 'alindi'` olan sınıflar işleme alınır.
     İzinli öğrenciler devamsız sayılmaz.
-    1'den büyük derslerde sabah 1. derste de devamsız olan öğrenciler işaretlenir.
+    SABAH_DERS'ten sonraki derslerde sabah (SABAH_DERS. ders) yoklamasında da devamsız olan öğrenciler işaretlenir.
     """
     hedef_tarih = tarih or bugun_istanbul().isoformat()
     mesaj_sablonu = sablon or varsayilan_sablon(ders_no)
@@ -244,9 +245,9 @@ def devamsizlar_derle(
     # Sonraki dersler için sabah 1. ders yoklama listesini de kontrol edelim
     sabah_yok_kumesi: set[tuple[str, str]] = set()
     sabah_yok_no_kumesi: set[tuple[str, int]] = set()
-    if ders_no > 1:
+    if ders_no > SABAH_DERS:
         for s in satirlar:
-            if s.get("ders_no") == 1 and s.get("durum") == yoklama_kaynak.DURUM_ALINDI:
+            if s.get("ders_no") == SABAH_DERS and s.get("durum") == yoklama_kaynak.DURUM_ALINDI:
                 sinif_adi = s["sinif"]
                 for isim in s.get("yok_isimleri", []):
                     sabah_yok_kumesi.add((sinif_adi, isim))
@@ -317,10 +318,10 @@ def devamsizlar_derle(
                     (sinif_ad, ad_soyad) in sabah_yok_kumesi
                     or (okul_no is not None and (sinif_ad, okul_no) in sabah_yok_no_kumesi)
                 )
-                if ders_no > 1
+                if ders_no > SABAH_DERS
                 else False
             )
-            if ders_no > 1 and not sabah_da_yok:
+            if ders_no > SABAH_DERS and not sabah_da_yok:
                 sabah_gelen_sayisi += 1
 
             ogrenci_kayit = {

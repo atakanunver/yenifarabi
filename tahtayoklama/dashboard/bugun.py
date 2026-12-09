@@ -91,7 +91,7 @@ def sms_ozeti(simdi: float | None = None) -> dict | None:
         except (urllib.error.URLError, OSError, ValueError):
             veri = None
     if isinstance(veri, dict):
-        for servis, ad in (("ilk_ders", "Sabah 09:00 SMS'i"), ("ogle", "Öğleden sonra 14:00 SMS'i")):
+        for servis, ad in (("ilk_ders", "Sabah 2. ders SMS'i"), ("ogle", "Öğleden sonra 7. ders SMS'i")):
             s = veri.get(servis)
             if isinstance(s, dict):
                 s["ad"] = ad

@@ -342,12 +342,12 @@ def test_ogle_devamsizlar_ve_veliler(test_db, monkeypatch):
     siniflar = {s["ad"]: s["id"] for s in db.siniflar_listele(test_db)}
     sinif_9a = siniflar["9-A"]
 
-    # 9-A: Ali Kaya (1. derste de yok, 6. derste de yok -> tüm gün yok)
+    # 9-A: Ali Kaya (2. derste de yok, 6. derste de yok -> tüm gün yok)
     ali_id = db.kisi_ekle(test_db, "Ali Kaya", None, sinif_9a, "ogrenci", okul_no=201)
     db.kisi_ekle(test_db, "Fatma Kaya", "05321112233", sinif_9a, "veli", ogrenci_kisi_id=ali_id, veli_rol="anne")
     db.kisi_ekle(test_db, "Mehmet Kaya", "05322223344", sinif_9a, "veli", ogrenci_kisi_id=ali_id, veli_rol="baba")
 
-    # 9-A: Selin Yılmaz (1. derste VARDI, 6. derste yok -> öğleden sonra kaçan)
+    # 9-A: Selin Yılmaz (2. derste VARDI, 6. derste yok -> öğleden sonra kaçan)
     selin_id = db.kisi_ekle(test_db, "Selin Yılmaz", None, sinif_9a, "ogrenci", okul_no=202)
     db.kisi_ekle(test_db, "Murat Yılmaz", "05325556677", sinif_9a, "veli", ogrenci_kisi_id=selin_id, veli_rol="baba")
 
@@ -356,10 +356,10 @@ def test_ogle_devamsizlar_ve_veliler(test_db, monkeypatch):
     db.kisi_ekle(test_db, "Ayşe Demir", "05323334455", sinif_9a, "veli", ogrenci_kisi_id=can_id, veli_rol="anne")
 
     sahte_satirlar = [
-        # 1. ders satırları: Ali Kaya yok
+        # 2. ders satırları: Ali Kaya yok
         {
             "sinif": "9-A",
-            "ders_no": 1,
+            "ders_no": 2,
             "durum": "alindi",
             "yok_isimleri": ["Ali Kaya"],
             "izinli_isimleri": [],
@@ -615,7 +615,7 @@ def test_sonraki_ders_kurali_sabah_gelenleri_ayirir_ve_varsayilan_sablon(test_db
         ogr = db.kisi_ekle(test_db, ad, None, siniflar["9-A"], "ogrenci", okul_no=no)
         db.kisi_ekle(test_db, ad + " Velisi", f"0532000{no}0", siniflar["9-A"], "veli", ogrenci_kisi_id=ogr)
     monkeypatch.setattr(yoklama_kaynak, "gunun_satirlari", lambda tarih: [
-        {"sinif": "9-A", "ders_no": 1, "durum": "alindi", "yok_isimleri": ["Ali Kaya"], "izinli_isimleri": []},
+        {"sinif": "9-A", "ders_no": 2, "durum": "alindi", "yok_isimleri": ["Ali Kaya"], "izinli_isimleri": []},
         {"sinif": "9-A", "ders_no": 3, "durum": "alindi", "yok_isimleri": ["Ali Kaya", "Selin Yılmaz"],
          "izinli_isimleri": []},
     ])

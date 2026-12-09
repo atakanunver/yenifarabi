@@ -157,11 +157,11 @@
       <span class="kpi-deger">{{ derleme.toplam_veli_sms }}</span>
       <span class="kpi-alt">{{ derleme.ulasilabilir_ogrenci }} öğrencinin velileri</span>
     </div>
-    {% if derleme.ders_no > 1 %}
+    {% if derleme.ders_no > 2 %}
     <div class="kpi-karti kpi-mavi">
       <span class="kpi-etiket">Sabah gelip bu derse gelmeyen</span>
       <span class="kpi-deger">{{ derleme.sabah_gelen_sayisi }}</span>
-      <span class="kpi-alt">1. derste vardı</span>
+      <span class="kpi-alt">2. derste vardı</span>
     </div>
     {% else %}
     <div class="kpi-karti kpi-turuncu">
@@ -195,7 +195,7 @@
       <tr>
         <th>Sınıf</th>
         <th>Öğrenci</th>
-        {% if derleme.ders_no > 1 %}<th>Durum</th>{% endif %}
+        {% if derleme.ders_no > 2 %}<th>Durum</th>{% endif %}
         <th>Veli</th>
         <th>Yakınlık</th>
         <th>Telefon</th>
@@ -208,7 +208,7 @@
       <tr>
         <td><span class="sinif-rozet">{{ sms.sinif }}</span></td>
         <td><strong>{{ sms.ogrenci_ad }}</strong></td>
-        {% if derleme.ders_no > 1 %}
+        {% if derleme.ders_no > 2 %}
         <td>
           {% if sms.sabah_da_yok %}<span class="rozet rozet-turuncu">Tüm gün yok</span>
           {% else %}<span class="rozet rozet-mavi">Sabah vardı</span>{% endif %}
