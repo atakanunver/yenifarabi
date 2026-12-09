@@ -99,6 +99,8 @@ async def cekcoz_rapor_sayfa(request: Request, hafta: str | None = None):
         for b in rapor["begenmeler"]:
             b["yol"] = YOL_ADI.get(b["yol"] or "—", b["yol"])
             b["gorsel"] = f"/cekcoz-rapor/soru/{b['job_id']}" if b.get("soru_url") else None
+            # video doğrudan cekcoz'dan (LAN'da açık, Range destekli; ileri-geri sarılabilir)
+            b["video"] = f"http://{request.url.hostname}:8140{b['video_url']}" if b.get("video_url") else None
     return templates.TemplateResponse(request, "cekcoz_rapor.html", {
         "rapor": rapor,
         "baslik": hafta_adi(rapor["baslangic"]) if rapor else "",

@@ -24,9 +24,9 @@
 
 <h2 class="bolum-basligi">Beğenilmeyen çözümler</h2>
 {% if rapor.begenmeler %}
-<p class="ipucu">Öğretmenin yanlış ya da eksik bulduğu çözümler. Video bir gün sonra silinir; soru görseli o sürede görünür.</p>
+<p class="ipucu">Öğretmenin yanlış ya da eksik bulduğu çözümler. Bu videolar silinmez; neyin yanlış yapıldığını incelemek için saklanır.</p>
 <div class="tablo-kutu"><table class="tablo" id="cekcoz-begenmeler">
-  <thead><tr><th>Zaman</th><th>Tahta</th><th>Ders / konu</th><th>Verilen cevap</th><th>Çözüm yolu</th><th>Soru</th></tr></thead>
+  <thead><tr><th>Zaman</th><th>Tahta</th><th>Ders / konu</th><th>Verilen cevap</th><th>Çözüm yolu</th><th>Soru</th><th>Video</th></tr></thead>
   <tbody>
     {% for b in rapor.begenmeler %}
     <tr>
@@ -36,6 +36,7 @@
       <td>{{ b.cevap or "—" }}{% if b.dogrulandi %} <span class="rozet rozet-mavi">doğrulanmıştı</span>{% endif %}</td>
       <td>{{ b.yol or "—" }}</td>
       <td>{% if b.gorsel %}<a href="{{ b.gorsel }}" target="_blank" rel="noopener"><img class="cekcoz-soru" src="{{ b.gorsel }}" alt="Soru görseli" loading="lazy"></a>{% else %}<span class="soluk">silinmiş</span>{% endif %}</td>
+      <td>{% if b.video %}<a class="dugme dugme-ikincil dugme-kucuk" href="{{ b.video }}" target="_blank" rel="noopener">İzle</a>{% else %}<span class="soluk">silinmiş</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

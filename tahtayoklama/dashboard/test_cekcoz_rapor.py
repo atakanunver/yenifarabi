@@ -23,7 +23,7 @@ ORNEK = {
     "deneme_haric": 3,
     "begenmeler": [{"job_id": "a" * 32, "zaman": "2026-12-09T11:05+03:00", "tahta": "fenlab", "ders": "Fizik",
                     "konu": "Isı sığası", "cevap": "K maddesi", "model": "m", "yol": "sablon", "dogrulandi": True,
-                    "not": "eksik", "soru_url": "/api/is/" + "a" * 32 + "/soru"},
+                    "not": "eksik", "soru_url": "/api/is/" + "a" * 32 + "/soru", "video_url": "/api/video/" + "a" * 32},
                    {"job_id": "b" * 32, "zaman": "2026-12-08T09:00+03:00", "tahta": "9a", "ders": "Matematik",
                     "konu": None, "cevap": "12", "model": "m", "yol": None, "dogrulandi": False, "not": None,
                     "soru_url": None}],
@@ -76,6 +76,7 @@ class TestSayfa(unittest.TestCase):
         self.assertIn(f'src="/cekcoz-rapor/soru/{"a" * 32}"', html)  # görsel pano üzerinden
         self.assertIn("silinmiş", html)  # görseli kalmamış 👎
         self.assertIn("09.12 11:05", html)
+        self.assertIn(f'href="http://farabi.local:8140/api/video/{"a" * 32}"', html)  # incelemek için izle
         self.assertIn("Hafta devam ediyor", html)
         self.assertIn("3 deneme isteği", html)
         self.assertNotIn("Sonraki hafta", html)  # bu hafta: ileri gidilmez
