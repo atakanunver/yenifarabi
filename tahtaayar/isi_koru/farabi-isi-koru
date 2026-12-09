@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+"""farabi-isi-koru: sıcaklığa göre CPU en yüksek frekansını kademeli düşürür/açar.
+BIOS güç sınırı (RAPL) kilitli olduğu için tek yazılımsal yol frekans tavanıdır;
+düşük frekans = düşük voltaj = az ısı. Serinken tam hız (turbo) serbest kalır."""
+import glob, signal, sys, time
+
+DUSUR_C, AC_C = 85, 78          # bu sıcaklıkta bir kademe in / bunun altında kalınca bir kademe çık
+AC_BEKLE, ARALIK = 10, 1        # çıkmak için art arda serin okuma sayısı, okuma aralığı (sn)
+INIS_BEKLE = 8                  # iki iniş arası en az süre (sn): sıcaklığın yeni tavana tepki vermesi için
+
+def oku(p): return open(p).read().strip()
+
+sensor = next(z + "/temp" for z in glob.glob("/sys/class/thermal/thermal_zone*")
+              if oku(z + "/type") == "x86_pkg_temp")
+maxlar = sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_max_freq"))
+tavan = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"))
+taban = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq"))
+kademeler = [tavan] + [f for f in (2000000, 1600000, 1200000) if taban <= f < tavan]
+
+def uygula(f):
+    for p in maxlar: open(p, "w").write(str(f))
+
+def cik(*_):
+    uygula(tavan); print("durdu, tavan geri", tavan // 1000, "MHz", flush=True); sys.exit(0)
+signal.signal(signal.SIGTERM, cik); signal.signal(signal.SIGINT, cik)
+
+k, serin, son_inis = 0, 0, 0.0
+uygula(kademeler[k])
+print("basladi kademeler(MHz):", [f // 1000 for f in kademeler], flush=True)
+while True:
+    t = int(oku(sensor)) // 1000
+    if t >= DUSUR_C:
+        serin = 0
+        if k < len(kademeler) - 1 and time.monotonic() - son_inis >= INIS_BEKLE:
+            k += 1; son_inis = time.monotonic(); uygula(kademeler[k])
+            print(f"{t}C -> tavan {kademeler[k] // 1000} MHz", flush=True)
+    elif t <= AC_C and k > 0:
+        serin += 1
+        if serin >= AC_BEKLE:
+            k -= 1; serin = 0; uygula(kademeler[k])
+            print(f"{t}C -> tavan {kademeler[k] // 1000} MHz", flush=True)
+    else:
+        serin = 0
+    time.sleep(ARALIK)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Farabi isi koruma (sicakliga gore CPU frekans tavani)
+
+[Service]
+ExecStart=/usr/local/sbin/farabi-isi-koru
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
