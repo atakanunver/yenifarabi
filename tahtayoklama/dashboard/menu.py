@@ -47,7 +47,7 @@ SMUAL_YONETIM_URL = SMUAL_URL + "/yonetici"  # şifresiz giriş (SSO) sonraki a�
 # 2026-10-30: panel yeniden tasarımı: üst ALAN menüsü (6 alan) → alanın sayfaları. Alan dışı sabitler:
 # ACIL (kırmızı düğme), ATOS (dipte vurgulu), AYARLAR (menü), TEMALAR (tema seçici).
 # EBYS/Duyuru panosu/Kiosk ve diğer "/b/<ad>" yer tutucuları menüde yok (yakinda.py'de duruyor).
-# acilir: alanın sayfaları sekmede açılır listede (Eğitim: hepsi dış bağlantı; Güvenlik: sayfalar
+# acilir: alanın sayfaları sekmede açılır listede (Eğitim: Çek Çöz raporu dışında dış bağlantı; Güvenlik: sayfalar
 # taban.html'siz, sol menü hiç çıkmaz).
 _OKUL = "/admin/okul-verisi"
 ALANLAR: list[dict] = [
@@ -106,6 +106,7 @@ ALANLAR: list[dict] = [
             {"ad": "Kelebek", "href": "/kelebek-git", "ikon": "tahta", "yeni_sekme": True},
             {"ad": "smual.app", "href": SMUAL_URL, "ikon": "yildiz", "yeni_sekme": True},
             {"ad": "smual.app yönetim", "href": SMUAL_YONETIM_URL, "ikon": "kaydirici", "yeni_sekme": True},
+            {"ad": "Çek Çöz", "href": "/cekcoz-rapor", "ikon": "grafik"},
         ],
     },
     {

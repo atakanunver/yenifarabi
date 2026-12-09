@@ -8,7 +8,7 @@ from app import app
 
 DAHILI = {"/", "/admin/siniflar", "/admin/rapor",
           "/admin/uzaktan", "/servisler", "/sistem-durumu", "/sunucular", "/veli-mesajlari",
-          "/acil", "/kulup-yoklama", "/dyk-yoklama", "/admin/kulupler", "/admin/dyk", "/kameralar", "/kameralar-ip", "/zamanlanmis-gorevler"}
+          "/acil", "/kulup-yoklama", "/dyk-yoklama", "/admin/kulupler", "/admin/dyk", "/kameralar", "/kameralar-ip", "/zamanlanmis-gorevler", "/cekcoz-rapor"}
 
 
 def _sayfalar():
@@ -219,10 +219,10 @@ class TestMenu(unittest.TestCase):
         self.assertNotIn('aria-current="true"', html)
 
     def test_acilir_alanlar_tum_sayfalari_listeler(self):
-        # Eğitim: hepsi dış bağlantı; Güvenlik: sayfalar taban.html'siz → sol menü hiç çıkmaz (2026-10-30).
+        # Eğitim: Çek Çöz raporu dışında dış bağlantı; Güvenlik: sayfalar taban.html'siz → sol menü hiç çıkmaz (2026-10-30).
         html = self._render("/")
         beklenen = {
-            "egitim": {menu.SMUAL_URL, menu.SMUAL_YONETIM_URL, "/kelebek-git"},
+            "egitim": {menu.SMUAL_URL, menu.SMUAL_YONETIM_URL, "/kelebek-git", "/cekcoz-rapor"},
             "guvenlik": {"/kameralar", "/kameralar-ip", "/kameralar-kayit", "/guvenlik", menu.KIOSK_YUZ_PANELI},
             "favoriler": {menu.MEBBIS_URL, menu.EBYS_URL, menu.WHATSAPP_URL, menu.BIP_URL},
         }

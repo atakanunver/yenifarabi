@@ -45,6 +45,7 @@ import tahta_api
 import tahta_dosya
 import acil
 import aylik_ozet
+import cekcoz_rapor
 import bugun
 import guvenlik
 import kameralar
@@ -189,6 +190,7 @@ app.include_router(dyk_admin.router)
 app.include_router(acil.router)
 app.include_router(bugun.router)
 app.include_router(aylik_ozet.router)
+app.include_router(cekcoz_rapor.router)
 app.include_router(guvenlik.router)
 app.include_router(duyurular_panel.router)
 app.include_router(gorsel_panel.router)

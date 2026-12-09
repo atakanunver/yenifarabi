@@ -1056,3 +1056,34 @@ label.pano-tarih {
 }
 .menu-eylem[data-eylem^="nobetci-cagir:"]:hover { background: var(--renk-birincil); color: var(--renk-zemin); }
 .menu-eylem[data-eylem^="nobetci-cagir:"] .sol-metin { overflow: hidden; text-overflow: clip; }
+/* Çek-çöz raporu (2026-12-09): 8 haftalık yığılmış çubuk. Sıra sabit (alttan): beğenildi, beğenilmedi,
+   geri bildirimsiz. Yeşil/kırmızı renk körlüğünde ayrışmadığından "beğenilmedi" taramalı (ikincil kodlama);
+   dilimler arası 2px boşluk, üst uç 4px yuvarlak; sayılar metin renginde. */
+.egilim-aciklama { display: flex; flex-wrap: wrap; gap: var(--bosluk-4); margin-bottom: var(--bosluk-2); font-size: var(--punto-kucuk); color: var(--renk-metin-soluk); }
+.egilim-aciklama span { display: inline-flex; align-items: center; gap: var(--bosluk-1); }
+.egilim-ornek { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; }
+.egilim-grafik { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--bosluk-2); max-width: 42rem; }
+.egilim-sutun {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; padding: var(--bosluk-1);
+  border-radius: var(--yaricap); color: var(--renk-metin); text-decoration: none;
+}
+.egilim-sutun:hover, .egilim-sutun:focus-visible { background: var(--renk-gri-zemin); }
+.egilim-sutun.secili { background: var(--renk-birincil-zemin); }
+.egilim-cubuk {
+  display: flex; flex-direction: column-reverse; gap: 2px; height: 7.5rem;
+  border-bottom: 1px solid var(--renk-kenar);
+}
+.egilim-cubuk > span { height: calc(var(--pay) * 100%); min-height: 3px; }
+.egilim-cubuk > span:last-child { border-radius: 4px 4px 0 0; }
+.dilim-begen { background: var(--renk-yesil); }
+.dilim-begenme { background: repeating-linear-gradient(135deg, var(--renk-kirmizi) 0 3px, var(--renk-kirmizi-zemin) 3px 5px); }
+.dilim-bos { background: var(--renk-gri); opacity: 0.45; }
+.egilim-sayi { font-size: var(--punto-kucuk); font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.egilim-etiket { font-size: var(--punto-kucuk); color: var(--renk-metin-soluk); text-align: center; white-space: nowrap; }
+.egilim-tablo { margin-top: var(--bosluk-3); font-size: var(--punto-kucuk); }
+.egilim-tablo summary { cursor: pointer; color: var(--renk-birincil); }
+.cekcoz-soru { display: block; max-width: 9rem; max-height: 5rem; border: 1px solid var(--renk-kenar); border-radius: var(--yaricap); background: var(--renk-sabit-acik); }
+@media (max-width: 600px) {
+  .egilim-grafik { gap: 2px; }
+  .egilim-etiket { font-size: 0.65rem; }
+}

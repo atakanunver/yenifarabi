@@ -1,0 +1,111 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Çek-çöz raporu — Yoklama ve Yönetim Paneli{% endblock %}
+{% block baslik %}Çek-çöz raporu{% if baslik %} · {{ baslik }}{% endif %}{% endblock %}
+
+{% block icerik %}
+{% if not rapor %}
+<p class="ipucu" id="cekcoz-yok">Çek-çöz servisine şu an ulaşılamıyor; rapor okunamadı. Servis durumu için <a href="/servisler">Servis yönetimi</a>.</p>
+{% else %}
+{% set t = rapor.toplam %}
+<div class="cip-satir">
+  <a class="dugme dugme-ikincil dugme-kucuk" href="/cekcoz-rapor?hafta={{ rapor.onceki }}">← Önceki hafta</a>
+  {% if sonraki_var %}<a class="dugme dugme-ikincil dugme-kucuk" href="/cekcoz-rapor?hafta={{ rapor.sonraki }}">Sonraki hafta →</a>{% endif %}
+  {% if devam_ediyor %}<span class="rozet rozet-amber">Hafta devam ediyor, sayılar kesin değil</span>{% endif %}
+</div>
+<p class="ipucu">Öğretmenlerin tahtada soru çözüm videolarına verdiği beğen / beğenme geri bildirimleri. Beğeni oranı yalnız geri bildirim verilen videolar üzerinden hesaplanır.{% if rapor.deneme_haric %} Bu hafta {{ rapor.deneme_haric }} deneme isteği (tahtasız ya da adında “test” geçen) sayılmadı.{% endif %}</p>
+
+<div class="ozet-serit" id="cekcoz-ozet">
+  <div class="ozet-kutu"><span class="ozet-etiket">Çözülen soru</span><strong>{{ t.tamamlanan }}</strong>{% if t.basarisiz %}<span class="ozet-etiket">{{ t.basarisiz }} istek çözülemedi</span>{% endif %}</div>
+  <div class="ozet-kutu"><span class="ozet-etiket">Beğenildi</span><strong>{{ t.begen }}</strong></div>
+  <div class="ozet-kutu"><span class="ozet-etiket">Beğenilmedi</span><strong>{{ t.begenme }}</strong></div>
+  <div class="ozet-kutu"><span class="ozet-etiket">Beğeni oranı</span><strong>{% if t.begeni_orani is none %}—{% else %}%{{ yuzde(t.begeni_orani) }}{% endif %}</strong><span class="ozet-etiket">{{ t.geri_bildirimsiz }} videoya geri bildirim verilmedi</span></div>
+  <div class="ozet-kutu"><span class="ozet-etiket">Ortalama hazırlanma süresi</span><strong>{% if t.ort_sure is none %}—{% else %}{{ t.ort_sure|round|int }} sn{% endif %}</strong></div>
+</div>
+
+<h2 class="bolum-basligi">Beğenilmeyen çözümler</h2>
+{% if rapor.begenmeler %}
+<p class="ipucu">Öğretmenin yanlış ya da eksik bulduğu çözümler. Video bir gün sonra silinir; soru görseli o sürede görünür.</p>
+<div class="tablo-kutu"><table class="tablo" id="cekcoz-begenmeler">
+  <thead><tr><th>Zaman</th><th>Tahta</th><th>Ders / konu</th><th>Verilen cevap</th><th>Çözüm yolu</th><th>Soru</th></tr></thead>
+  <tbody>
+    {% for b in rapor.begenmeler %}
+    <tr>
+      <td>{{ b.zaman[8:10] }}.{{ b.zaman[5:7] }} {{ b.zaman[11:16] }}</td>
+      <td>{{ b.tahta or "—" }}</td>
+      <td>{{ b.ders or "—" }}{% if b.konu %}<br><span class="soluk">{{ b.konu }}</span>{% endif %}{% if b.not %}<br><span class="soluk">Not: {{ b.not }}</span>{% endif %}</td>
+      <td>{{ b.cevap or "—" }}{% if b.dogrulandi %} <span class="rozet rozet-mavi">doğrulanmıştı</span>{% endif %}</td>
+      <td>{{ b.yol or "—" }}</td>
+      <td>{% if b.gorsel %}<a href="{{ b.gorsel }}" target="_blank" rel="noopener"><img class="cekcoz-soru" src="{{ b.gorsel }}" alt="Soru görseli" loading="lazy"></a>{% else %}<span class="soluk">silinmiş</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="ipucu">Bu hafta beğenilmeyen çözüm yok.</p>
+{% endif %}
+
+<h2 class="bolum-basligi">Son 8 hafta</h2>
+<div class="egilim-aciklama" aria-hidden="true">
+  <span><i class="egilim-ornek dilim-begen"></i>Beğenildi</span>
+  <span><i class="egilim-ornek dilim-begenme"></i>Beğenilmedi</span>
+  <span><i class="egilim-ornek dilim-bos"></i>Geri bildirim yok</span>
+</div>
+<div class="egilim-grafik" id="cekcoz-egilim" role="img" aria-label="Son 8 haftada çözülen soru ve geri bildirim sayıları; ayrıntı aşağıdaki tabloda">
+  {% for h in rapor.egilim %}
+  <a class="egilim-sutun{% if h.hafta == rapor.hafta %} secili{% endif %}" href="/cekcoz-rapor?hafta={{ h.hafta }}"
+     title="{{ h.ad }}: {{ h.soru }} soru · {{ h.begen }} beğenildi · {{ h.begenme }} beğenilmedi · {{ h.bos }} geri bildirimsiz">
+    <span class="egilim-cubuk">
+      {% if h.begen %}<span class="dilim-begen" style="--pay: {{ h.pay_begen }}"></span>{% endif %}
+      {% if h.begenme %}<span class="dilim-begenme" style="--pay: {{ h.pay_begenme }}"></span>{% endif %}
+      {% if h.bos %}<span class="dilim-bos" style="--pay: {{ h.pay_bos }}"></span>{% endif %}
+    </span>
+    <span class="egilim-sayi">{{ h.soru }}</span>
+    <span class="egilim-etiket">{{ h.etiket }}</span>
+  </a>
+  {% endfor %}
+</div>
+<details class="egilim-tablo">
+  <summary>Tablo olarak göster</summary>
+  <div class="tablo-kutu"><table class="tablo">
+    <thead><tr><th>Hafta</th><th>Soru</th><th>Beğenildi</th><th>Beğenilmedi</th><th>Geri bildirim yok</th></tr></thead>
+    <tbody>
+      {% for h in rapor.egilim|reverse %}
+      <tr><td><a href="/cekcoz-rapor?hafta={{ h.hafta }}">{{ h.ad }}</a></td><td>{{ h.soru }}</td><td>{{ h.begen }}</td><td>{{ h.begenme }}</td><td>{{ h.bos }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</details>
+
+{% macro dagilim(baslik, sutun, satirlar, kimlik, sure=False) %}
+<h2 class="bolum-basligi">{{ baslik }}</h2>
+{% if satirlar %}
+<div class="tablo-kutu"><table class="tablo" id="{{ kimlik }}">
+  <thead><tr><th>{{ sutun }}</th><th>Soru</th><th>Beğenildi</th><th>Beğenilmedi</th><th>Beğeni oranı</th>{% if sure %}<th>Ort. süre</th>{% endif %}</tr></thead>
+  <tbody>
+    {% for s in satirlar %}
+    {% set y = yuzde(s.begeni_orani) %}
+    <tr>
+      <td>{{ s.ad }}</td><td>{{ s.soru }}</td><td>{{ s.begen }}</td><td>{{ s.begenme }}</td>
+      <td>{% if y is none %}—{% elif y < 50 %}<span class="rozet rozet-kirmizi">%{{ y }}</span>{% elif y < 80 %}<span class="rozet rozet-amber">%{{ y }}</span>{% else %}<span class="rozet rozet-yesil">%{{ y }}</span>{% endif %}</td>
+      {% if sure %}<td>{% if s.ort_sure is none %}—{% else %}{{ s.ort_sure|round|int }} sn{% endif %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="ipucu">Bu hafta kayıt yok.</p>
+{% endif %}
+{% endmacro %}
+{{ dagilim("Ders bazında", "Ders", rapor.dersler, "cekcoz-dersler") }}
+{{ dagilim("Tahta bazında", "Tahta", rapor.tahtalar, "cekcoz-tahtalar") }}
+{{ dagilim("Çözüm yolu bazında", "Çözüm yolu", rapor.yollar, "cekcoz-yollar", sure=True) }}
+
+{% if rapor.hata_nedenleri %}
+<h2 class="bolum-basligi">Çözülemeyen istekler</h2>
+<div class="tablo-kutu"><table class="tablo" id="cekcoz-hatalar">
+  <thead><tr><th>Öğretmene gösterilen mesaj</th><th>Sayı</th></tr></thead>
+  <tbody>{% for h in rapor.hata_nedenleri %}<tr><td>{{ h.mesaj }}</td><td>{{ h.sayi }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}
