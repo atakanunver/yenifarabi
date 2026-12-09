@@ -144,6 +144,6 @@ def test_geri_al_49(conn, ornek):
     db.sema_kur()
     c = sqlite3.connect(AYAR.db_yolu)
     try:
-        assert c.execute("PRAGMA user_version").fetchone()[0] == 49
+        assert c.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER)
     finally:
         c.close()

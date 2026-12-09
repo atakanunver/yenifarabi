@@ -52,7 +52,7 @@ KAZANIM_DOSYASI = DATA_DIR / "kazanimlar.json"
 IZIN_AYAR_DOSYASI = Path(__file__).resolve().parent / "config" / "izin.json"
 IZIN_ZAMAN_ASIMI_SN = 3
 IZIN_ONBELLEK_SN = 60
-_izin_onbellek: dict[str, tuple[float, dict[str, list[str]]]] = {}
+_izin_onbellek: dict[str, tuple[float, dict[str, list[str]], list[str]]] = {}
 
 GOVDE_MAKS = 64 * 1024
 _TARIH_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -150,9 +150,12 @@ async def kayit_al(request: Request):
     # itilen_kaydi_yaz); okul çağrısı bloklar → thread.
     izinler = await asyncio.to_thread(_okul_izinleri, kayit["tarih"])
     izinli_nolar = set(izinler.get(kayit["sinif"], []))
+    dyk_izinli = (await asyncio.to_thread(_okul_dyk_izinleri, kayit["tarih"])
+                  if dyk.bul(kayit["sinif"]) else ())
     conn = db.baglanti()
     try:
-        basarili, bildirilecek = yoklayici.itilen_kaydi_yaz(conn, kayit, tahta, izinli_nolar)
+        basarili, bildirilecek = yoklayici.itilen_kaydi_yaz(
+            conn, kayit, tahta, izinli_nolar, set(dyk_izinli))
         if not basarili:
             raise HTTPException(422, "Bilinmeyen ya da pasif sınıf.")
     finally:
@@ -290,32 +293,47 @@ def _okul_izinleri(tarih: str) -> dict[str, list[str]]:
     """Okuldan o günün onaylı izinleri ({sınıf: [okul_no, ...]}); 60 sn
     bellek önbelleği. Ayar yok / okul kapalı / bozuk yanıt → boş: yapılandırma
     bunun yüzünden ASLA bozulmaz. Proxy kullanılmaz (yerel çağrı)."""
+    return _okul_izin_ham(tarih)[0]
+
+
+def _okul_dyk_izinleri(tarih: str) -> list[str]:
+    """O günün onaylı DYK izinli okul numaraları (okulun "dyk" anahtarı; eski
+    okul sürümünde yok → boş). _okul_izinleri ile aynı çağrı/önbellek."""
+    return _okul_izin_ham(tarih)[1]
+
+
+def _okul_izin_ham(tarih: str) -> tuple[dict[str, list[str]], list[str]]:
     try:
         ayar = json.loads(IZIN_AYAR_DOSYASI.read_text(encoding="utf-8"))
         url, anahtar = ayar["okul_url"], ayar["anahtar"]
         if not (isinstance(url, str) and isinstance(anahtar, str) and anahtar):
-            return {}
+            return {}, []
     except (OSError, ValueError, KeyError, TypeError):
-        return {}
+        return {}, []
     kayit = _izin_onbellek.get(tarih)
     if kayit is not None and time.monotonic() - kayit[0] < IZIN_ONBELLEK_SN:
-        return kayit[1]
+        return kayit[1], kayit[2]
     sonuc: dict[str, list[str]] = {}
+    dyk_nolar: list[str] = []
     try:
         istek = urllib.request.Request(
             url.rstrip("/") + "/api/izinler?" + urllib.parse.urlencode({"tarih": tarih}),
             headers={"X-Izin-Anahtar": anahtar})
         acici = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with acici.open(istek, timeout=IZIN_ZAMAN_ASIMI_SN) as yanit:
-            siniflar = json.loads(yanit.read(GOVDE_MAKS * 4)).get("siniflar")
+            veri = json.loads(yanit.read(GOVDE_MAKS * 4))
+        siniflar = veri.get("siniflar")
+        dyk_ham = veri.get("dyk")
+        if isinstance(dyk_ham, list):
+            dyk_nolar = sorted({str(n) for n in dyk_ham if isinstance(n, (str, int))})
         if isinstance(siniflar, dict):
             sonuc = {s: sorted({str(n) for n in nolar if isinstance(n, (str, int))})
                      for s, nolar in siniflar.items()
                      if isinstance(s, str) and isinstance(nolar, list)}
     except (OSError, ValueError, AttributeError, http.client.HTTPException):  # izinsiz devam
-        sonuc = {}
-    _izin_onbellek[tarih] = (time.monotonic(), sonuc)
-    return sonuc
+        sonuc, dyk_nolar = {}, []
+    _izin_onbellek[tarih] = (time.monotonic(), sonuc, dyk_nolar)
+    return sonuc, dyk_nolar
 
 
 def _sinif_izinleri(sinif_ad: str | None) -> dict[str, list[str]]:
@@ -328,6 +346,21 @@ def _sinif_izinleri(sinif_ad: str | None) -> dict[str, list[str]]:
     for gun in (bugun, bugun + timedelta(days=1)):
         tarih = gun.isoformat()
         nolar = _okul_izinleri(tarih).get(sinif_ad)
+        if nolar:
+            izinler[tarih] = nolar
+    return izinler
+
+
+def _dyk_izinleri(sinif_ad: str | None) -> dict[str, list[str]]:
+    """Bugün + yarın onaylı DYK izinli okul numaraları; sınıfa bağlı değil.
+    Tahtanın DYK rosterı yoksa boş (gereksiz ETag değişmesin)."""
+    if not dyk.rosterlari(sinif_ad):
+        return {}
+    bugun = zil.simdi_istanbul().date()
+    izinler = {}
+    for gun in (bugun, bugun + timedelta(days=1)):
+        tarih = gun.isoformat()
+        nolar = _okul_dyk_izinleri(tarih)
         if nolar:
             izinler[tarih] = nolar
     return izinler
@@ -366,6 +399,7 @@ def yapilandirma_olustur(tahta: str) -> dict:
         "dyk": dyk.rosterlari(sinif_ad),
         "dyk_program": dyk.program_json(sinif_ad),
         "izinler": _sinif_izinleri(sinif_ad),
+        "dyk_izinler": _dyk_izinleri(sinif_ad),
     }
 
 

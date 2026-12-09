@@ -455,6 +455,12 @@ def yapilandirmayi_uygula(yap: dict) -> None:
         metin = json.dumps(izinler, ensure_ascii=False, sort_keys=True)
         if _farkliysa_yaz(DATA_DIR / "izinler.json", metin):
             log("izinler.json guncellendi")
+    # DYK onaylı veli izinleri (okul_no ile eşleşir): aynı kural.
+    dyk_izinler = yap.get("dyk_izinler")
+    if izinler_gecerli(dyk_izinler):
+        metin = json.dumps(dyk_izinler, ensure_ascii=False, sort_keys=True)
+        if _farkliysa_yaz(DATA_DIR / "dyk_izinler.json", metin):
+            log("dyk_izinler.json guncellendi")
 
 
 def yapilandirma_cek(ayar: dict, durum: dict) -> None:

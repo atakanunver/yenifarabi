@@ -50,6 +50,7 @@
 {% else %}
 <div class="kart"><p class="veli-bos">Henüz izin talebiniz yok.</p></div>
 {% endfor %}
+<p><a class="tus ikincil veli-tus" href="/veli/dyk-izin?ogr={{ cocuk.id }}">DYK izin bildirimi</a></p>
 <p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
 <script src="/static/izin.js?v=1" defer></script>
 {% endblock %}

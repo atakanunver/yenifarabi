@@ -133,5 +133,26 @@ class TestDykProgram(DykTestTabani):
         self.assertFalse(ti.dyk_program_gecerli(json.dumps({"oturumlar": "x"})))
 
 
+class TestDykIzinler(DykTestTabani):
+    def test_gecerli_yazilir_ve_log(self):
+        izin = {"2026-11-23": ["301"]}
+        with mock.patch.object(ti, "log") as log:
+            ti.yapilandirmayi_uygula({"dyk_izinler": izin})
+        self.assertEqual(json.loads((self.data / "dyk_izinler.json").read_text()), izin)
+        log.assert_any_call("dyk_izinler.json guncellendi")
+        self.assertFalse((self.data / "izinler.json").exists())
+
+    def test_anahtar_yoksa_dokunulmaz(self):
+        (self.data / "dyk_izinler.json").write_text('{"2026-11-23": ["5"]}')
+        ti.yapilandirmayi_uygula({})
+        self.assertEqual((self.data / "dyk_izinler.json").read_text(), '{"2026-11-23": ["5"]}')
+
+    def test_gecersiz_yazilmaz(self):
+        for bozuk in ([], "x", {"23.11.2026": ["1"]}, {"2026-11-23": "1"},
+                      {"2026-11-23": [1]}, {"2026-11-23": [""]}):
+            ti.yapilandirmayi_uygula({"dyk_izinler": bozuk})
+        self.assertFalse((self.data / "dyk_izinler.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -69,6 +69,8 @@ tek tek işaretlemekten daha hızlı). Yönetimin onayladığı veli izni
 (`data/izinler.json`) kayıtlı "yok"u ezer; o kart "izinli" kilitlenir. Kilitli
 kart dokunuşla yalnız izinli ↔ var döner (öğrenci izinli olsa da gelebilir);
 "yok" olamaz. Ders sırasında gelen onay açık ızgaraya uygulanır.
+DYK listelerinde aynı kural `data/dyk_izinler.json` ile işler (okul numarasıyla
+eşleşir); kulüp listelerine izin uygulanmaz.
 """
 
 import json
@@ -106,6 +108,8 @@ OGRETMEN_PROGRAMI_DOSYASI = BASE_DIR / "ogretmen_programi.json"
 KAZANIM_DOSYASI = BASE_DIR / "data" / "kazanimlar.json"
 # Okulda onaylanmış veli izinleri {"YYYY-MM-DD": ["okul_no", ...]} — tahta_istemci yazar.
 IZIN_DOSYASI = BASE_DIR / "data" / "izinler.json"
+# DYK için onaylı veli izinleri (aynı biçim; sınıfa bağlı değil) — tahta_istemci yazar.
+DYK_IZIN_DOSYASI = BASE_DIR / "data" / "dyk_izinler.json"
 KULUP_ONEKI = "KULUP-"  # kulüp roster'ları (sunucu: dashboard/kulupler.py)
 _GUN_ANAHTARLARI = {1: "pazartesi", 2: "sali", 3: "carsamba", 4: "persembe", 5: "cuma"}
 # DYK kursu (sunucu: dyk_program.json, tahta_istemci.py çeker); cumartesi DAHİL.
@@ -361,13 +365,31 @@ def _ders_baslangicindan_gecen_dk(zil: dict, ders_no: int, simdi: dtime) -> int:
     return 0
 
 
-def _izinli_numaralar(tarih: str) -> set[str]:
-    """O gün izinli okul numaraları; izinler.json yok/bozuksa sessizce boş."""
+def _izin_oku(dosya: Path, tarih: str) -> set[str]:
     try:
-        nolar = json.loads(IZIN_DOSYASI.read_text(encoding="utf-8")).get(tarih, [])
+        nolar = json.loads(dosya.read_text(encoding="utf-8")).get(tarih, [])
         return {n for n in nolar if isinstance(n, str)}
     except (OSError, ValueError, AttributeError, TypeError):
         return set()
+
+
+def _izinli_numaralar(tarih: str) -> set[str]:
+    """O gün izinli okul numaraları; izinler.json yok/bozuksa sessizce boş."""
+    return _izin_oku(IZIN_DOSYASI, tarih)
+
+
+def _dyk_izinli_numaralar(tarih: str) -> set[str]:
+    """DYK için o gün izinli okul numaraları; dyk_izinler.json yok/bozuksa boş."""
+    return _izin_oku(DYK_IZIN_DOSYASI, tarih)
+
+
+def _izin_kumesi(kod: str, tarih: str) -> set[str]:
+    """Listeye uygulanacak izin kümesi: kulüp → yok, DYK → DYK izinleri, sınıf → izinler."""
+    if kod.startswith(KULUP_ONEKI):
+        return set()
+    if kod.startswith(DYK_ONEKI):
+        return _dyk_izinli_numaralar(tarih)
+    return _izinli_numaralar(tarih)
 
 
 def _baslangic_durumu(no: str, onceki_durumlar: dict, izinliler: set[str]) -> str:
@@ -848,9 +870,8 @@ class YoklamaPenceresi(QWidget):
                 except (json.JSONDecodeError, OSError):
                     onceki_durumlar = {}
 
-        # İzin listesi yalnız tahtanın sınıfına ait; kulüp/DYK listesine uygulanmaz.
-        izinliler = (set() if sinif.startswith((KULUP_ONEKI, DYK_ONEKI))
-                     else _izinli_numaralar(tarih))
+        # Sınıf izinleri izinler.json, DYK izinleri dyk_izinler.json; kulüpte izin yok.
+        izinliler = _izin_kumesi(sinif, tarih)
         ogrenciler = _roster_yukle(sinif)
         vp = self._kaydirma.viewport()
         genislik = vp.width() or self.width() or KART_HEDEF_GENISLIK * SUTUN_MIN
@@ -872,12 +893,12 @@ class YoklamaPenceresi(QWidget):
 
     def _onayli_izinleri_uygula(self, an: datetime) -> None:
         """Ders sırasında gelen onaylı izinleri açık ızgaraya uygular —
-        kartlar yeniden kurulmaz, diğer işaretlemeler korunur. Kulüp/DYK
-        listelerine izin uygulanmaz (bkz. _ders_grubunu_yukle)."""
+        kartlar yeniden kurulmaz, diğer işaretlemeler korunur. DYK listesinde
+        DYK izinleri, sınıfta sınıf izinleri kullanılır; kulüpte izin uygulanmaz."""
         sinif = self._secili_kod()
-        if not sinif or sinif.startswith((KULUP_ONEKI, DYK_ONEKI)):
+        if not sinif or sinif.startswith(KULUP_ONEKI):
             return
-        izinliler = _izinli_numaralar(an.strftime("%Y-%m-%d"))
+        izinliler = _izin_kumesi(sinif, an.strftime("%Y-%m-%d"))
         degisti = False
         for kart in self._kartlar:
             if not kart.kilitli and str(kart.no) in izinliler:

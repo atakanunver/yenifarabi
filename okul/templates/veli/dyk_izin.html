@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}DYK izin bildirimi — Dijital Okul{% endblock %}
+{% block icerik %}
+{% set g = girdi|default({}) %}
+<h1>{{ ikon('not') }} DYK izin bildirimi</h1>
+<p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için DYK kursuna gelemeyeceği günler için bildirim; okul devamsızlık iznini etkilemez.</p>
+{% if gonderildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Bildiriminiz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
+{% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+
+<form class="kart" method="post" action="/veli/dyk-izin">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogr" value="{{ cocuk.id }}">
+  <label for="baslangic">Başlangıç tarihi</label>
+  <input type="date" id="baslangic" name="baslangic" required value="{{ g.baslangic|default(bugun) }}">
+  <label for="bitis">Bitiş tarihi</label>
+  <input type="date" id="bitis" name="bitis" required value="{{ g.bitis|default(bugun) }}">
+  <p class="soluk kucuk">Gün sayısı hafta sonu dahil takvim günü olarak hesaplanır.</p>
+  <label for="neden_tur">Mazeret</label>
+  <select id="neden_tur" name="neden_tur" required>
+    {% for kod, ad in nedenler.items() %}<option value="{{ kod }}"{% if kod == g.neden_tur %} selected{% endif %}>{{ ad[0] }}</option>{% endfor %}
+  </select>
+  <label for="neden_metin">Açıklama (Diğer seçildiyse zorunlu, en çok {{ metin_azami }} karakter)</label>
+  <textarea id="neden_metin" name="neden_metin" maxlength="{{ metin_azami }}">{{ g.neden_metin|default('') }}</textarea>
+  <div class="tuslar"><button class="tus tam veli-tus">Bildirimi gönder</button></div>
+</form>
+
+<h2>Bildirimlerim</h2>
+{% for t in talepler %}
+<article class="kart">
+  <p class="soluk kucuk">{{ t.olusturma[:16] }} · <span class="etiket{{ ' yesil' if t.durum == 'onaylandi' else (' kirmizi' if t.durum == 'reddedildi' else ' sari') }}">{{ t.durum_ad }}</span></p>
+  <p><b>{{ t.baslangic_g }} – {{ t.bitis_g }}</b> · {{ t.gun }} gün · {{ t.neden_ad }}{% if t.neden_metin %}: {{ t.neden_metin }}{% endif %}</p>
+</article>
+{% else %}
+<div class="kart"><p class="veli-bos">Henüz DYK izin bildiriminiz yok.</p></div>
+{% endfor %}
+<p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
+{% endblock %}

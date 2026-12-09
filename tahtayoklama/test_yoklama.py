@@ -108,6 +108,7 @@ def yoklama_ortami(tmp_path, monkeypatch, qapp):
     monkeypatch.setattr(yoklama, "KAZANIM_DOSYASI", tmp_path / "kazanimlar.json")
     monkeypatch.setattr(yoklama, "DYK_PROGRAM_DOSYASI", tmp_path / "dyk_program.json")
     monkeypatch.setattr(yoklama, "IZIN_DOSYASI", tmp_path / "izinler.json")
+    monkeypatch.setattr(yoklama, "DYK_IZIN_DOSYASI", tmp_path / "dyk_izinler.json")
     monkeypatch.setattr(yoklama, "datetime", _SahteDatetime)
     _saat_ayarla(8, 20)
 
@@ -941,5 +942,92 @@ class TestOnayliIzinKilidi:
             pencere._periyodik_kontrol()
             kart = pencere._kartlar[0]
             assert (kart.durum, kart.kilitli) == ("var", False)
+        finally:
+            pencere.close()
+
+
+# ----------------------------------------------------------------------
+# DYK onaylı veli izni (data/dyk_izinler.json); kulüp/sınıf etkilenmez
+# ----------------------------------------------------------------------
+
+
+def _dyk_izin_yaz(nolar: list[str]) -> None:
+    yoklama.DYK_IZIN_DOSYASI.write_text(json.dumps({"2026-09-28": nolar}), encoding="utf-8")
+
+
+class TestDykIzni:
+    def test_dosya_okuma_yok_bozuk_gecerli(self, yoklama_ortami):
+        assert yoklama._dyk_izinli_numaralar("2026-09-28") == set()
+        yoklama.DYK_IZIN_DOSYASI.write_text("{bozuk", encoding="utf-8")
+        assert yoklama._dyk_izinli_numaralar("2026-09-28") == set()
+        yoklama.DYK_IZIN_DOSYASI.write_text("[1]", encoding="utf-8")
+        assert yoklama._dyk_izinli_numaralar("2026-09-28") == set()
+        _dyk_izin_yaz(["301", 5])
+        assert yoklama._dyk_izinli_numaralar("2026-09-28") == {"301"}
+        assert yoklama._dyk_izinli_numaralar("2026-09-29") == set()
+
+    def test_izin_kumesi_kod_turune_gore(self, yoklama_ortami):
+        _izin_yaz(["1"])
+        _dyk_izin_yaz(["301"])
+        assert yoklama._izin_kumesi("9-A", "2026-09-28") == {"1"}
+        assert yoklama._izin_kumesi("DYK-11-COGRAFYA", "2026-09-28") == {"301"}
+        assert yoklama._izin_kumesi("KULUP-BEYAZAY", "2026-09-28") == set()
+
+    def test_dyk_karti_izinli_baslar_ve_var_korunur(self, yoklama_ortami, tmp_path):
+        TestDykSecici()._hazirla(tmp_path)
+        _saat_ayarla(16, 20)
+        _dyk_izin_yaz(["301"])
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            k = pencere._kartlar[0]
+            assert (k.durum, k.kilitli) == ("izinli", True)
+            assert yoklama.ONAYLI_IZIN_ETIKET in k.text()
+            k.click()
+            assert k.durum == "var"
+            k.click()
+            assert k.durum == "izinli"  # "yok" hiç yok
+            k.click()
+            pencere.kaydet_dugmesi.click()
+            pencere._ders_grubunu_yukle()  # kayıtlı "var" korunur
+            k = pencere._kartlar[0]
+            assert (k.durum, k.kilitli) == ("var", True)
+        finally:
+            pencere.close()
+
+    def test_dyk_izni_ders_sirasinda_gelir(self, yoklama_ortami, tmp_path):
+        TestDykSecici()._hazirla(tmp_path)
+        _saat_ayarla(16, 20)
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            assert pencere._kartlar[0].durum == "var"
+            _dyk_izin_yaz(["301"])
+            pencere._periyodik_kontrol()
+            assert (pencere._kartlar[0].durum, pencere._kartlar[0].kilitli) == ("izinli", True)
+        finally:
+            pencere.close()
+
+    def test_sinif_izni_dyk_ve_kulube_sizmaz(self, yoklama_ortami, tmp_path):
+        TestDykSecici()._hazirla(tmp_path)
+        _saat_ayarla(16, 20)
+        _izin_yaz(["301", "206", "1"])  # yalnız sınıf izinleri
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            assert pencere._secili_kod() == "DYK-11-COGRAFYA"
+            assert pencere._kartlar[0].durum == "var"
+            pencere.sinif_secici.setCurrentIndex(pencere.sinif_secici.findData("KULUP-BEYAZAY"))
+            assert pencere._kartlar[0].durum == "var"
+        finally:
+            pencere.close()
+
+    def test_dyk_izni_sinif_ve_kulube_sizmaz(self, yoklama_ortami, tmp_path):
+        TestDykSecici()._hazirla(tmp_path)
+        _saat_ayarla(8, 20)
+        _dyk_izin_yaz(["301", "206", "1"])  # yalnız DYK izinleri
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            assert pencere._secili_kod() == "10-A"
+            assert all(k.durum == "var" and not k.kilitli for k in pencere._kartlar)
+            pencere.sinif_secici.setCurrentIndex(pencere.sinif_secici.findData("KULUP-BEYAZAY"))
+            assert pencere._kartlar[0].durum == "var"
         finally:
             pencere.close()

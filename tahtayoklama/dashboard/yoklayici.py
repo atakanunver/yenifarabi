@@ -141,7 +141,7 @@ def _roster_by_no(conn, sinif_id: int) -> dict[str, str]:
 
 
 def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
-                      izinli_nolar=()) -> tuple[bool, list[int]]:
+                      izinli_nolar=(), dyk_izinli_nolar=()) -> tuple[bool, list[int]]:
     """Tahta istemcisinin ittiği (önceden doğrulanmış) tek bir yoklama
     kaydını önbelleğe 'alindi' olarak yazar. Sınıf aktif değilse (False, [])
     döner — tahta↔sınıf eşlemesine BAKILMAZ (kayıt içeriğindeki `sinif` esas,
@@ -151,7 +151,8 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
     öğrenci tekrar bildirilmez. `izinli_nolar`: okulun o gün için onaylı veli
     izni verdiği numaralar (str) — yalnız SINIF kaydında, tahtadan yok/izinli
     gelirse 'izinli' yazılır; tahtadan 'var' gelirse (izinli öğrenci geldi,
-    öğretmen tahtada var yaptı) 'var' korunur (2026-12-03)."""
+    öğretmen tahtada var yaptı) 'var' korunur (2026-12-03).
+    `dyk_izinli_nolar`: aynı kural, yalnız DYK kaydında (kulüpte uygulanmaz)."""
     sinif = conn.execute(
         "SELECT id FROM siniflar WHERE ad = ? AND aktif = 1", (kayit["sinif"],)
     ).fetchone()
@@ -166,9 +167,10 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
         tablo = "dyk_yoklama"
     else:
         tablo = "yoklama_onbellek" if kulup is None else "kulup_yoklama"
-    if sinif is not None and izinli_nolar:
+    uygulanacak = izinli_nolar if sinif is not None else dyk_izinli_nolar if dyk_ders is not None else ()
+    if uygulanacak:
         kayit = {**kayit, "durumlar": {
-            no: (_IZINLI if no in izinli_nolar and d != "var" else d)
+            no: (_IZINLI if no in uygulanacak and d != "var" else d)
             for no, d in kayit["durumlar"].items()}}
     bugun = zil.simdi_istanbul().date().isoformat()
     # GEÇMİŞ GÜNÜN 'alindi' satırına ASLA yazılmaz (2026-10-06). yoklama.py
