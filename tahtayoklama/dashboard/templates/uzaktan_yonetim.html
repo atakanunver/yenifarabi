@@ -2,6 +2,42 @@
 {% block baslik_etiketi %}Tahta yönetimi — Yoklama ve Yönetim Paneli{% endblock %}
 {% block baslik %}Tahta yönetimi{% endblock %}
 
+{% block bas %}
+<style>
+.vp-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--bosluk-3, 12px); margin-bottom: var(--bosluk-3, 12px); }
+.vp-secim-bilgi { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 500; border: 1px solid var(--renk-kenar-vurgu); background: var(--renk-yuzey); color: var(--renk-metin-soluk); }
+.vp-secim-bilgi.aktif { border-color: var(--renk-birincil); color: var(--renk-metin); background: var(--renk-yuzey-2); }
+.vp-filtre-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--bosluk-3, 12px); }
+.vp-kat-cip { appearance: none; border: 1px solid var(--renk-kenar-vurgu); background: var(--renk-yuzey); color: var(--renk-metin-soluk); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.vp-kat-cip:hover { border-color: var(--renk-metin-soluk); color: var(--renk-metin); background: var(--renk-yuzey-2); }
+.vp-kat-cip.aktif { border-color: var(--renk-birincil); background: var(--renk-birincil); color: var(--renk-birincil-metin, white); }
+.vp-ara { margin-left: auto; min-width: 13rem; flex: 0 1 16rem; }
+.vp-ekle { margin-bottom: var(--bosluk-3, 12px); border: 1px solid var(--renk-kenar-vurgu); border-radius: 10px; background: var(--renk-yuzey); padding: 10px 14px; }
+.vp-ekle summary { cursor: pointer; font-weight: 600; font-size: 0.875rem; color: var(--renk-metin); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.vp-ekle summary::-webkit-details-marker { display: none; }
+.vp-ekle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 10px; margin-top: 12px; }
+.vp-ekle-grid input { box-sizing: border-box; width: 100%; padding: 0.45rem 0.65rem; border: 1px solid var(--renk-kenar-vurgu); border-radius: 6px; background: var(--renk-zemin); color: var(--renk-metin); font: inherit; font-size: 0.85rem; }
+.vp-ekle-grid input:focus { outline: 2px solid var(--renk-birincil); outline-offset: -1px; border-color: var(--renk-birincil); }
+.vp-ekle-genis { grid-column: 1 / -1; }
+.vp-ekle-alt { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.vp-mesaj { font-size: 0.8rem; color: var(--renk-metin-soluk); }
+.vp-mesaj.hata { color: var(--renk-kirmizi); }
+.vp-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(19.5rem, 1fr)); gap: 12px; margin-bottom: var(--bosluk-4, 16px); }
+.vp-kart { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 14px; border: 1px solid var(--renk-kenar-vurgu); border-radius: 12px; background: var(--renk-yuzey); transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease; }
+.vp-kart:hover { border-color: var(--renk-birincil); background: var(--renk-yuzey-2); transform: translateY(-1px); }
+.vp-kart-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vp-kat-etiket { font-size: 0.72rem; font-weight: 600; color: var(--renk-metin-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp-sure { flex-shrink: 0; font-size: 0.72rem; font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--renk-kenar-vurgu); background: var(--renk-zemin); color: var(--renk-metin); }
+.vp-baslik { margin: 0; font-size: 0.95rem; font-weight: 600; line-height: 1.35; color: var(--renk-metin); }
+.vp-kanal { font-size: 0.8rem; color: var(--renk-metin-soluk); margin-top: 2px; }
+.vp-aciklama { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--renk-metin-soluk); }
+.vp-aksiyon { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--renk-kenar-vurgu); }
+.vp-ac-btn { flex: 1 1 auto; justify-content: center; }
+.vp-bos { grid-column: 1 / -1; padding: 18px; text-align: center; border: 1px dashed var(--renk-kenar-vurgu); border-radius: 10px; color: var(--renk-metin-soluk); font-size: 0.875rem; }
+@media (max-width: 640px) { .vp-ara { margin-left: 0; flex: 1 1 100%; } }
+</style>
+{% endblock %}
+
 {% block ust_sag %}
 <span id="son-guncelleme-uzaktan" class="zaman-yazi"></span>
 <button type="button" id="durum-yenile-btn" class="dugme dugme-ikincil" title="Tahta durumlarını tara">
@@ -117,8 +153,8 @@
   <form class="uz-eylem-form" method="post" action="/admin/uzaktan/yoklama-kapat">
     <button type="submit" class="dugme dugme-ikincil"><svg class="ikon"><use href="#ik-kapat"/></svg> Yoklama kapat</button>
   </form>
-  <form class="uz-eylem-form uz-eylem-url" method="post" action="/admin/uzaktan/web-ac">
-    <input type="text" name="url" placeholder="https://… web sayfası adresi" aria-label="Web sayfası adresi">
+  <form class="uz-eylem-form uz-eylem-url" id="web-ac-form" method="post" action="/admin/uzaktan/web-ac">
+    <input type="text" name="url" id="web-ac-url" placeholder="https://… web sayfası adresi" aria-label="Web sayfası adresi">
     <button type="submit" class="dugme dugme-ikincil"><svg class="ikon"><use href="#ik-dis"/></svg> Sayfa aç</button>
   </form>
   <form class="uz-eylem-form" method="post" action="/admin/uzaktan/chrome-kapat">
@@ -139,6 +175,35 @@
     <button type="submit" class="dugme dugme-tehlike-dolu"><svg class="ikon"><use href="#ik-yenile"/></svg> Yeniden başlat</button>
   </form>
 </div>
+
+
+<div class="vp-ust" id="video-playlist">
+  <h2 class="bolum-basligi" style="margin:0;">Faydalı video oynatma listesi</h2>
+  <span class="vp-secim-bilgi" id="vp-secim-bilgi">0 tahta seçili</span>
+</div>
+<div class="vp-filtre-satir">
+  <div id="vp-kategoriler" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  <input type="search" id="vp-ara" class="ara-kutu vp-ara" placeholder="Video veya kanal ara…" aria-label="Video ara">
+</div>
+<details class="vp-ekle" id="vp-ekle-detay">
+  <summary>+ Listeye yeni video ekle</summary>
+  <form id="vp-ekle-form">
+    <div class="vp-ekle-grid">
+      <input type="text" name="baslik" required maxlength="140" placeholder="Video başlığı *" aria-label="Video başlığı">
+      <input type="url" name="url" required maxlength="500" placeholder="https://www.youtube.com/watch?v=… *" aria-label="Video adresi">
+      <input type="text" name="kategori" list="vp-kategori-oneriler" maxlength="80" placeholder="Kategori (örn. Verimli Çalışma ve Odaklanma)" aria-label="Kategori">
+      <input type="text" name="kanal" maxlength="80" placeholder="Kanal / Konuşmacı (opsiyonel)" aria-label="Kanal">
+      <input type="text" name="sure" maxlength="24" placeholder="Süre (örn. 15 dk)" aria-label="Süre">
+      <input type="text" name="aciklama" class="vp-ekle-genis" maxlength="320" placeholder="Kısa açıklama (opsiyonel)" aria-label="Kısa açıklama">
+    </div>
+    <datalist id="vp-kategori-oneriler"></datalist>
+    <div class="vp-ekle-alt">
+      <button type="submit" class="dugme dugme-kucuk">Listeye kaydet</button>
+      <span class="vp-mesaj" id="vp-mesaj" role="status"></span>
+    </div>
+  </form>
+</details>
+<div class="vp-izgara" id="vp-izgara"></div>
 
 <h2 class="bolum-basligi" id="duyuru">Tahta duyuru</h2>
 <div class="uz-eylem-cubugu">
@@ -167,6 +232,7 @@
   <button type="button" role="menuitem" data-yol="yoklama-ac"><svg class="ikon"><use href="#ik-onay"/></svg> Yoklama aç</button>
   <button type="button" role="menuitem" data-yol="yoklama-kapat"><svg class="ikon"><use href="#ik-kapat"/></svg> Yoklama kapat</button>
   <button type="button" role="menuitem" data-yol="web-ac"><svg class="ikon"><use href="#ik-dis"/></svg> Web sayfası aç…</button>
+  <button type="button" role="menuitem" data-yol="video-sec"><svg class="ikon"><use href="#ik-dis"/></svg> Faydalı video aç…</button>
   <button type="button" role="menuitem" data-yol="chrome-kapat"><svg class="ikon"><use href="#ik-kapat"/></svg> Chrome'u kapat</button>
   <button type="button" role="menuitem" data-yol="ekran-karart"><svg class="ikon"><use href="#ik-ay"/></svg> Ekranı karart</button>
   <button type="button" role="menuitem" data-yol="ekran-kaldir"><svg class="ikon"><use href="#ik-gunes"/></svg> Karartmayı kaldır</button>
@@ -407,6 +473,11 @@ sagMenu.addEventListener('click', e => {
   } else if (yol === 'web-ac') {
     const url = prompt(`${ad}: açılacak web sayfası adresi`, 'https://');
     if (url && url !== 'https://') tahtayaGonder(yol, ad, (f, gizli) => gizli('url', url));
+  } else if (yol === 'video-sec') {
+    document.querySelectorAll('#tahta-secim input[name=tahta]').forEach(function (k) { k.checked = (k.value === ad); });
+    if (window._vpSecimGuncelle) window._vpSecimGuncelle();
+    var vpBolum = document.getElementById('video-playlist');
+    if (vpBolum) vpBolum.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (yol === 'duvar-kagidi') {
     const dosya = document.createElement('input');
     dosya.type = 'file'; dosya.name = 'dosya'; dosya.accept = 'image/*';
@@ -441,5 +512,300 @@ const yenileBtn = document.getElementById('durum-yenile-btn');
 if (yenileBtn) {
   yenileBtn.addEventListener('click', () => tahtaDurumlariniGetir(true));
 }
+
+// ---- Faydalı video oynatma listesi (2026-12-09) ----
+(function () {
+  var VARSAYILAN = [{"id": "qji-iQHeaRA", "kategori": "Verimli Çalışma ve Odaklanma", "baslik": "Odağını Kaybetmeden Saatlerce Nasıl Çalışabilirsin?", "kanal": "Barış Özcan", "sure": "15 dk", "aciklama": "Telefon ve ekran çağında konsantrasyonu koruma ve \"akış\" haline geçme yöntemlerini anlatır.", "url": "https://www.youtube.com/watch?v=qji-iQHeaRA"}, {"id": "_PV_SBFJS74", "kategori": "Verimli Çalışma ve Odaklanma", "baslik": "Sıkılmadan Etkili Çalışma Teknikleri", "kanal": "Barış Özcan", "sure": "11 dk", "aciklama": "Pareto ilkesi, hafızayı verimli kullanma ve çalışmayı oyunlaştırma üzerine pratik ipuçları sunar.", "url": "https://www.youtube.com/watch?v=_PV_SBFJS74"}, {"id": "EMlNstwTHfU", "kategori": "Verimli Çalışma ve Odaklanma", "baslik": "Daha Etkili Öğrenmek İçin Ne Yapmak Gerek? Feynman Tekniği", "kanal": "Barış Özcan", "sure": "9 dk", "aciklama": "Ezber yerine konuyu başkasına anlatarak kalıcı öğrenme yöntemini ele alır.", "url": "https://www.youtube.com/watch?v=EMlNstwTHfU"}, {"id": "miT-_xUv-1A", "kategori": "Motivasyon ve Hedef Belirleme (TEDx)", "baslik": "Gençler, Başarmak İçin Bu 4 Şeye İhtiyacımız Var", "kanal": "Gökhan Müftüoğlu / Gri Koç", "sure": "23 dk", "aciklama": "Doğrudan lise öğrencilerine yönelik, potansiyeli açığa çıkarma ve sınav sürecini yönetme konuşması.", "url": "https://www.youtube.com/watch?v=miT-_xUv-1A"}, {"id": "A4LNfnCgiV8", "kategori": "Motivasyon ve Hedef Belirleme (TEDx)", "baslik": "Hedefsiz Yolculuk Olmaz", "kanal": "Polat Doğru", "sure": "22 dk", "aciklama": "Emek, disiplin ve doğru rota çizme üzerine akıcı bir TEDx konuşması.", "url": "https://www.youtube.com/watch?v=A4LNfnCgiV8"}, {"id": "6UnrIyNjB3Q", "kategori": "Motivasyon ve Hedef Belirleme (TEDx)", "baslik": "Başarı(sızlık) Yazılımımız Nasıl Çalışıyor?", "kanal": "Mümin Sekman", "sure": "18 dk", "aciklama": "Öğrenilmiş çaresizlik ve başarı alışkanlıklarının nasıl oluştuğunu anlatır.", "url": "https://www.youtube.com/watch?v=6UnrIyNjB3Q"}, {"id": "fXV6A80WEkI", "kategori": "Bilim, Hafıza ve Kısa Belgeseller", "baslik": "Kusursuz Denge: Dünya", "kanal": "TRT Belgesel", "sure": "32 dk", "aciklama": "Uzay, Güneş Sistemi, El-Fergânî ve Dünya'daki oksijen dengesini işler; tek ders saatine tam sığar.", "url": "https://www.youtube.com/watch?v=fXV6A80WEkI"}, {"id": "So5ykPMJ3F0", "kategori": "Bilim, Hafıza ve Kısa Belgeseller", "baslik": "Aziz Sancar'ın Nobel'e Uzanan Başarı Hikâyesi", "kanal": "TÜBİTAK Bilim Genç", "sure": "17 dk", "aciklama": "Animasyon anlatımıyla bilim insanı olma yolculuğunu ve azmi anlatır.", "url": "https://www.youtube.com/watch?v=So5ykPMJ3F0"}, {"id": "hvkqEFFvrbA", "kategori": "Bilim, Hafıza ve Kısa Belgeseller", "baslik": "Beynimizin Çalışma Sistemi: Hafıza Nasıl Çalışır?", "kanal": "Bebar Bilim", "sure": "12 dk", "aciklama": "Gerçek bir nörobilim vakası üzerinden insan hafızasının işleyişini inceler.", "url": "https://www.youtube.com/watch?v=hvkqEFFvrbA"}, {"id": "dN5yGyE8FFc", "kategori": "Bilim, Hafıza ve Kısa Belgeseller", "baslik": "Sağ Beyinli misiniz, Sol Beyinli mi?", "kanal": "Evrim Ağacı", "sure": "15 dk", "aciklama": "Yaygın beyin mitlerini bilimsel verilerle sorgular; bitiminde sınıfta kısa bir tartışma açmaya elverişlidir.", "url": "https://www.youtube.com/watch?v=dN5yGyE8FFc"}];
+  var SUNUCU_ILK = {{ (videolar if videolar is defined else []) | tojson }};
+  var LS_ANAHTAR = 'farabi_uzaktan_video_listesi_v1';
+  var videolar = (Array.isArray(SUNUCU_ILK) && SUNUCU_ILK.length) ? SUNUCU_ILK : null;
+  var aktifKategori = 'Tümü';
+  var aramaMetni = '';
+  var apiHazir = false;
+
+  if (!videolar) {
+    try {
+      var kayitli = JSON.parse(localStorage.getItem(LS_ANAHTAR) || 'null');
+      if (Array.isArray(kayitli) && kayitli.length) videolar = kayitli;
+    } catch (e) {}
+  }
+  if (!videolar) videolar = VARSAYILAN.slice();
+
+  var izgara = document.getElementById('vp-izgara');
+  var katKap = document.getElementById('vp-kategoriler');
+  var katDatalist = document.getElementById('vp-kategori-oneriler');
+  var araKutu = document.getElementById('vp-ara');
+  var secimBilgi = document.getElementById('vp-secim-bilgi');
+  var ekleForm = document.getElementById('vp-ekle-form');
+  var mesajAlani = document.getElementById('vp-mesaj');
+
+  function seciliTahtalar() {
+    return Array.from(document.querySelectorAll('#tahta-secim input[name=tahta]:checked')).map(function (k) { return k.value; });
+  }
+
+  function secimGuncelle() {
+    var s = seciliTahtalar();
+    if (!secimBilgi) return;
+    if (s.length === 0) {
+      secimBilgi.textContent = '0 tahta seçili — yukarıdan sınıf seç';
+      secimBilgi.classList.remove('aktif');
+    } else if (s.length <= 4) {
+      secimBilgi.textContent = s.length + ' tahta seçili: ' + s.join(', ');
+      secimBilgi.classList.add('aktif');
+    } else {
+      secimBilgi.textContent = s.length + ' tahta seçili';
+      secimBilgi.classList.add('aktif');
+    }
+  }
+  window._vpSecimGuncelle = secimGuncelle;
+
+  function videoyuTahtalardaAc(url) {
+    var s = seciliTahtalar();
+    if (s.length === 0) {
+      alert('Önce yukarıdaki listeden en az bir tahta/sınıf seç.');
+      var tablo = document.getElementById('uzaktan-tablo');
+      if (tablo) tablo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    var f = document.createElement('form');
+    f.method = 'post';
+    f.action = '/admin/uzaktan/web-ac';
+    var ekleGizli = function (n, v) {
+      var inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = n; inp.value = v;
+      f.appendChild(inp);
+    };
+    s.forEach(function (ad) { ekleGizli('tahta', ad); });
+    ekleGizli('url', url);
+    document.body.appendChild(f);
+    f.submit();
+  }
+
+  function yerelKaydet() {
+    try { localStorage.setItem(LS_ANAHTAR, JSON.stringify(videolar)); } catch (e) {}
+  }
+
+  function kategorileriCiz() {
+    var sayim = {};
+    var sira = [];
+    videolar.forEach(function (v) {
+      var k = v.kategori || 'Genel';
+      if (!sayim[k]) { sayim[k] = 0; sira.push(k); }
+      sayim[k]++;
+    });
+    if (aktifKategori !== 'Tümü' && !sayim[aktifKategori]) aktifKategori = 'Tümü';
+    katKap.textContent = '';
+    var tumuBtn = document.createElement('button');
+    tumuBtn.type = 'button';
+    tumuBtn.className = 'vp-kat-cip' + (aktifKategori === 'Tümü' ? ' aktif' : '');
+    tumuBtn.textContent = 'Tümü (' + videolar.length + ')';
+    tumuBtn.addEventListener('click', function () { aktifKategori = 'Tümü'; ciz(); });
+    katKap.appendChild(tumuBtn);
+    sira.forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vp-kat-cip' + (aktifKategori === k ? ' aktif' : '');
+      b.textContent = k + ' (' + sayim[k] + ')';
+      b.addEventListener('click', function () { aktifKategori = k; ciz(); });
+      katKap.appendChild(b);
+    });
+    katDatalist.textContent = '';
+    sira.forEach(function (k) {
+      var opt = document.createElement('option');
+      opt.value = k;
+      katDatalist.appendChild(opt);
+    });
+  }
+
+  function ciz() {
+    kategorileriCiz();
+    var q = aramaMetni.trim().toLocaleLowerCase('tr-TR');
+    var suzulmus = videolar.filter(function (v) {
+      if (aktifKategori !== 'Tümü' && (v.kategori || 'Genel') !== aktifKategori) return false;
+      if (!q) return true;
+      var hay = [v.baslik, v.kanal, v.kategori, v.aciklama].join(' ').toLocaleLowerCase('tr-TR');
+      return hay.indexOf(q) !== -1;
+    });
+    izgara.textContent = '';
+    if (suzulmus.length === 0) {
+      var bos = document.createElement('div');
+      bos.className = 'vp-bos';
+      bos.textContent = 'Bu filtrede video bulunamadı.';
+      izgara.appendChild(bos);
+      return;
+    }
+    suzulmus.forEach(function (v) {
+      var kart = document.createElement('article');
+      kart.className = 'vp-kart';
+
+      var govde = document.createElement('div');
+      var ust = document.createElement('div');
+      ust.className = 'vp-kart-ust';
+      var kat = document.createElement('span');
+      kat.className = 'vp-kat-etiket';
+      kat.textContent = v.kategori || 'Genel';
+      ust.appendChild(kat);
+      if (v.sure) {
+        var sure = document.createElement('span');
+        sure.className = 'vp-sure';
+        sure.textContent = v.sure;
+        ust.appendChild(sure);
+      }
+      govde.appendChild(ust);
+
+      var h3 = document.createElement('h3');
+      h3.className = 'vp-baslik';
+      h3.textContent = v.baslik;
+      govde.appendChild(h3);
+
+      if (v.kanal) {
+        var kanal = document.createElement('div');
+        kanal.className = 'vp-kanal';
+        kanal.textContent = v.kanal;
+        govde.appendChild(kanal);
+      }
+      if (v.aciklama) {
+        var acik = document.createElement('p');
+        acik.className = 'vp-aciklama';
+        acik.textContent = v.aciklama;
+        govde.appendChild(acik);
+      }
+      kart.appendChild(govde);
+
+      var aks = document.createElement('div');
+      aks.className = 'vp-aksiyon';
+
+      var acBtn = document.createElement('button');
+      acBtn.type = 'button';
+      acBtn.className = 'dugme dugme-kucuk vp-ac-btn';
+      acBtn.textContent = '▶ Seçili tahtalarda aç';
+      acBtn.addEventListener('click', function () { videoyuTahtalardaAc(v.url); });
+      aks.appendChild(acBtn);
+
+      var doldurBtn = document.createElement('button');
+      doldurBtn.type = 'button';
+      doldurBtn.className = 'dugme dugme-ikincil dugme-kucuk';
+      doldurBtn.title = 'Adresi yukarıdaki web sayfası kutusuna yerleştir';
+      doldurBtn.textContent = 'Adrese al';
+      doldurBtn.addEventListener('click', function () {
+        var inp = document.getElementById('web-ac-url');
+        if (inp) {
+          inp.value = v.url;
+          inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          inp.focus();
+        }
+      });
+      aks.appendChild(doldurBtn);
+
+      var izleLink = document.createElement('a');
+      izleLink.href = v.url;
+      izleLink.target = '_blank';
+      izleLink.rel = 'noopener noreferrer';
+      izleLink.className = 'dugme dugme-ikincil dugme-kucuk';
+      izleLink.textContent = 'İzle';
+      aks.appendChild(izleLink);
+
+      var silBtn = document.createElement('button');
+      silBtn.type = 'button';
+      silBtn.className = 'dugme dugme-tehlike dugme-kucuk';
+      silBtn.title = 'Listeden kaldır';
+      silBtn.textContent = 'Sil';
+      silBtn.addEventListener('click', async function () {
+        if (!confirm('"' + v.baslik + '" listeden silinsin mi?')) return;
+        if (apiHazir) {
+          try {
+            var r = await fetch('/admin/uzaktan/api/videolar/' + encodeURIComponent(v.id), { method: 'delete' });
+            if (r.ok) {
+              var d = await r.json();
+              if (Array.isArray(d.videolar)) videolar = d.videolar;
+              yerelKaydet(); ciz(); return;
+            }
+          } catch (e) {}
+        }
+        videolar = videolar.filter(function (x) { return x.id !== v.id; });
+        yerelKaydet(); ciz();
+      });
+      aks.appendChild(silBtn);
+
+      kart.appendChild(aks);
+      izgara.appendChild(kart);
+    });
+  }
+
+  if (araKutu) {
+    araKutu.addEventListener('input', function () { aramaMetni = araKutu.value; ciz(); });
+  }
+
+  var tahtaSecim = document.getElementById('tahta-secim');
+  if (tahtaSecim) tahtaSecim.addEventListener('change', secimGuncelle);
+  var tumBtn = document.getElementById('tumunu-sec');
+  if (tumBtn) tumBtn.addEventListener('click', secimGuncelle);
+  var kaldirBtn = document.getElementById('secimi-kaldir');
+  if (kaldirBtn) kaldirBtn.addEventListener('click', secimGuncelle);
+
+  if (ekleForm) {
+    ekleForm.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      mesajAlani.className = 'vp-mesaj';
+      mesajAlani.textContent = 'Kaydediliyor…';
+      var fd = new FormData(ekleForm);
+      var veri = {
+        baslik: String(fd.get('baslik') || '').trim(),
+        url: String(fd.get('url') || '').trim(),
+        kategori: String(fd.get('kategori') || '').trim() || 'Genel',
+        kanal: String(fd.get('kanal') || '').trim(),
+        sure: String(fd.get('sure') || '').trim(),
+        aciklama: String(fd.get('aciklama') || '').trim()
+      };
+      try {
+        var r = await fetch('/admin/uzaktan/api/videolar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(veri)
+        });
+        if (r.ok) {
+          var d = await r.json();
+          apiHazir = true;
+          if (Array.isArray(d.videolar)) videolar = d.videolar;
+          yerelKaydet();
+          ekleForm.reset();
+          mesajAlani.textContent = 'Sunucuya kaydedildi.';
+          ciz();
+          return;
+        }
+        if (r.status === 400) {
+          var err = await r.json().catch(function () { return {}; });
+          mesajAlani.className = 'vp-mesaj hata';
+          mesajAlani.textContent = err.detail || 'Geçersiz video bilgisi.';
+          return;
+        }
+      } catch (e) {}
+      // Sunucu henüz yeniden başlatılmadıysa (404) geçici olarak tarayıcıda sakla
+      veri.id = 'local_' + Date.now();
+      videolar.push(veri);
+      yerelKaydet();
+      ekleForm.reset();
+      mesajAlani.textContent = 'Tarayıcı listesine eklendi (sunucu yeniden başlatılınca kalıcı API etkinleşir).';
+      ciz();
+    });
+  }
+
+  // Sunucu API'si canlıysa güncel listeyi çek
+  fetch('/admin/uzaktan/api/videolar').then(function (r) {
+    if (!r.ok) return null;
+    apiHazir = true;
+    return r.json();
+  }).then(function (d) {
+    if (d && Array.isArray(d.videolar)) {
+      videolar = d.videolar;
+      yerelKaydet();
+      ciz();
+    }
+  }).catch(function () {});
+
+  secimGuncelle();
+  ciz();
+})();
+
 </script>
 {% endblock %}

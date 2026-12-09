@@ -33,6 +33,7 @@ import ssh_istemci
 import tahta_kaydi
 import tahta_yeniden_baslat
 import uzaktan_baslat
+import video_listesi
 import zil
 
 _ISTANBUL = ZoneInfo("Europe/Istanbul")
@@ -503,7 +504,7 @@ async def uzaktan_sayfa(request: Request, yenile: int = 0):
     return templates.TemplateResponse(
         request,
         "uzaktan_yonetim.html",
-        {"tahtalar": tahtalar, "yukleniyor": yukleniyor, "sonuclar": None},
+        {"tahtalar": tahtalar, "yukleniyor": yukleniyor, "sonuclar": None, "videolar": video_listesi.yukle()},
     )
 
 
@@ -525,7 +526,7 @@ async def _eylem_calistir_ve_render(
     return templates.TemplateResponse(
         request,
         "uzaktan_yonetim.html",
-        {"tahtalar": durumlar, "yukleniyor": False, "sonuclar": sonuclar},
+        {"tahtalar": durumlar, "yukleniyor": False, "sonuclar": sonuclar, "videolar": video_listesi.yukle()},
     )
 
 
@@ -555,7 +556,7 @@ async def _duyuru_sonuc_sayfasi(request: Request, sonuclar: list[dict]) -> HTMLR
     return templates.TemplateResponse(
         request,
         "uzaktan_yonetim.html",
-        {"tahtalar": durumlar, "yukleniyor": False, "sonuclar": sonuclar},
+        {"tahtalar": durumlar, "yukleniyor": False, "sonuclar": sonuclar, "videolar": video_listesi.yukle()},
     )
 
 
@@ -796,3 +797,48 @@ async def ekran_goruntusu_route(request: Request, tahta_adi: str, ham: int = 0):
             "boyut_kb": round(len(gorsel_bayt) / 1024, 1),
         }
     )
+
+
+# --------------------------------------------------------------------
+# Faydalı video oynatma listesi API (2026-12-09)
+# --------------------------------------------------------------------
+
+
+@router.get("/uzaktan/api/videolar")
+async def api_videolar_liste(request: Request):
+    _dogrula(request)
+    return JSONResponse({"videolar": video_listesi.yukle()})
+
+
+@router.post("/uzaktan/api/videolar")
+async def api_videolar_ekle(request: Request):
+    _dogrula(request)
+    try:
+        veri = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Geçersiz JSON gövdesi.")
+    if not isinstance(veri, dict):
+        raise HTTPException(status_code=400, detail="JSON nesnesi bekleniyor.")
+    try:
+        oge = video_listesi.ekle(
+            baslik=str(veri.get("baslik", "")),
+            url=str(veri.get("url", "")),
+            kategori=str(veri.get("kategori", "")),
+            kanal=str(veri.get("kanal", "")),
+            sure=str(veri.get("sure", "")),
+            aciklama=str(veri.get("aciklama", "")),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return JSONResponse(
+        {"video": oge, "videolar": video_listesi.yukle()},
+        status_code=201,
+    )
+
+
+@router.delete("/uzaktan/api/videolar/{video_id}")
+async def api_videolar_sil(request: Request, video_id: str):
+    _dogrula(request)
+    if not video_listesi.sil(video_id):
+        raise HTTPException(status_code=404, detail="Video bulunamadı.")
+    return JSONResponse({"silindi": True, "videolar": video_listesi.yukle()})
