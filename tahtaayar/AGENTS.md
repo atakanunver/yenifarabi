@@ -36,3 +36,6 @@ cd tahtaayar && python3 -m unittest test_tahta_fix_uygula -v               # tes
 
 ## Kapsam dışı
 - Farabi client kurulumu → `server/farabi-kurulum.sh`; `tahtayoklama` kurulumu → elle (`tahtayoklama/CLAUDE.md`); `zil.json`/`ders_programi.json` dağıtımı → `tahtayoklama/dashboard/scripts/zil_yukle.py`.
+
+## isi_koru/ (2026-12-09)
+- `farabi-isi-koru` + `.service`: yalnız i7-2630QM tahtalarda (9-A, 9-B, 11-A, 11-B, 12-A) sıcaklığa göre CPU frekans tavanı (85 °C iner / 78 °C açar). BIOS RAPL kilitli, undervolt yok; tek yazılımsal yol bu. i3/AMD tahtalara kurulmaz. Kurulum: dosyaları tahtada `/tmp/`'ye kopyala, `sudo bash /tmp/kur.sh`. Etki raporu: `python3 tahtaayar/isi_koru/rapor.py`.
