@@ -98,3 +98,15 @@ def test_lan_anahtar_ve_sonuc(lan_istemci, conn, ornek, tmp_path, monkeypatch): 
     assert lan_istemci.get(f'{api}/{id_}/dosya', headers=h).content == PDF
     assert lan_istemci.post(f'{api}/{id_}/sonuc', headers=h, json={'durum': 'gonderildi'}).status_code == 200
     assert lan_istemci.get(api + '/bekleyen', headers=h).json()['dosyalar'] == []
+
+
+def test_gonder_sayfasi_ilerleme_cubugu_ve_ana_ekran_dugmesi(istemci, conn, ornek):  # noqa: F811
+    """Yükleme çubuğu (XHR) sayfada var; öğretmen ana ekranının hızlı işlem şeridinde ilk düğme."""
+    from tests.test_defter import hoca
+
+    hoca(istemci)
+    sayfa = istemci.get('/ogretmen/tahtaya-gonder').text
+    assert 'id="yukleme-cubuk"' in sayfa and 'x.upload.onprogress' in sayfa
+    ana = istemci.get('/ogretmen').text
+    hizli = ana[ana.index('class="ana-hizli"'):]
+    assert 'href="/ogretmen/tahtaya-gonder"' in hizli[: hizli.index('</nav>')]

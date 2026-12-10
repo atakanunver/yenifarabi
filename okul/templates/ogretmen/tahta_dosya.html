@@ -13,14 +13,18 @@
       {% for g in gonderimler if g.zaman == son.zaman and g.dosya_adi == son.dosya_adi %}
       <span class="etiket {{ {'sirada':'sari','gonderildi':'yesil'}.get(g.durum, 'kirmizi') }}">{{ g.tahta }} · {{ {'sirada':'Sırada','gonderildi':'Gönderildi','hata':'Tekrar denenecek','suresi_doldu':'Süresi doldu'}[g.durum] }}</span>
       {% endfor %}
-      {% if son.durum in ('sirada', 'hata') %}<br><span class="soluk">Tahta açıksa yaklaşık 1 dakikada gider; sayfa kendini yeniler.</span>{% endif %}
+      {% if son.durum in ('sirada', 'hata') %}<br><span class="soluk">Dosya sunucuda; tahta açıksa yaklaşık 1 dakikada tahtaya iner, sayfa kendini yeniler.</span>{% endif %}
     </p>
     {% endif %}
     <fieldset><legend>Gönderilecek tahtalar</legend>
       {% for t in tahtalar %}<label class="sik"><input type="checkbox" name="tahta" value="{{ t.ad }}"> {{ t.sinif or t.ad }}</label>{% endfor %}
     </fieldset>
     {% if not tahtalar %}<p class="hata">Tahta listesi şu anda alınamıyor. Daha sonra tekrar deneyin.</p>{% endif %}
-    <button class="tus" {% if not tahtalar %}disabled{% endif %}>Gönder</button>
+    <button class="tus" id="gonder-dugme" {% if not tahtalar %}disabled{% endif %}>Gönder</button>
+    <div id="yukleme" hidden role="status" aria-live="polite">
+      <progress id="yukleme-cubuk" max="100" value="0" style="width:100%"></progress>
+      <p class="kucuk" id="yukleme-metin">Sunucuya yükleniyor…</p>
+    </div>
   </form>
 </section>
 <section class="kart">
@@ -31,12 +35,43 @@
 </section>
 {% if gonderimler|selectattr('durum', 'in', ['sirada', 'hata'])|list %}
 <script>
-// Bekleyen gönderim varken 20 sn'de bir yenile; öğretmen yeni dosya/tahta seçiyorsa dokunma.
+// Bekleyen gönderim varken 8 sn'de bir yenile; öğretmen yeni dosya/tahta seçiyorsa dokunma.
 setInterval(function () {
   var f = document.getElementById("tahta-dosya-form");
   if (f.dosya.files.length || f.querySelector("input[name=tahta]:checked")) return;
   location.reload();
-}, 20000);
+}, 8000);
 </script>
 {% endif %}
+<script>
+// Yükleme ilerlemesi: dosya önce Farabi sunucusuna gider (XHR), sunucu tahtalara kendisi dağıtır.
+(function () {
+  var f = document.getElementById("tahta-dosya-form"), AZAMI = 95 * 1024 * 1024;
+  if (!f || !window.XMLHttpRequest || !window.FormData) return;
+  f.addEventListener("submit", function (e) {
+    var d = f.dosya.files[0];
+    if (!d || !f.querySelector("input[name=tahta]:checked")) return;  // tarayıcı/sunucu doğrulaması çalışsın
+    if (d.size > AZAMI) { e.preventDefault(); alert("Dosya 95 MB sınırını aşıyor."); return; }
+    e.preventDefault();
+    var kutu = document.getElementById("yukleme"), cubuk = document.getElementById("yukleme-cubuk"),
+        metin = document.getElementById("yukleme-metin"), dugme = document.getElementById("gonder-dugme");
+    kutu.hidden = false; dugme.disabled = true;
+    var x = new XMLHttpRequest();
+    x.open("POST", f.action);
+    x.upload.onprogress = function (ev) {
+      if (!ev.lengthComputable) return;
+      var y = Math.round(ev.loaded * 100 / ev.total);
+      cubuk.value = y;
+      metin.textContent = y < 100 ? "Sunucuya yükleniyor… %" + y : "Yüklendi, kontrol ediliyor…";
+    };
+    x.onload = function () {
+      if (x.status === 422) { document.open(); document.write(x.responseText); document.close(); return; }
+      metin.textContent = "Sunucuya yüklendi. Tahtalara dağıtılıyor…";
+      location.href = "/ogretmen/tahtaya-gonder";
+    };
+    x.onerror = function () { metin.textContent = "Bağlantı hatası, tekrar deneyin."; dugme.disabled = false; };
+    x.send(new FormData(f));
+  });
+})();
+</script>
 {% endblock %}

@@ -109,10 +109,10 @@ def test_daha_sayfasi_eski_kisayollar(istemci):
         assert f'href="{yol}"' in r.text, yol
     ana = istemci.get("/ogretmen").text
     assert 'class="kisayollar"' not in ana and 'href="/ogretmen/tesekkur"' not in ana
-    # ana ekranda 3 hızlı işlem
+    # ana ekranda hızlı işlemler (tahtaya dosya gönder en başta)
     hizli = ana[ana.index('class="ana-hizli"'):]
     hizli = hizli[: hizli.index("</nav>")]
-    assert re.findall(r'href="([^"]+)"', hizli) == ["/ogretmen/odev/yeni", "/ogretmen/not/yeni", "/ogretmen/defter"]
+    assert re.findall(r'href="([^"]+)"', hizli) == ["/ogretmen/tahtaya-gonder", "/ogretmen/odev/yeni", "/ogretmen/not/yeni", "/ogretmen/defter"]
     # yönetici: öğretmene özel kısayollar yok
     giris(istemci, "mudur", "mudur-sifre")
     t = istemci.get("/ogretmen/daha").text
