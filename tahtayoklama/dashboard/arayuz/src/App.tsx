@@ -9,7 +9,7 @@ import { DogumGunleriSeridi } from './bilesenler/DogumGunleriSeridi';
 import { UstSerit } from './bilesenler/UstSerit';
 import { YAY } from './bilesenler/Kart';
 import { aktifDers, istanbulSaati } from './turet';
-import { acilDurum, durumGetir, tahtaBaslat, yenile } from './api';
+import { acilDurum, durumGetir, sinifaMesaj, tahtaBaslat, yenile } from './api';
 import type { AcilDurum } from './api';
 import type { PanoVeri } from './tipler';
 
@@ -96,6 +96,11 @@ export const App: React.FC<{ veri: PanoVeri }> = ({ veri }) => {
       : `${sinif}: başlatılamadı — ${r.detay || 'Bağlantı hatası'}`);
     await guncelle();
   };
+  const onMesaj = async (sinif: string, mesaj: string) => {
+    const r = await sinifaMesaj(sinif, mesaj);
+    window.farabiToast?.(r.basarili ? `${sinif}: mesaj gönderildi.` : `${sinif}: mesaj gönderilemedi — ${r.detay || 'Bağlantı hatası'}`);
+    return r.basarili;
+  };
   // Tarih değişimi tam sayfa yükler: eski güne ait geç gelen istek yeni günün verisini ezemez.
   const onTarih = (t: string) => {
     const url = new URL(window.location.href);
@@ -129,7 +134,7 @@ export const App: React.FC<{ veri: PanoVeri }> = ({ veri }) => {
         <DogumGunleriSeridi liste={veri.dogum_gunleri ?? []} />
         <DersIzgarasi siniflar={veri.siniflar} saatler={veri.ders_saatleri} satirlar={satirlar}
                       sinifTahta={veri.sinif_tahta} tahtaAcik={durum.tahta_acik}
-                      aktifDersNo={aktif?.no ?? null} onBaslat={onBaslat} nobetciler={veri.nobetciler ?? []} />
+                      aktifDersNo={aktif?.no ?? null} onBaslat={onBaslat} nobetciler={veri.nobetciler ?? []} onMesaj={onMesaj} />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <SuAn saatler={veri.ders_saatleri} satirlar={satirlar} tahtaAcik={durum.tahta_acik}
                 sinifSayisi={veri.siniflar.length} bugunMu={bugunMu} simdi={simdi} />

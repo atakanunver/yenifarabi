@@ -36,6 +36,18 @@ async function eylem(url: string): Promise<EylemSonucu> {
 export const yenile = (tarih: string) => eylem(`/api/yenile?tarih=${tarih}`);
 export const tahtaBaslat = (tahtaId: number) => eylem(`/api/tahta/${tahtaId}/baslat`);
 
+export async function sinifaMesaj(sinif: string, mesaj: string): Promise<EylemSonucu> {
+  try {
+    const r = await istek('/api/duyuru/sinif', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sinif, mesaj }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return { basarili: r.ok && !!j.basarili, detay: j.detay || (r.ok ? undefined : String(r.status)) };
+  } catch (e) {
+    return { basarili: false, detay: e instanceof Error ? e.message : 'bağlantı hatası' };
+  }
+}
+
 export interface AcilDurum {
   aktif: { tur: string; tatbikat?: boolean; zaman?: string; istemci_ip?: string } | null;
   turler: Record<string, { baslik: string }>;

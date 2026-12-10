@@ -15,9 +15,9 @@ function render(satirlar: Satir[], sinifTahta: Record<string, number> = { '2': 1
 }
 
 describe('DersIzgarasi', () => {
-  it('sorunlu sınıfı üste alır, tahtayı ve etkin dersi gösterir', () => {
+  it('sınıf sırası sabit kalır (sorunlu sınıf üste çıkmaz), tahtayı ve etkin dersi gösterir', () => {
     const html = render([satir('9-B', 'alinmadi')]);
-    expect(html.indexOf('9-B')).toBeLessThan(html.indexOf('9-A'));
+    expect(html.indexOf('9-A')).toBeLessThan(html.indexOf('9-B'));
     expect(html).toContain('Tahta açık');
     expect(html).toContain('şimdi');
     expect(html).toContain('8. ders');

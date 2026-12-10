@@ -1,4 +1,4 @@
-import type { Satir, DersSaati, Sinif } from './tipler';
+import type { Satir, DersSaati } from './tipler';
 
 function jsonDizi(ham: string | null | undefined): string[] {
   if (!ham) return [];
@@ -168,14 +168,6 @@ export function haftaGunleri(tarihIso: string): string[] {
 }
 
 // ---- Cam ders ızgarası (2026-11-14) ----
-
-/** pano.html sorunluSatirlariUsteAl ile aynı: alınmadı/ulaşılamaz sınıflar üstte, kendi aralarında özgün sırada. */
-export function sorunluUste(siniflar: Sinif[], satirlar: Satir[]): Sinif[] {
-  const sorunlu = new Set(
-    satirlar.filter((s) => s.durum === 'alinmadi' || s.durum === 'tahta_ulasilamaz').map((s) => s.sinif)
-  );
-  return [...siniflar.filter((s) => sorunlu.has(s.ad)), ...siniflar.filter((s) => !sorunlu.has(s.ad))];
-}
 
 export interface HalkaOranlari {
   alinan: number | null; // alındı / (alındı + alınmadı)

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { DersSaati, Satir, Sinif } from '../tipler';
-import { hucreDurumu, sorunluUste, tiklanabilir } from '../turet';
+import { hucreDurumu, tiklanabilir } from '../turet';
 import { Kart, YAY } from './Kart';
+import { MesajKutusu } from './MesajKutusu';
 
 interface DersIzgarasiProps {
   siniflar: Sinif[];
@@ -14,11 +15,13 @@ interface DersIzgarasiProps {
   onBaslat: (tahtaId: number, sinif: string) => Promise<void>;
   yukleniyor?: boolean;
   nobetciler?: { yer: string; ad: string }[];
+  onMesaj?: (sinif: string, mesaj: string) => Promise<boolean>;
 }
 
-export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAcik, aktifDersNo, onBaslat, yukleniyor = false, nobetciler = [] }: DersIzgarasiProps) {
+export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAcik, aktifDersNo, onBaslat, yukleniyor = false, nobetciler = [], onMesaj }: DersIzgarasiProps) {
   const bekleyen = useRef(new Set<number>());
   const [bekleyenler, setBekleyenler] = useState<Set<number>>(new Set());
+  const [mesajSinifi, setMesajSinifi] = useState<string | null>(null);
   const satirHaritasi = new Map(satirlar.map((satir) => [`${satir.sinif}\u0000${satir.ders_no}`, satir]));
 
   async function baslat(tahtaId: number, sinif: string) {
@@ -65,7 +68,7 @@ export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAci
               </tr>
             </thead>
             <tbody>
-              {sorunluUste(siniflar, satirlar).map((sinif, satirIndeks) => {
+              {siniflar.map((sinif, satirIndeks) => {
                 const tahtaDurumu = tahtaAcik[sinif.ad];
                 const tahtaMetni = tahtaDurumu === undefined ? 'Tahta durumu bilinmiyor' : tahtaDurumu ? 'Tahta açık' : 'Tahta kapalı';
                 return (
@@ -76,7 +79,9 @@ export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAci
                     transition={{ ...YAY, delay: Math.min(satirIndeks * 0.03, 0.24) }}
                     className="transition-colors duration-200 hover:bg-white/[0.035]"
                   >
-                    <th scope="row" className="sticky left-0 z-10 border-b border-white/10 bg-[rgba(20,25,44,0.92)] px-3 py-3 text-white">
+                    <th scope="row" className="sticky left-0 z-10 border-b border-white/10 bg-[rgba(20,25,44,0.92)] px-3 py-3 text-white"
+                        title={onMesaj ? 'Sağ tık: tahtaya mesaj gönder' : undefined}
+                        onContextMenu={onMesaj ? (e) => { e.preventDefault(); setMesajSinifi(sinif.ad); } : undefined}>
                       <span role="img" aria-label={tahtaMetni} title={tahtaMetni} className={`mr-2 inline-block h-2 w-2 rounded-full transition-shadow duration-300 ${tahtaDurumu === undefined ? 'bg-gray-400' : tahtaDurumu ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.65)]' : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.5)]'}`} />
                       {sinif.ad}
                     </th>
@@ -116,6 +121,9 @@ export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAci
             </tbody>
           </table>
         </div>
+      )}
+      {mesajSinifi && onMesaj && (
+        <MesajKutusu sinif={mesajSinifi} onGonder={(m) => onMesaj(mesajSinifi, m)} onKapat={() => setMesajSinifi(null)} />
       )}
     </Kart>
   );

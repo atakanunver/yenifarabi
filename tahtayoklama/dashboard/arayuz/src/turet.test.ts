@@ -151,7 +151,7 @@ describe('haftaGunleri', () => {
 });
 
 // ---- Cam ders ızgarası (2026-11-14): sıralama, halkalar, ders ilerlemesi ----
-import { sorunluUste, halkaOranlari, dersIlerlemesi, istanbulSaati } from './turet';
+import { halkaOranlari, dersIlerlemesi, istanbulSaati } from './turet';
 
 describe('dürüst ders listesi ve saat', () => {
   it('verisiz gün veya ders olmayan gün tamamlandı listesi üretmez', () => {
@@ -162,21 +162,6 @@ describe('dürüst ders listesi ve saat', () => {
   it('tarayıcının saat diliminden bağımsız İstanbul saatini üretir', () => {
     const t = istanbulSaati(new Date('2026-11-13T06:15:00Z'));
     expect([t.getHours(), t.getMinutes()]).toEqual([9, 15]);
-  });
-});
-
-describe('sorunluUste — pano.html ile aynı sıra', () => {
-  const siniflar = [{ id: 1, ad: '9-A' }, { id: 2, ad: '9-B' }, { id: 3, ad: '10-A' }, { id: 4, ad: '11-A' }];
-  it('alınmadı / ulaşılamaz sınıflar üste, kendi aralarında özgün sırada', () => {
-    const satirlar = [
-      { ...SATIR_TABAN, sinif: '10-A', durum: 'tahta_ulasilamaz' },
-      { ...SATIR_TABAN, sinif: '9-B', durum: 'alinmadi' },
-      { ...SATIR_TABAN, sinif: '9-A', durum: 'alindi' },
-    ];
-    expect(sorunluUste(siniflar, satirlar).map((s) => s.ad)).toEqual(['9-B', '10-A', '9-A', '11-A']);
-  });
-  it('sorun yoksa sıra değişmez', () => {
-    expect(sorunluUste(siniflar, []).map((s) => s.ad)).toEqual(['9-A', '9-B', '10-A', '11-A']);
   });
 });
 

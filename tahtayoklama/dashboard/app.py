@@ -31,6 +31,7 @@ import panel_duvar
 import auth
 import db
 import deneme_hatirlatma
+import duyuru
 import duyurular_panel
 import gorsel_panel
 import ders_programi
@@ -485,6 +486,37 @@ async def api_tahta_baslat(request: Request, tahta_id: int):
     sonuc = await uzaktan_baslat.baslat(tahta)
     return JSONResponse(sonuc, status_code=200 if sonuc["basarili"] else 502)
 
+
+
+@app.post("/api/duyuru/sinif")
+async def api_duyuru_sinif(request: Request):
+    """Pano: sınıf göstergesine sağ tık → o sınıfın tahtasına hızlı mesaj: idare tipi (sarı, 15 sn),
+    sesli_oku=1 ama TTS yok → tahta yalnız ding çalar (announcement_agent.sesli_okuma)."""
+    try:
+        govde = await request.json()
+    except ValueError:
+        govde = None
+    if not isinstance(govde, dict):
+        raise HTTPException(400, "Geçersiz istek.")
+    conn = db.baglanti()
+    try:
+        if not _oturum_gerekli(request, conn):
+            raise HTTPException(401, "Oturum geçersiz.")
+        sinif = conn.execute("SELECT ad FROM siniflar WHERE ad = ?", (str(govde.get("sinif", "")),)).fetchone()
+    finally:
+        conn.close()
+    try:
+        if sinif is None:
+            raise duyuru.DuyuruHatasi("Sınıf bulunamadı.")
+        mesaj = duyuru.mesaj_temizle(govde.get("mesaj"))
+    except duyuru.DuyuruHatasi as hata:
+        return JSONResponse({"basarili": False, "detay": str(hata)}, status_code=400)
+    conn = db.baglanti()
+    try:
+        duyuru.olustur(conn, [sinif["ad"]], mesaj, "idare", True, None)
+    finally:
+        conn.close()
+    return JSONResponse({"basarili": True, "detay": "Duyuru gönderildi (tahta birkaç saniye içinde gösterir)."})
 
 
 SMSSISTEMI_DB = Path("/home/ata/farabi/smssistemi/veri/smssistemi.db")

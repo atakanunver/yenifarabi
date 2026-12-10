@@ -75,6 +75,38 @@ class TestPanoCam(unittest.TestCase):
         self.assertEqual([s["ad"] for s in veri["siniflar"]], ["9-A", "10-A"])
         self.assertEqual(veri["ilk_durum"]["satirlar"][0]["izinli_isimleri"], '["Ali Veli"]')
 
+    def _mesaj(self, govde, oturum=True):
+        import json as _json
+        veri = _json.dumps(govde).encode()
+        istek = Request({"type": "http", "method": "POST", "path": "/api/duyuru/sinif", "headers": [],
+                         "query_string": b"", "server": ("farabi.local", 80), "scheme": "http", "root_path": ""},
+                        receive=lambda: asyncio.sleep(0, {"type": "http.request", "body": veri}))
+        with patch.object(auth, "oturum_gecerli_mi", return_value=oturum):
+            return asyncio.run(app.api_duyuru_sinif(istek))
+
+    def test_sinifa_mesaj_idare_tipinde_yalniz_ding(self):
+        yanit = self._mesaj({"sinif": "9-A", "mesaj": " Yoklamayı alın "})
+        self.assertEqual(yanit.status_code, 200)
+        conn = db.baglanti()
+        satir = conn.execute("SELECT hedef, mesaj, tip, sesli_oku, ses_dosya FROM duyuru").fetchone()
+        conn.close()
+        self.assertEqual(tuple(satir), ("9-A", "Yoklamayı alın", "idare", 1, None))
+
+    def test_sinifa_mesaj_gecersiz_girdi_reddedilir(self):
+        for govde in ({"sinif": "yok", "mesaj": "x"}, {"sinif": "9-A", "mesaj": "  "},
+                      {"sinif": "9-A", "mesaj": "a" * 301}):
+            with self.subTest(govde=govde):
+                self.assertEqual(self._mesaj(govde).status_code, 400)
+        conn = db.baglanti()
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM duyuru").fetchone()[0], 0)
+        conn.close()
+
+    def test_sinifa_mesaj_oturumsuz_401(self):
+        from fastapi import HTTPException
+        with self.assertRaises(HTTPException) as hata:
+            self._mesaj({"sinif": "9-A", "mesaj": "x"}, oturum=False)
+        self.assertEqual(hata.exception.status_code, 401)
+
     def test_rotalar_beklenen_sablonu_sunar(self):
         for yol, isleyici, sablon in (("/", app.ana_sayfa, "pano_cam.html"),
                                       ("/yeni", app.pano_cam, "pano_cam.html"),
