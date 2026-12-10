@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Farabi Client (`client/`)
 
 Sınıf akıllı tahtalarında (Pardus / Linux / Vestel) çalışan etkileşimli sesli ders asistanı ve ince PyQt6 istemcisi. Ses oturumu Google Gemini Live WebSocket API üzerinden doğrudan tahtada yürütülür; ağır işler (kitap içeriği, YKS soruları, kazanımlar) `server/` (farabi-api) servisine yönlendirilir.
@@ -12,6 +16,8 @@ python3 -m venv venv && source venv/bin/activate && pip install -r requirements.
 python main.py                                            # istemciyi başlatma
 venv/bin/python -m pytest tests/ -q                      # yerel testler
 venv/bin/python -m pytest tests/test_mufredat.py -q      # tek test dosyası
+venv/bin/python -m pytest tests/ -q -k <ifade>           # tek test (isim eşleşmesi)
+../.venv-tools/bin/ruff check <dosya>                    # lint (repo kökündeki araç venv'i)
 venv/bin/python -c "import main"                         # import seti doğrulama
 python tools/dogrula.py                                  # içerik kapısı doğrulaması
 python tools/mikrofon_test.py --karsilastir              # mikrofon kalibrasyon ve SNR testi
@@ -37,6 +43,13 @@ python tools/mikrofon_test.py --karsilastir              # mikrofon kalibrasyon 
 | `core/modeller.py` | Canlı ses model adı tek yerde (model emekliliğinde yalnız burası değişir) |
 | `core/saglayicilar.py` | Gemini dışı metin/görsel işleri için `server`'a ince HTTP proxy (`/api/egitim/metin_uret`, `gorsel_uret`); client'ta sağlayıcı anahtarı yok. `metin_uret`/`gorsel_uret` imzaları korunmalı, hata `RuntimeError` yükseltir |
 | `core/olaylar.py` | Modüller arası olay yayını (`abone`/`yayinla`) |
+
+## Mimari (büyük resim)
+- **Tek süreç, tek oturum döngüsü:** `main.py::FarabiLive.run` öğretmen "DERSİ BAŞLAT"a çift tıklayana kadar bağlantı kurmaz; sonra Gemini Live oturumunu açıp bir `asyncio.TaskGroup` içinde mikrofon (`_send_realtime`), alım/araç döngüsü, ses çalma (`_play_audio`) ve gözcü görevlerini birlikte koşturur. Oturumu bilerek kesmek için gözcü görevleri `_TalimatCikisi` / `_DurZorlama` / `_DersBitti` fırlatır; istisna yalnız TaskGroup'a kayıtlı görevden fırlatılırsa oturumu keser (`_araclari_calistir` kendi içinde her istisnayı yakalar).
+- **Araç akışı:** model function call → `_araclari_calistir` → `_execute_tool` (main.py) → `actions/<ad>.py`. Şema/zaman aşımı/kip bilgisi `actions/kayit.py::ARACLAR` içindedir (`bildirimler`, `kipte_acik`); Sade Mod'da `SADE_HARIC_ARACLAR` listeden çıkarılır. Kitap/YKS/kazanım gibi ağır işler server'a HTTP ile gider, client'ta yalnız ince sarmalayıcı vardır.
+- **Ders akışını kod yürütür, model değil:** `core/ders_motoru.py` adım/süreyi hesaplar (`core/zil.py` + `core/program.py` verisiyle); `_ders_motoru_dongusu` değişimi modele `turn_complete=True` ile bildirir (konuşurken ve açılış selamının üstüne bildirim gönderilmez). Öğretmen müdahalesi her zaman önceliklidir.
+- **Dosya başı docstring'ler:** `core/*.py` ve `main.py` yorumları geçmiş arızaların gerekçesini taşır; bir davranışı değiştirmeden önce ilgili docstring'i oku.
+- **Servisler:** ana istemci `farabi-client.service` (`--user`), ders görseli `systemd/farabi-ders-gorsel.service` (ayrı süreç, kendi `FARABI_LOG_DIR`'i). `AGENTS.md` bu dosyayla aynı içeriktedir; birini değiştirirsen ötekini de güncelle.
 
 ## Çalışma Modu: SADE MOD (Varsayılan)
 Tahtalarda varsayılan olarak **Sade Mod** koşar (`core/tahta.sade_mod()`; `config/api_keys.json` içinde `"sade_mod": false` kapatır, dosya/alan yoksa açık):

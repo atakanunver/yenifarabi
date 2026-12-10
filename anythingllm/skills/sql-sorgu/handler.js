@@ -1,8 +1,9 @@
 // Atos: tek fonksiyonlu okul veri sorgusu (salt-okunur SELECT). Ortak mantık: ../_ortak/okul.js
 const okul = require("../_ortak/okul.js");
 
-// Döngü freni (2026-12-07): model boş sonuca inanmayıp aynı aramayı harf oynatarak 10+ kez deniyordu; şemadaki
-// kural yetmedi. Sayaç bir sohbet isteğine (this.super = o isteğin ajan nesnesi) bağlıdır, sonraki mesajda sıfırdır.
+// Döngü freni (2026-12-07; tur bazlı sıfırlama 2026-12-10): model boş sonuca inanmayıp aynı aramayı
+// harf oynatarak 10+ kez deniyordu; şemadaki kural yetmedi. Sayaç mevcut kullanıcı mesajına (ajan.chats.length)
+// bağlıdır: aynı mesaj içinde tekrarları frenler, aynı WebSocket oturumundaki sonraki soruda sıfırlanır.
 const AZAMI_BOS = 2;
 const AZAMI_HATA = 3;
 const DUR =
@@ -10,7 +11,10 @@ const DUR =
   "kullanıcıya kayıtlarda bulunamadığını kısaca söyle ve gerekirse adı/sınıfı doğrulamasını iste.";
 
 function durum(ajan) {
-  if (!ajan.__atosSql) ajan.__atosSql = { bos: 0, hata: 0, gorulen: new Set() };
+  const tur = Array.isArray(ajan?.chats) ? ajan.chats.length : 0;
+  if (!ajan.__atosSql || ajan.__atosSql.tur !== tur) {
+    ajan.__atosSql = { tur, bos: 0, hata: 0, gorulen: new Set() };
+  }
   return ajan.__atosSql;
 }
 

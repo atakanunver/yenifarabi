@@ -37,3 +37,17 @@ test("üç hatadan sonra durur; yeni sohbet isteği sıfırdan başlar", async (
   assert.match(await handler.call(a, { sorgu: "S3" }), /^DUR/);
   assert.match(await handler.call(ajan(), { sorgu: "S1" }), /sözdizimi/);
 });
+
+test("aynı WebSocket oturumunda sonraki kullanıcı mesajında sayaç sıfırlanır", async (t) => {
+  let cagri = 0;
+  t.mock.method(okul, "sorgula", async () => (cagri++, { kolonlar: ["a"], satirlar: [] }));
+  const oturum = { chats: [{ from: "user", content: "ilk soru" }] };
+  const a = { super: oturum, introspect() {}, runtimeArgs: {} };
+  assert.match(await handler.call(a, { sorgu: "SELECT 1" }), /eşleşen kayıt yok/);
+  assert.match(await handler.call(a, { sorgu: "SELECT 2" }), /^DUR/);
+  assert.match(await handler.call(a, { sorgu: "SELECT 3" }), /^DUR/);
+  // Aynı oturumda yeni kullanıcı mesajı geldi (aibitat.continue -> chats büyür)
+  oturum.chats.push({ from: "agent", content: "bulunamadı" }, { from: "user", content: "ikinci soru" });
+  assert.match(await handler.call(a, { sorgu: "SELECT 1" }), /eşleşen kayıt yok/);
+  assert.equal(cagri, 3);
+});
