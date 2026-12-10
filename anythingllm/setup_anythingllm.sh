@@ -84,6 +84,10 @@ ln -sfn "$UYGULAMA/collector" "$(dirname "$DIZIN")/collector"
 chown "$KULLANICI:$KULLANICI" "$UYGULAMA/server/.env" "$UYGULAMA/collector/.env" "$UYGULAMA/frontend/.env" "$DIZIN/storage"
 chmod 600 "$UYGULAMA/server/.env"
 
+echo "== 4b Yerel yamalar (yamalar/anythingllm-<sürüm>.patch; fren, döngü freni, think:false, sıralama, Türkçe arayüz)"
+# Güncellemede kaybolan /opt yamaları yedekten kurulur; derlemeden önce uygulanır ki arayüz yaması da derlemeye girsin.
+ATOS_UYGULAMA="$UYGULAMA" ATOS_KULLANICI="$KULLANICI" "$(dirname "$(readlink -f "$0")")/yama_uygula.sh"
+
 echo "== 5/7 Arayüz derlemesi (Türkçe varsayılan) ve veri tabanı"
 sudo -u "$KULLANICI" bash -s <<ALT
 set -e
