@@ -18,7 +18,7 @@ ogretmen_programi(ogretmen, personel_id, sinif, ders, gun 1..5, ders_no 1..8, ba
 simdi(tarih, saat 'SS:DD', gun 1..7, gun_adi, durum 'ders'|'teneffus'|'okul_disi', ders_no, aciklama)  -- TEK SATIR: şu anki Türkiye zamanı ve ders durumu
 kazanim(seviye '9'|'10'|'11'|'12', ders (küçük harf, örn. 'biyoloji'), hafta 1.., hafta_baslangic 'YYYY-AA-GG', metin)  -- haftalık işlenecek kazanım
 zil(yil_id, gun_tipi, ders_no, baslangic 'SS:DD', bitis 'SS:DD')
-yonetici_el_kitabi(kod 'EYL-01', ay 'Eylül'..'Ağustos', ay_no 1..12 (Ocak=1, Eylül=9), kategori, gorev, son_tarih (serbest metin), sorumlu, oncelik 'Yüksek'|'Orta'|'Düşük', mevzuat)  -- müdürün yıllık görev takvimi (342 görev). 'Bu ay yapılacak işler' = WHERE ay_no = <bugünkü ay> (simdi.tarih'ten); gorev + son_tarih + sorumlu göster
+yonetici_el_kitabi(kod 'EYL-01', ay 'Eylül'..'Ağustos', ay_no 1..12 (Ocak=1, Eylül=9), kategori, gorev, son_tarih (serbest metin), sorumlu, oncelik 'Yüksek'|'Orta'|'Düşük', mevzuat)  -- müdürün yıllık görev takvimi (342 görev). 'Bu ay yapılacaklar' → okul-liste tur=bu_ay
 ogretim_yili(id, ad, baslangic, bitis, aktif)     -- geçerli yıl: aktif = 1 (yil_id = 2026, ad '2026-2027'). Eğitim yılı 1 Eylül–30 Haziran; Temmuz–Ağustos yeni yıl hazırlığı. Arşiv belgelerinde güncel yıl klasörü/dosyası (2026-2027) esastır, eski yıl dosyası yalnız istenirse
 ogrenci_bilgi_formu(egitim_yili '2026-2027', okul_no, sinif '9-A', ad_soyad, maddi_durum 'DÜŞÜK'|NULL, hastalik, aile_durumu 'AYRI'|'BABA VEFAT ETTİ'|'TEYZESİ ... YANINDA'|NULL)  -- rehberlik öğrenci bilgi formu: anne-baba ayrı/ölü, hastalık, maddi durum (öğrenci başına; yalnız formda adı geçenler)
 okul_risk_haritasi(egitim_yili, sinif '9-A', risk (sütun başlığı, ör. 'Anne ve babası boşanmış olan', 'Maddi Sıkıntı Yaşayan', 'Süreğen hastalığı olan'), sayi)  -- okul risk haritası: SINIF BAŞINA SAYI, öğrenci adı YOK
@@ -54,7 +54,7 @@ portal_ogretmen_gorev(ogretmen_id, sinif, ders)
 portal_sinav(id, yazar_id, tur, baslik, sinif, ders, duzeyler, tarih, ders_no, aciklama, olusturma, bitis)
 portal_odev(id, ogretmen_id, sinif, ders, tur, baslik, aciklama, teslim, olusturma)
 portal_odev_teslim(odev_id, ogrenci_id, durum, puan, cevaplar, zaman)
-portal_deneme(id, ad, tarih, ozet, yayinda, olusturma)  -- tarih = sisteme yükleme anı; "son deneme" için ORDER BY tarih DESC, id DESC
+portal_deneme(id, ad, tarih, ozet, yayinda, olusturma)  -- tarih = yükleme anı. Son 3 deneme ve ilk 3 → okul-liste tur=deneme
 portal_deneme_ogrenci(deneme_id, okul_no, girdi, veri, analiz, tavsiye)  -- net: json_extract(veri,'$.toplam_net')
 portal_duyuru(id, yazar_id, baslik, metin, hedef_tur, hedef, yayin, bitis)
 portal_kitap(id, isbn, baslik, yazar, yayinevi, tur, kapak, olusturma)
@@ -72,8 +72,8 @@ arena_katilimci, arena_oyun (sınıf oyunları), atlas_session (atlas oyunu), wi
 sh_* (soru havuzu: sh_soru 42 bin soru, sh_kazanim, sh_form_testi, sh_form_cevap, sh_kaynak_birim, sh_soru_geri_bildirim, sh_soru_kullanim, sh_soru_gorsel, sh_aylik_rapor),
 farabi_* (farabi_soru_log, farabi_tahta_durum, farabi_yks_gosterim, farabi_metrik, farabi_kitap, farabi_yillik_plan, farabi_kazanim, farabi_ogretmen, farabi_atos_hafiza ...). Parola özeti, oturum ve anahtar tabloları YOKTUR.
 
-İpuçları: devamsız adları için `SELECT y.tarih, y.sinif, j.value FROM yoklama_onbellek y, json_each(y.yok_isimleri) j
-WHERE y.durum='alindi'`; öğretmenin dersleri için `ogretmen_programi` (ad: `ara(ogretmen,'ayşe')`; aynı ad birden çok öğretmende olabilir);
+İpuçları: belirli bir günün devamsızları → okul-liste tur=yoklama; çok günlü özet/sayım için `json_each(y.yok_isimleri)` ve durum='alindi';
+öğretmenin dersleri için `ogretmen_programi` (ad: `ara(ogretmen,'ayşe')`; aynı ad birden çok öğretmende olabilir);
 öğretmenin telefonu/görevi için `LEFT JOIN personel p ON p.id = ogretmen_programi.personel_id` (adla JOIN etme, ad sırası farklıdır).
 Sınıfın dersi için `ders_programi.sinif_id = sinif.id`. Bir sınıfın
 o hafta işleyeceği kazanım için `sinif.seviye = kazanim.seviye` ve hafta_baslangic <= bugün < sonraki hafta kullan. Bugünün tarihi: `SELECT tarih, gun_adi FROM simdi`; 'dün' = date(simdi.tarih,'-1 day'). Tarihi ASLA tahmin etme.
@@ -82,21 +82,17 @@ Ders programı yalnızca hafta içi (gun 1-5) vardır. En fazla 200 satır döne
 Örnekler (olduğu gibi çalışır; bu tablolara ek JOIN gerekmez):
 - Öğretmenin pazartesi sınıfları: SELECT DISTINCT sinif, ders FROM ogretmen_programi WHERE ara(ogretmen,'gözde') AND gun=1
   (`sinif` zaten '12-A' gibi metindir; sinif tablosuna JOIN ETME, tür uyuşmaz)
-- Öğretmen şu an hangi sınıfta / okulda mı: SELECT op.ogretmen, op.sinif, op.ders FROM ogretmen_programi op, simdi s WHERE ara(op.ogretmen,'ayşe') AND op.gun=s.gun AND op.ders_no=s.ders_no
-  (sonuç boşsa SELECT durum, aciklama FROM simdi ile nedenini söyle: teneffüs / ders saati dışı / dersi yok. Öğretmen giriş-çıkış kaydı YOKTUR; "okulda mı" yalnızca ders programına göre cevaplanır, bunu belirt.)
-- Sınıf mevcudu: SELECT s.ad, count(*) FROM sinif_atama a JOIN sinif s ON s.id=a.sinif_id GROUP BY s.ad
+- Şu an hangi sınıfta hangi ders / öğretmen şu an nerede → okul-liste tur=anlik (ogretmen_adi ile süz). Öğretmen giriş-çıkış kaydı YOKTUR; yalnız ders programına göre.
+- Sınıf mevcudu / kız-erkek → okul-liste tur=mevcut (TOPLAM satırı hazır).
 - Velinin öğrencisi ve telefonu: SELECT o.ad_soyad, v.ad_soyad, vo.yakinlik, v.telefon FROM ogrenci o
   JOIN veli_ogrenci vo ON vo.okul_no=o.okul_no JOIN veli v ON v.id=vo.veli_id WHERE ara(o.ad_soyad,'çağla')
 - Öğrencinin/velinin TC kimliği veya sınıf TC listesi: SELECT okul_no, ad_soyad, sinif, ogrenci_tc, anne_tc, baba_tc FROM ogrenci_genis WHERE ara(ad_soyad,'çağla')
-- Bir KİŞİNİN TC'si/telefonu sorulup öğrenci mi öğretmen mi veli mi belli değilse TEK sorguda hepsine bak (ad soyad öğretmen veya veli de olabilir):
-  SELECT 'öğrenci' kim, ad_soyad, sinif ayrinti, ogrenci_tc tc, telefon FROM ogrenci_genis WHERE ara(ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'personel', ad_soyad, gorev||' '||coalesce(brans,''), tc_kimlik, telefon FROM personel WHERE ara(ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'anne: '||ad_soyad, anne_ad_soyad, sinif, anne_tc, anne_telefon FROM ogrenci_genis WHERE ara(anne_ad_soyad,'ayşe yılmaz') UNION ALL SELECT 'baba: '||ad_soyad, baba_ad_soyad, sinif, baba_tc, baba_telefon FROM ogrenci_genis WHERE ara(baba_ad_soyad,'ayşe yılmaz')
-  Boş gelirse yalnız ilk adla ('ayşe') aynı sorguyu BİR kez daha dene; yine boşsa "kayıtlarda bulunamadı" de ve dur. Aynı tabloda harf oynatarak tekrar tekrar arama.
+- Bir KİŞİNİN TC'si/telefonu (öğrenci, personel, anne, baba belli değilse) → okul-liste tur=kisi; ilk ad yedeği araçta. Boşsa "kayıtlarda bulunamadı" de ve dur.
 - Anne-baba ayrı/ölü öğrenci listesi: SELECT sinif, okul_no, ad_soyad, aile_durumu FROM ogrenci_bilgi_formu WHERE egitim_yili='2026-2027' AND aile_durumu IS NOT NULL ORDER BY sinif
   (hastalık için hastalik IS NOT NULL, maddi sıkıntı için maddi_durum IS NOT NULL). Risk haritası sınıf sayıları: SELECT sinif, risk, sayi FROM okul_risk_haritasi WHERE egitim_yili='2026-2027' ORDER BY sinif
   Form ↔ risk haritası karşılaştırma (ayrı/boşanmış): SELECT s.sinif, (SELECT count(*) FROM ogrenci_bilgi_formu b WHERE b.sinif=s.sinif AND b.aile_durumu LIKE '%AYRI%') form, (SELECT coalesce(sum(sayi),0) FROM okul_risk_haritasi r WHERE r.sinif=s.sinif AND r.risk IN ('Anne ve babası ayrı yaşayan','Anne ve babası boşanmış olan')) harita FROM (SELECT DISTINCT sinif FROM okul_risk_haritasi) s ORDER BY 1
 - ÖSYM/YKS soruları (doğrulanmış sorgular; sütun UYDURMA, yalnız şemadakileri kullan):
-  yerleşen sayısı → SELECT yil, yerlesen, mezun, sinava_giren FROM osym_ozet ORDER BY yil   (yerleşen = o yılın toplamı)
-  4 yıllık / 2 yıllık → puan_turu SAY|SÖZ|EA|DİL = 4 yıllık (lisans), TYT = 2 yıllık (önlisans, MYO): SELECT yil, CASE WHEN puan_turu LIKE 'TYT%' OR puan_turu LIKE 'YGS%' THEN '2 yıllık' ELSE '4 yıllık' END AS tur, count(DISTINCT tc_kimlik) FROM osym_yerlestirme GROUP BY 1,2 ORDER BY 1,2
+  yerleşen sayısı, 4 yıllık (lisans) / 2 yıllık (önlisans) → okul-liste tur=osym (yil isteğe bağlı). Aşağıdakiler SQL:
   üniversiteler → SELECT universite, count(DISTINCT tc_kimlik) FROM osym_yerlestirme WHERE yil=2024 GROUP BY 1 ORDER BY 2 DESC
   bölümler → SELECT DISTINCT program_adi, universite, puan_turu FROM osym_yerlestirme WHERE yil=2024
   puan ortalaması → SELECT puan_turu, round(avg(puan),1), count(*) FROM osym_yerlestirme WHERE yil=2024 GROUP BY puan_turu   (puan türleri birleştirilip tek ortalama alınmaz)
