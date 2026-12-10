@@ -16,7 +16,7 @@ DERS = {"siniflar": {
 }}
 DYK = {
     "siniflar": {"11": {"derslik": "10-A", "ad": "11. Sınıf DYK",
-                        "dersler": [{"kod": "DYK-11-KIMYA", "ad": "Kimya", "ogretmen": "Emine", "uyeler": [{"okul_no": 1}]}]}},
+                        "dersler": [{"kod": "DYK-11-KIMYA", "ad": "Kimya", "ogretmen": "Öğretmen A", "uyeler": [{"okul_no": 1}]}]}},
     "program": {"11": [{"gun": "carsamba", "bas": "16:00", "bit": "17:30", "kod": "DYK-11-KIMYA", "ders_no": 1},
                        {"gun": "pazartesi", "bas": "16:00", "bit": "17:30", "kod": "DYK-11-KIMYA", "ders_no": 1}]},
 }
@@ -45,7 +45,7 @@ def test_kurs_haftalik_gunlere_ve_derse_cozulur():
     g = kurs.haftalik()[0]
     assert g["ad"] == "11. Sınıf DYK" and g["derslik"] == "10-A"
     assert [x[0] for x in g["gunler"]] == ["Pazartesi", "Çarşamba"]
-    assert g["gunler"][0][1] == [("16:00", "17:30", "Kimya", "Emine")]
+    assert g["gunler"][0][1] == [("16:00", "17:30", "Kimya", "Öğretmen A")]
 
 
 def test_nobetci_yukle_degistirir_ve_siralar(conn):
