@@ -7,6 +7,7 @@ import denemeler
 import devamsizlik_mektup
 import dosyalar
 import duyurular
+import etut_izin
 import gunun_bilgisi
 import izin
 import odevler
@@ -86,6 +87,7 @@ def ana(
         deneme_sayisi=denemeler.deneme_sayisi(conn, c["okul_no"]),
         tesekkur=tesekkur.ozet(conn, c),
         izin_talepleri=izin.veli_talepleri(conn, k["id"], c["id"])[:3],
+        etut_uye=etut_izin.uye_mi(conn, c["id"]),
         belirli_gunler=belirli_gunler.bugun(),
         gunun_bilgisi=gunun_bilgisi.bugun(),
     )

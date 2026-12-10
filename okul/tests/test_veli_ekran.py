@@ -72,7 +72,7 @@ def test_ana_ekran_buyuk_sade(istemci, saat, conn, ornek):
     h = istemci.get("/veli").text
     assert 'class="veli"' in h and "veli.css" in h and 'data-tema="harita"' in h
     assert "Şu an 1. ders: Matematik" in h and "Yapılması gerekenler" in h and "Ders programı" in h
-    assert 'href="/kutu"' in h and "Okula mesaj yazın" in h
+    assert 'href="/kutu"' in h and "Dilek ve Şikayet" in h
 
 
 def test_yapilacaklar_onay_duyuru_oncelik(istemci, saat, conn, ornek):

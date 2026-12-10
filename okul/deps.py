@@ -11,6 +11,7 @@ import avatar
 import db
 import duyurular
 import dyk_izin
+import etut_izin
 import push
 import acil
 import izin
@@ -282,6 +283,20 @@ def _dyk_izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
+def _etut_izin_bekleyen(request: Request, k) -> int:
+    """Yönetici ana sayfasındaki 'Etüd izin talepleri' rozeti; hata sayfayı bozmaz."""
+    if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
+        return 0
+    try:
+        c = db.baglanti()
+        try:
+            return etut_izin.bekleyen_sayisi(c)
+        finally:
+            c.close()
+    except Exception:  # noqa: BLE001 — sayaç isteğe bağlıdır
+        return 0
+
+
 def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("k", getattr(request.state, "kullanici", None))
     ctx.setdefault("anket_bekleyen", _anket_bekleyen(ctx["k"]))
@@ -291,6 +306,7 @@ def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("kutu_yeni", _kutu_yeni(request, ctx["k"]))
     ctx.setdefault("izin_bekleyen", _izin_bekleyen(request, ctx["k"]))
     ctx.setdefault("dyk_izin_bekleyen", _dyk_izin_bekleyen(request, ctx["k"]))
+    ctx.setdefault("etut_izin_bekleyen", _etut_izin_bekleyen(request, ctx["k"]))
     ctx["csrf"] = getattr(request.state, "csrf", "")
     ctx.setdefault("bugun_gun", GUNLER[zaman.simdi().weekday()])
     return TEMPLATES.TemplateResponse(request, sablon, ctx, status_code=status_code)

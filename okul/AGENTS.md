@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 49 göç adımı)
+- Veritabanı: SQLite WAL (`veri/okul.db`, 51 göç adımı (V50 = DYK veli izni, V51 = etüd izni + etüd listesi))
 
 ## Komutlar
 ```bash
@@ -37,6 +37,8 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `odevler.py` | Öğretmen ödev tanımlama, öğrenci teslimleri ve soru istatistikleri |
 | `izin.py` & `izin_pdf.py` | Veli izin dilekçesi talepleri, yönetici onayları ve PDF dilekçe üretimi |
 | `devamsizlik_mektup.py` | Resmî e-Okul devamsızlık mektubu PDF ayrıştırma, 2 adımlı yönetici yükleme ve yetkili sunumu (V49) |
+| `dyk_izin.py` | DYK (kurs) veli izin talebi; `izin.py`'den AYRI tablo, takvim günü sayar, push/Telegram sabit metin; tahtaya `dyk_izinler.json` olarak yansır (V50) |
+| `etut_izin.py` | Etüd veli izin talebi (DYK'nın eşi, AYRI tablo) + etüd öğrenci listesi `etut_ogrenci` (V51, ilk içerik 12. sınıflar); liste dashboard `/admin/etut` ekranından `/api/etut-ogrenciler` (LAN + `X-Izin-Anahtar`) ile yönetilir; tahta yoklamasına bağlı DEĞİL |
 | `denemeler.py` | Deneme sınavı sonuçlarının analizi, karneler ve gelişim raporları |
 | `analitik.py` | Anonim kullanıcı etkileşim sayaçları (içerik/IP saklanmaz) |
 | `push.py` | Web Push bildirimleri (VAPID anahtarlı, ad/içerik taşımayan sabit şablonlar) |

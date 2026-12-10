@@ -111,23 +111,13 @@
 
   <div class="ui-sutun-yan">
     <section class="kart veli-hizli" aria-label="Hızlı işlemler">
-      <h2>Hızlı işlemler</h2>
+      <h2>Hızlı İşlemler</h2>
       <ul class="ui-grup">
-        <li>
-          <a class="ui-satir" href="/kutu">
-            <span class="ui-satir-ikon birincil">{{ ikon('mesaj') }}</span>
-            <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">Okula mesaj yazın</span>
-              <span class="ui-satir-alt">Okul yönetimine doğrudan yazın</span>
-            </span>
-            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
-          </a>
-        </li>
         <li>
           <a class="ui-satir" href="/veli/izin?ogr={{ cocuk.id }}">
             <span class="ui-satir-ikon">{{ ikon('odev') }}</span>
             <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">İzin talebi (dilekçe)</span>
+              <span class="ui-satir-baslik">Okul Ders İzin Talep</span>
               <span class="ui-satir-alt">Yeni dilekçe oluştur ve taleplerimi gör</span>
             </span>
             <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
@@ -137,17 +127,29 @@
           <a class="ui-satir" href="/veli/dyk-izin?ogr={{ cocuk.id }}">
             <span class="ui-satir-ikon">{{ ikon('odev') }}</span>
             <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">DYK izin bildirimi</span>
+              <span class="ui-satir-baslik">DYK İzin Talep</span>
               <span class="ui-satir-alt">DYK kursuna gelemeyeceği günleri bildir</span>
             </span>
             <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
           </a>
         </li>
+        {% if etut_uye %}
+        <li>
+          <a class="ui-satir" href="/veli/etut-izin?ogr={{ cocuk.id }}">
+            <span class="ui-satir-ikon">{{ ikon('odev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Etüd İzin Talep</span>
+              <span class="ui-satir-alt">Etüde gelemeyeceği günleri bildir</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        {% endif %}
         <li>
           <a class="ui-satir" href="/veli/onaylar?ogr={{ cocuk.id }}">
             <span class="ui-satir-ikon">{{ ikon('gorev') }}</span>
             <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">Onay bekleyen belgeler</span>
+              <span class="ui-satir-baslik">Onay Bekleyen Belgeler</span>
               <span class="ui-satir-alt">Gezi ve etkinlik izin onayları</span>
             </span>
             <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
@@ -158,13 +160,23 @@
           <a class="ui-satir" href="/kutuphane/benim?ogr={{ cocuk.id }}">
             <span class="ui-satir-ikon">{{ ikon('kitap') }}</span>
             <span class="ui-satir-govde">
-              <span class="ui-satir-baslik">Kütüphane kitapları</span>
+              <span class="ui-satir-baslik">Kütüphane Kitapları</span>
               <span class="ui-satir-alt">Ödünç alınan kitaplar</span>
             </span>
             <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
           </a>
         </li>
         {% endif %}
+        <li>
+          <a class="ui-satir" href="/kutu">
+            <span class="ui-satir-ikon birincil">{{ ikon('mesaj') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Dilek ve Şikayet</span>
+              <span class="ui-satir-alt">Okul yönetimine doğrudan yazın</span>
+            </span>
+            <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
       </ul>
       {% if izin_talepleri is defined and izin_talepleri %}
       <ul class="liste veli-izin-ozet">

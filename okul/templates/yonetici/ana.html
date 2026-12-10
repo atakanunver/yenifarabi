@@ -45,6 +45,16 @@
             <span class="ui-satir-sag">{% if dyk_izin_bekleyen|default(0) %}<span class="sayi-rozet">{{ dyk_izin_bekleyen }} bekleyen</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
           </a>
         </li>
+        <li>
+          <a class="ui-satir" href="/yonetici/etut-izinler">
+            <span class="ui-satir-ikon{{ ' tehlike' if etut_izin_bekleyen|default(0) }}">{{ ikon('odev') }}</span>
+            <span class="ui-satir-govde">
+              <span class="ui-satir-baslik">Etüd İzin Talepleri</span>
+              <span class="ui-satir-alt">Etüde gelemeyecek öğrenciler</span>
+            </span>
+            <span class="ui-satir-sag">{% if etut_izin_bekleyen|default(0) %}<span class="sayi-rozet">{{ etut_izin_bekleyen }} bekleyen</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
+          </a>
+        </li>
       </ul>
     </section>
 

@@ -81,6 +81,7 @@ ALANLAR: list[dict] = [
             {"ad": "Zil saatleri", "href": _OKUL + "?sekme=zil", "ikon": "zil"},
             {"ad": "Kulüpler", "href": "/admin/kulupler", "ikon": "kullanicilar"},
             {"ad": "DYK kursları", "href": "/admin/dyk", "ikon": "kullanicilar"},
+            {"ad": "Etüd öğrencileri", "href": "/admin/etut", "ikon": "kullanicilar"},
             {"ad": "Değişiklik günlüğü", "href": _OKUL + "?sekme=denetim", "ikon": "log"},
         ],
     },

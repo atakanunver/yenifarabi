@@ -1,0 +1,30 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Etüd öğrencileri — Yoklama ve Yönetim Paneli{% endblock %}
+{% block baslik %}Etüd öğrencileri{% endblock %}
+
+{% block icerik %}
+<p class="serit serit-bilgi"><span>Bu liste, velilerin Dijital Okul'da "Etüd İzin Talep" görebilmesini belirler. İlk liste 12. sınıf öğrencileridir.</span></p>
+{% if hata %}<p class="serit serit-hata" role="alert">{{ hata }}</p>{% endif %}
+<form method="post" action="/admin/etut" class="ayrinti-eylem">
+  <input type="hidden" name="islem" value="ekle">
+  <div class="form-alan"><label for="e-no">Okul numarası</label><input id="e-no" type="text" name="okul_no" required inputmode="numeric"></div>
+  <button type="submit" class="dugme"><svg class="ikon" aria-hidden="true"><use href="#ik-arti"/></svg> Öğrenci ekle</button>
+</form>
+<div class="tablo-kutu">
+  <table class="tablo">
+    <thead><tr><th>No</th><th>Ad soyad</th><th>Sınıf</th><th></th></tr></thead>
+    <tbody>
+      {% for o in ogrenciler %}
+      <tr>
+        <td>{{ o.okul_no }}</td><td>{{ o.ad_soyad }}</td><td>{{ o.sinif }}</td>
+        <td><form method="post" action="/admin/etut" onsubmit="return confirm('{{ o.ad_soyad|e }} etüd listesinden çıkarılsın mı?')">
+          <input type="hidden" name="islem" value="cikar"><input type="hidden" name="okul_no" value="{{ o.okul_no }}">
+          <button type="submit" class="dugme dugme-tehlike dugme-kucuk">Çıkar</button></form></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Listede öğrenci yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

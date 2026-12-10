@@ -20,6 +20,7 @@ from pathlib import Path
 
 # user_version N'den N-1'e inmek için çalışan betik. Yeni göç eklenince buraya da eklenir.
 GERI = {
+    51: "DROP TABLE IF EXISTS etut_ogrenci; DROP TABLE IF EXISTS etut_izin_talep;",
     50: "DROP TABLE IF EXISTS dyk_izin_talep;",
     49: "DROP TABLE IF EXISTS devamsizlik_mektup;",
     # Hedefli ödevler (hedef_ogrenci_id dolu) SİLİNİR: sütun kalkınca tüm sınıfa açılacakları için gizlemek mümkün değil.
@@ -275,6 +276,7 @@ DROP TABLE IF EXISTS bilgi_tur;
 """,
 }
 TABLOLAR = {
+    51: ["etut_izin_talep", "etut_ogrenci"],
     50: ["dyk_izin_talep"],
     49: ["devamsizlik_mektup"],
     47: ["veli_telefon_duzeltme", "telefon_gecmis", "rehber_sinif"],

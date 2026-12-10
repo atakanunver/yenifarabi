@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
-{% block baslik %}DYK izin bildirimi — Dijital Okul{% endblock %}
+{% block baslik %}DYK İzin Talep — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>{{ ikon('not') }} DYK izin bildirimi</h1>
+<h1>{{ ikon('not') }} DYK İzin Talep</h1>
 <p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için DYK kursuna gelemeyeceği günler için bildirim; okul devamsızlık iznini etkilemez.</p>
 {% if gonderildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Bildiriminiz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
