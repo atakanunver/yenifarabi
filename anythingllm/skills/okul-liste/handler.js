@@ -26,7 +26,7 @@ async function listeSorgula(govde, ayar) {
 }
 
 module.exports.runtime = {
-  handler: async function ({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, cikti_formati = "metin", dosya_adi }) {
+  handler: async function ({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih, cikti_formati = "metin", dosya_adi }) {
     try {
       if (typeof tur === "string") {
         tur = tur.toLocaleLowerCase("tr").replaceAll("ı", "i");
@@ -37,7 +37,7 @@ module.exports.runtime = {
       if (cikti_formati === "word") cikti_formati = "docx";
       if (cikti_formati === "excel") cikti_formati = "xlsx";
       if (!["metin", "xlsx", "docx", "pdf"].includes(cikti_formati)) return "Çıktı biçimi metin, xlsx, docx veya pdf olmalı.";
-      const veri = await listeSorgula({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan }, this.runtimeArgs || {});
+      const veri = await listeSorgula({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih }, this.runtimeArgs || {});
       if (!veri.satirlar.length) return "Sorgu çalıştı, eşleşen kayıt yok.";
       if (cikti_formati === "metin") return okul.tabloMetni(veri);
 

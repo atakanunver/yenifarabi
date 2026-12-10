@@ -68,3 +68,9 @@ test("HTTP 400 açıklamasını gösterir", async (t) => {
   sahteFetch(t, { hata: "Liste alınamadı." }, 400);
   assert.equal(await handler.call(agent, { tur: "dyk" }), "Liste alınamadı.");
 });
+
+test("yoklama türü kapsam, tarih ve sınıfı sunucuya iletir (tarih sunucuda çözülür)", async (t) => {
+  const fetch = sahteFetch(t, { ...veri, kolonlar: ["Sonuç"], satirlar: [["gelmedi"]] });
+  assert.match(await handler.call(agent, { tur: "Yoklama", kapsam: "etüt", tarih: "dün", sinif: "9-A" }), /gelmedi/);
+  assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), { tur: "yoklama", kapsam: "etüt", tarih: "dün", sinif: "9-A" });
+});

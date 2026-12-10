@@ -102,3 +102,66 @@ def get_ogrenci_ozet(okul_no_veya_ad, *, tablolar=None):
                    ELSE :aranan<>'' AND ara(o.ad_soyad, :aranan) END
         ORDER BY o.sinif, CAST(o.okul_no AS INTEGER), o.ad_soyad""",
         {"numara": aranan.isdecimal(), "aranan": aranan}, tablolar)
+
+
+# --- 2026-12-10: yoklama sorusu SQL yazdırmadan (Atos halüsinasyonu: yanlış tablo, uydurma tarih) ---
+_YOKLAMA_KAPSAM = {"ders": ("yoklama_onbellek", "Ders"), "etut": ("etut_yoklama", "Etüt"),
+                   "dyk": ("dyk_yoklama", "DYK"), "kulup": ("kulup_yoklama", "Kulüp")}
+
+
+def _tarih_coz(tarih):
+    """Tarih sunucuda çözülür: bugün | dün | YYYY-AA-GG | GG.AA.YYYY."""
+    from datetime import date, timedelta
+
+    import zil
+
+    bugun = zil.simdi_istanbul().date()
+    t = okul_sql._sade(tarih or "bugün").strip()
+    if t in ("bugün", "bugun"):
+        return bugun.isoformat()
+    if t in ("dün", "dun"):
+        return (bugun - timedelta(days=1)).isoformat()
+    try:
+        if t.count(".") == 2:
+            g, a, y = t.split(".")
+            return date(int(y), int(a), int(g)).isoformat()
+        return date.fromisoformat(t).isoformat()
+    except ValueError:
+        pass
+    raise okul_sql.SqlHatasi("tarih bugün, dün, YYYY-AA-GG veya GG.AA.YYYY olmalı.")
+
+
+def get_yoklama(kapsam=None, tarih=None, sinif=None, *, tablolar=None):
+    """Bir günün yoklaması: gelmeyen/izinli adları; 'devamsız yok', 'yoklama alınmadı' ve
+    'kayıt yok' açıkça ayrılır ki model boş sonucu 'herkes geldi' sanmasın."""
+    anahtar = okul_sql._sade(kapsam or "ders").translate(str.maketrans("üöı", "uoi")).strip()
+    if anahtar not in _YOKLAMA_KAPSAM:
+        raise okul_sql.SqlHatasi("kapsam ders, etüt, dyk veya kulüp olmalı.")
+    tablo, ad = _YOKLAMA_KAPSAM[anahtar]
+    gun = _tarih_coz(tarih)
+    if tablolar is None:
+        import db
+
+        tablolar = okul_sql.yoklama_tablolari(db.DB_YOLU)
+    # Etüt/DYK grup kodu sınıf adını içerir (ETUT-9A): tire ve büyük/küçük harf farkı yok sayılır.
+    grup = "".join(c for c in okul_sql._sade(sinif or "") if c.isalnum()) or None
+    filtre = "y.tarih = :tarih AND (:grup IS NULL OR ara(replace(y.sinif, '-', ''), :grup))"
+    sonuc = _liste(f"{gun} {ad} Yoklaması", f"""
+        SELECT y.tarih AS "Tarih", y.sinif AS "Grup", y.ders_no AS "Ders",
+               CASE y.durum WHEN 'alindi' THEN CASE WHEN j.value IS NULL THEN 'devamsız yok' ELSE 'gelmedi' END
+                            WHEN 'alinmadi' THEN 'yoklama alınmadı'
+                            WHEN 'tahta_ulasilamaz' THEN 'tahtaya ulaşılamadı'
+                            WHEN 'ders_yok_o_gun' THEN 'o gün ders yok' ELSE y.durum END AS "Sonuç",
+               COALESCE(j.value, '') AS "Ad Soyad", 0 AS sira
+        FROM {tablo} y LEFT JOIN json_each(CASE WHEN y.durum = 'alindi' THEN y.yok_isimleri END) j
+        WHERE {filtre}
+        UNION ALL
+        SELECT y.tarih, y.sinif, y.ders_no, 'izinli', j.value, 1
+        FROM {tablo} y, json_each(y.izinli_isimleri) j
+        WHERE y.durum = 'alindi' AND {filtre}
+        ORDER BY 2, 3, 6""", {"tarih": gun, "grup": grup}, tablolar)
+    sonuc["kolonlar"] = sonuc["kolonlar"][:5]
+    sonuc["satirlar"] = [tuple(s[:5]) for s in sonuc["satirlar"]] or [
+        (gun, sinif or "", None, f"bu tarihte {ad.lower()} yoklaması kaydı yok", "")]
+    sonuc["satir_sayisi"] = len(sonuc["satirlar"])
+    return sonuc

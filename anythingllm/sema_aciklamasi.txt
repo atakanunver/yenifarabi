@@ -1,4 +1,4 @@
-Sınıf/DYK/kulüp/öğretmen listesi ve öğrenci özeti için ÖNCE okul-liste aracını kullan; sql-sorgu yalnız onun kapsamadığı sorular için.
+Sınıf/DYK/kulüp/öğretmen listesi, öğrenci özeti ve YOKLAMA (ders/etüt/DYK/kulüp; 'kimler gelmedi') için ÖNCE okul-liste aracını kullan (tur=yoklama); sql-sorgu yalnız onun kapsamadığı sorular için.
 Okul kayıtlarında SQL (yalnızca SELECT) çalıştırır. Öğrenci, veli, öğretmen, sınıf, ders programı ve
 yoklama sorularında okul-liste kapsamı dışındaki veriler için bunu kullan. Telefon ve veli bilgisi dahil
 her kayıt erişilebilir. Sözdizimi hatası gelirse mesajı okuyup sorguyu bir kez düzelt. Ancak sorgu başarıyla çalışıp eşleşen kayıt bulunamadıysa (0 satır) aynı konuda tekrar tekrar spekülatif sorgu deneme; sonucu kullanıcıya doğrudan 'Kayıtlarda bulunamadı' olarak bildir ve dur.

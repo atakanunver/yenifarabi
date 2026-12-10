@@ -4,7 +4,7 @@
   "name": "Okul listeleri ve öğrenci özeti",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Sınıf, DYK, kulüp ve öğretmen listeleri ile öğrenci özeti için önce bu aracı kullan. Metin, Excel, Word veya PDF döndürür. Örnekler: 9-A listesini Excel yap, DYK matematik listesini göster, satranç kulübünü Word yap, 123 numaralı öğrencinin özetini getir.",
+  "description": "Sınıf, DYK, kulüp ve öğretmen listeleri, öğrenci özeti ve YOKLAMA için önce bu aracı kullan; SQL yazma. Yoklama/devamsızlık/'kimler gelmedi' sorularında tur=yoklama: kapsam ders|etut|dyk|kulup, tarih bugün|dün|YYYY-AA-GG (tarihi kendin hesaplama, 'dün' yaz). Sonuç sütunu kesindir: 'yoklama alınmadı' veya 'kayıt yok' ise 'herkes geldi' deme. Etüt, DYK ve 'hedef' dersleri ayrı şeylerdir. Metin, Excel, Word veya PDF döndürür. Örnekler: dün etüde kimler gelmedi, bugün 9-A'da kim yok, 9-A listesini Excel yap, DYK matematik listesi, 123 numaralı öğrencinin özeti.",
   "author": "Farabi",
   "author_url": "",
   "license": "MIT",
@@ -55,11 +55,11 @@
     "params": {
       "tur": {
         "type": "string",
-        "description": "sinif|dyk|kulup|ogretmen|ogrenci. sinif(sinif, sube), dyk(ders, ogretmen_adi), kulup(kulup_adi, ogretmen_adi), ogretmen(brans), ogrenci(aranan)."
+        "description": "sinif|dyk|kulup|ogretmen|ogrenci|yoklama. sinif(sinif, sube), dyk(ders, ogretmen_adi), kulup(kulup_adi, ogretmen_adi), ogretmen(brans), ogrenci(aranan), yoklama(kapsam, tarih, sinif isteğe bağlı)."
       },
       "sinif": {
         "type": "string",
-        "description": "Sınıf türünde zorunlu. Örn. 9 veya 9-A."
+        "description": "Sınıf türünde zorunlu. Örn. 9 veya 9-A. Yoklamada isteğe bağlı (boşsa tüm sınıflar/gruplar)."
       },
       "sube": {
         "type": "string",
@@ -92,6 +92,14 @@
       "dosya_adi": {
         "type": "string",
         "description": "İsteğe bağlı dosya adı."
+      },
+      "kapsam": {
+        "type": "string",
+        "description": "Yalnız yoklama: ders (sınıf ders yoklaması) | etut | dyk | kulup. Varsayılan ders."
+      },
+      "tarih": {
+        "type": "string",
+        "description": "Yalnız yoklama: bugün | dün | YYYY-AA-GG | GG.AA.YYYY. Varsayılan bugün."
       }
     }
   }

@@ -457,6 +457,7 @@ class TestOkulListe(unittest.TestCase):
             ("kulup", "get_kulup_bilgisi", {"kulup_adi": "test", "ogretmen_adi": "test"}),
             ("ogretmen", "get_ogretmen_listesi", {"brans": "test"}),
             ("ogrenci", "get_ogrenci_ozet", {"aranan": "001"}),
+            ("yoklama", "get_yoklama", {"kapsam": "etut", "tarih": "dün", "sinif": "9-A"}),
         ]:
             with self.subTest(tur=tur), patch.object(ob.okul_sorgu, ad, return_value=veri) as sorgu:
                 if tur == "sinif":
@@ -469,6 +470,12 @@ class TestOkulListe(unittest.TestCase):
                 })
                 self.ayar.pop("okul_adi", None)
                 self.ayar.pop("mudur_adi", None)
+
+    def test_yoklama_sinifsiz_istenebilir(self):
+        veri = {"baslik": "Test", "kolonlar": ["Sonuç"], "satirlar": [["devamsız yok"]], "satir_sayisi": 1}
+        with patch.object(ob.okul_sorgu, "get_yoklama", return_value=veri) as sorgu:
+            self.assertEqual(self.istek({"tur": "yoklama", "kapsam": "ders"}).status_code, 200)
+        sorgu.assert_called_once_with("ders", None, None)
 
     def test_sql_hatasi(self):
         with patch.object(ob.okul_sorgu, "get_ogretmen_listesi", side_effect=ob.okul_sql.SqlHatasi("Sorgu hatası")):

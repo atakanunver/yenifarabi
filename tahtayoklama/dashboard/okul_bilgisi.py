@@ -488,9 +488,10 @@ async def liste(request: Request):
         "kulup": (okul_sorgu.get_kulup_bilgisi, ("kulup_adi", "ogretmen_adi")),
         "ogretmen": (okul_sorgu.get_ogretmen_listesi, ("brans",)),
         "ogrenci": (okul_sorgu.get_ogrenci_ozet, ("aranan",)),
+        "yoklama": (okul_sorgu.get_yoklama, ("kapsam", "tarih", "sinif")),
     }
     if not isinstance(tur, str) or tur not in sorgular:
-        raise HTTPException(400, "Liste türü sinif, dyk, kulup, ogretmen veya ogrenci olmalı.")
+        raise HTTPException(400, "Liste türü sinif, dyk, kulup, ogretmen, ogrenci veya yoklama olmalı.")
     sorgu, alanlar = sorgular[tur]
     parametreler = []
     for alan in alanlar:
@@ -500,7 +501,7 @@ async def liste(request: Request):
         if deger is not None and not isinstance(deger, str):
             raise HTTPException(400, f"{alan} alanı metin olmalı.")
         deger = (deger or "").strip() or None
-        if alan in ("sinif", "aranan") and deger is None:
+        if alan in ("sinif", "aranan") and deger is None and tur != "yoklama":
             raise HTTPException(400, f"{alan} alanı zorunludur.")
         parametreler.append(deger)
     try:
