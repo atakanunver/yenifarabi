@@ -176,3 +176,11 @@ def test_gecmis_ve_kaynak_hatasi_sayfayi_bozmaz(monkeypatch):
     assert atos.gecmis("x") == []
     with pytest.raises(KaynakHatasi):
         atos.sor("x", "y")
+
+
+def test_okunacak_metinde_emoji_ve_sembol_yok():
+    # EMA emojiyi "Unikod U2705", "·"yi "nokta işareti", "→"yu "sağ ok" diye okuyordu (2026-12-10)
+    m = ses.okunabilir_metin("Yoklama alındı ✅ tamam. ⚠️ Dikkat: 9-A · 10-A → iki kişi 👍")
+    assert m == "Yoklama alındı tamam. Dikkat: 9-A, 10-A, iki kişi"
+    assert ses.okunabilir_metin("Saat 08:30–09:10, %20 arttı.") == "Saat 08:30–09:10, %20 arttı."
+    assert ses.okunabilir_metin("Devamsızlık 10,5 gün oldu.") == "Devamsızlık 10,5 gün oldu."

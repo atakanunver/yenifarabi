@@ -7,6 +7,7 @@ import logging
 import re
 import subprocess
 import tempfile
+import unicodedata
 
 import httpx
 
@@ -57,6 +58,25 @@ def seslendir(metin: str) -> bytes:
     return r.content
 
 
+_AYRAC = set("·•→←⇒⇨➜➔▶►")
+
+
+def _konusmaya_uygun(metin: str) -> str:
+    """EMA emojiyi "Unikod U2705", "·"yi "nokta işareti", "→"yu "sağ ok" diye okur: emoji/sembol atılır, ayraç virgül olur."""
+    cikti = []
+    for ch in metin:
+        if ch in _AYRAC:
+            cikti.append(",")
+        elif unicodedata.category(ch) in ("So", "Cs", "Co") or 0xFE00 <= ord(ch) <= 0xFE0F or ch == "\u200d":
+            continue  # emoji, varyasyon seçici, birleştirici
+        else:
+            cikti.append(ch)
+    metin = re.sub(r"\s*,(\s*,)+", ",", "".join(cikti))  # art arda virgül
+    metin = re.sub(r"\s+([,.;:!?])", r"\1", metin)
+    metin = re.sub(r",(?=[^\s\d])", ", ", metin)  # "10,5" ondalığı bozulmaz
+    return re.sub(r"\s+", " ", metin).strip(" ,")
+
+
 def okunabilir_metin(cevap: str) -> str:
     """Atos cevabından sesle okunacak kısa metin: tablo/kod/kaynak/öneriler çıkar, tablo varsa satır sayısını söyle."""
     satirlar = (cevap or "").split("\n")
@@ -71,7 +91,7 @@ def okunabilir_metin(cevap: str) -> str:
             continue
         kalan.append(d)
     metin = re.sub(r"[*_#`>]+", "", " ".join(x for x in kalan if x))
-    metin = re.sub(r"\s+", " ", metin).strip()
+    metin = _konusmaya_uygun(metin)
     if veri_satiri:
         metin = f"{metin} {veri_satiri} satırlık liste ekranda.".strip()
     if len(metin) > AZAMI_KONUSMA:
