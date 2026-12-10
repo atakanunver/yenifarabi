@@ -27,6 +27,7 @@ def gecici_ortam(tmp_path, monkeypatch):
     monkeypatch.setattr(AYAR, "kelebek_db_yolu", tmp_path / "kelebek.db")
     monkeypatch.setattr(AYAR, "program_yolu", tmp_path / "program.json")
     monkeypatch.setattr(AYAR, "zil_yolu", tmp_path / "zil.json")
+    monkeypatch.setattr(AYAR, "dyk_yolu", tmp_path / "dyk.json")
     monkeypatch.setattr(AYAR, "takvim_yolu", tmp_path / "takvim.json")
     monkeypatch.setattr(AYAR, "kanallar_yolu", tmp_path / "kanallar.json")
     monkeypatch.setattr(AYAR, "whatsapp_veli", "")  # gerçek davet bağlantıları gizli.json'da; testlere sızmaz

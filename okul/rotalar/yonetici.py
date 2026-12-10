@@ -11,13 +11,14 @@ import auth
 import belirli_gunler
 import duyurular
 import ice_aktar
+import nobetci
 import rehber
 import yetki
 import zaman
 from deps import ROL_ADLARI, db_conn, istemci_ip, render, rol
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse, Response
-from kaynaklar import KaynakHatasi, sms, yoklama
+from kaynaklar import KaynakHatasi, kurs, program, sms, yoklama
 from metin import ilk_sifre, normalize_telefon, tr_kucuk
 
 router = APIRouter(prefix="/yonetici")
@@ -63,6 +64,32 @@ def ana(
         yok=yok,
         eslesmeyen=eslesmeyen,
         belirli_gunler=belirli_gunler.bugun(),
+    )
+
+
+def _ders_tablosu(haftalik) -> list[tuple[int, list[str]]]:
+    """[(ders_no, [Pzt..Cum ders adı ('' = boş)])]; ad Türkçe büyük harfle başlar (i→İ)."""
+    gunluk = [dict(dersler) for _, dersler in haftalik]
+    nolar = sorted({no for g in gunluk for no in g})
+    ilk = lambda a: ({"i": "İ", "ı": "I"}.get(a[:1]) or a[:1].upper()) + a[1:]  # noqa: E731
+    return [(no, [ilk(g[no]) if no in g else "" for g in gunluk]) for no in nolar]
+
+
+@router.get("/program")
+def okul_programi(request: Request, k=Depends(YONETICI), conn: sqlite3.Connection = Depends(db_conn)):
+    """Tüm okulun haftalık ders programı + DYK kurs programı + nöbetçi çizelgesi (salt-okunur)."""
+    try:
+        ders = [(s, _ders_tablosu(program.haftalik(s))) for s in program.tum_siniflar()]
+    except KaynakHatasi:
+        ders = None
+    try:
+        kurslar = kurs.haftalik()
+    except KaynakHatasi:
+        kurslar = None
+    return render(
+        request, "yonetici/program.html",
+        ders=ders, kurslar=kurslar, nobet=nobetci.cizelge(conn), nobet_gunler=nobetci.GUNLER,
+        bugun_gun=program.GUNLER[zaman.simdi().weekday()],
     )
 
 

@@ -20,6 +20,7 @@ class Ayarlar:
     sms_db_yolu: Path = FARABI / "smssistemi" / "veri" / "smssistemi.db"  # doğum günü kutlaması (salt-okunur)
     program_yolu: Path = FARABI / "tahtayoklama" / "data" / "ders_programi.json"  # okul_ana yayını (tek kopya)
     zil_yolu: Path = FARABI / "tahtayoklama" / "data" / "zil.json"
+    dyk_yolu: Path = FARABI / "tahtayoklama" / "dashboard" / "config" / "dyk.json"  # DYK kursu haftalık programı (yalnız program/ders alanları okunur)
     takvim_yolu: Path = KOK / "config" / "takvim.json"
     kanallar_yolu: Path = KOK / "config" / "kanallar.json"  # okulun dijital kanalları (alt şerit); dosya yoksa şerit gizli
     kazanim_yolu: Path = field(

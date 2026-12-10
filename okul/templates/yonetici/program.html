@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import kaynak_yok %}
+{% block baslik %}Okul Programı — Dijital Okul{% endblock %}
+{% block stil %}<style>
+.prg-nav { display: flex; gap: .5rem; flex-wrap: wrap; margin: .25rem 0 1rem; }
+.prg-nav a { padding: .4rem .8rem; border: 1px solid var(--cizgi); border-radius: 999px; font-size: .9rem; text-decoration: none; color: inherit; }
+.prg-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 1rem; }
+.prg-izgara h3, .prg-kart h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.prg-tablo td:first-child, .prg-tablo th:first-child { white-space: nowrap; font-weight: 600; }
+.prg-tablo .bugun { background: rgba(127,127,127,.12); }
+.prg-bos { color: var(--soluk); }
+</style>{% endblock %}
+{% block icerik %}
+<h1>Okul programı</h1>
+<nav class="prg-nav" aria-label="Program bölümleri">
+  <a href="#ders-programi">Ders programı</a><a href="#kurs-programi">Kurs programı</a><a href="#nobetci">Nöbetçi çizelgesi</a>
+</nav>
+
+<section id="ders-programi">
+  <h2>Ders programı — tüm sınıflar</h2>
+  {% if ders is none %}<div class="kart">{{ kaynak_yok("Ders programı") }}</div>
+  {% else %}<div class="prg-izgara">
+  {% for sinif, satirlar in ders %}
+  <div class="kart prg-kart">
+    <h3>{{ sinif }}</h3>
+    <div class="tablo-kap"><table class="prg-tablo">
+      <thead><tr><th>Ders</th>{% for g in ["pazartesi","sali","carsamba","persembe","cuma"] %}<th{{ ' class=bugun' if g == bugun_gun }}>{{ g|gun_adi }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for no, adlar in satirlar %}<tr><td>{{ no }}</td>{% for a in adlar %}<td{{ ' class=bugun' if ["pazartesi","sali","carsamba","persembe","cuma"][loop.index0] == bugun_gun }}>{{ a or "—" }}</td>{% endfor %}</tr>
+      {% else %}<tr><td colspan="6" class="prg-bos">Bu sınıf için ders yok.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% endfor %}</div>{% endif %}
+</section>
+
+<section id="kurs-programi">
+  <h2>Kurs (DYK) programı</h2>
+  {% if kurslar is none %}<div class="kart">{{ kaynak_yok("Kurs programı") }}</div>
+  {% else %}<div class="prg-izgara">
+  {% for g in kurslar %}
+  <div class="kart prg-kart">
+    <h3>{{ g.ad }}{% if g.derslik %} <span class="prg-bos">· {{ g.derslik }}</span>{% endif %}</h3>
+    <div class="tablo-kap"><table class="prg-tablo">
+      <thead><tr><th>Gün</th><th>Saat</th><th>Ders</th><th>Öğretmen</th></tr></thead>
+      <tbody>{% for gun, satirlar in g.gunler %}{% for bas, bit, ders_adi, ogretmen in satirlar %}
+        <tr><td>{{ gun if loop.first else "" }}</td><td>{{ bas }}–{{ bit }}</td><td>{{ ders_adi }}</td><td>{{ ogretmen }}</td></tr>
+      {% endfor %}{% else %}<tr><td colspan="4" class="prg-bos">Program yok.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% endfor %}</div>{% endif %}
+</section>
+
+<section id="nobetci">
+  <h2>Nöbetçi çizelgesi — hafta</h2>
+  <div class="kart">
+  {% if nobet %}
+    <div class="tablo-kap"><table class="prg-tablo">
+      <thead><tr><th>Görev yeri</th>{% for g in nobet_gunler %}<th>{{ g }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for yer, adlar in nobet %}<tr><td>{{ yer }}</td>{% for a in adlar %}<td>{{ a or "—" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}<p class="prg-bos">Nöbetçi çizelgesi henüz yüklenmedi.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

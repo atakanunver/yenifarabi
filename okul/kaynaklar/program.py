@@ -61,3 +61,8 @@ def ogretmen_haftalik(
                     dersler.append((no, sinif, d))
         sonuc.append((g, sorted(dersler)))
     return sonuc
+
+
+def tum_siniflar() -> list[str]:
+    """Programdaki tüm sınıflar (9-A, 9-B, 10-A … doğal sırayla)."""
+    return sorted(_siniflar(), key=lambda s: (int(s.split("-")[0]) if s.split("-")[0].isdigit() else 99, s))
