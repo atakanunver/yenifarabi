@@ -444,7 +444,7 @@ class TestOkulListe(unittest.TestCase):
             self.assertEqual(c.exception.status_code, kod)
 
     def test_gecersiz_istek(self):
-        for govde in [{"tur": "diger"}, {"tur": "sinif"}, {"tur": "ogrenci", "aranan": " "}]:
+        for govde in [{"tur": "diger"}, {"tur": "sinif"}, {"tur": "ogrenci", "aranan": " "}, {"tur": "program"}, {"tur": "kisi"}]:
             with self.subTest(govde=govde), self.assertRaises(HTTPException) as c:
                 self.istek(govde)
             self.assertEqual(c.exception.status_code, 400)
@@ -458,6 +458,13 @@ class TestOkulListe(unittest.TestCase):
             ("ogretmen", "get_ogretmen_listesi", {"brans": "test"}),
             ("ogrenci", "get_ogrenci_ozet", {"aranan": "001"}),
             ("yoklama", "get_yoklama", {"kapsam": "etut", "tarih": "dün", "sinif": "9-A"}),
+            ("program", "get_ders_programi", {"sinif": "9-A", "gun": "bugün"}),
+            ("kisi", "get_kisi", {"aranan": "test"}),
+            ("mevcut", "get_mevcut", {"sinif": "12-A"}),
+            ("anlik", "get_anlik", {"ogretmen_adi": "test"}),
+            ("bu_ay", "get_bu_ay", {}),
+            ("osym", "get_osym", {"yil": "2024"}),
+            ("deneme", "get_deneme", {"sinif": "11"}),
         ]:
             with self.subTest(tur=tur), patch.object(ob.okul_sorgu, ad, return_value=veri) as sorgu:
                 if tur == "sinif":

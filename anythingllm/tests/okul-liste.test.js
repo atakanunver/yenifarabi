@@ -18,7 +18,7 @@ function sahteFetch(t, sonuc, status = 200) {
 
 test("metin varsayılandır ve istek yalnız liste parametrelerini içerir", async (t) => {
   const fetch = sahteFetch(t, veri);
-  assert.match(await handler.call(agent, { tur: "sinif", sinif: "9-A", dosya_adi: "liste" }), /^Bugün: [^\n]+\nSınıf\n9-A$/);
+  assert.match(await handler.call(agent, { tur: "sinif", sinif: "9-A", dosya_adi: "liste" }), /^Bugün: [^\n]+\nSınıf Listesi\nSınıf\n9-A$/);
   const [url, istek] = fetch.mock.calls[0].arguments;
   assert.equal(url, agent.runtimeArgs.OKUL_API_URL);
   assert.equal(istek.method, "POST");
@@ -73,4 +73,18 @@ test("yoklama türü kapsam, tarih ve sınıfı sunucuya iletir (tarih sunucuda 
   const fetch = sahteFetch(t, { ...veri, kolonlar: ["Sonuç"], satirlar: [["gelmedi"]] });
   assert.match(await handler.call(agent, { tur: "Yoklama", kapsam: "etüt", tarih: "dün", sinif: "9-A" }), /gelmedi/);
   assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), { tur: "yoklama", kapsam: "etüt", tarih: "dün", sinif: "9-A" });
+});
+
+test("hazır türler: Türkçe yazımlar tanınır, gun ve yil iletilir", async (t) => {
+  const fetch = sahteFetch(t, { ...veri, kolonlar: ["x"], satirlar: [["1"]] });
+  for (const [girdi, beklenen] of [
+    [{ tur: "Program", sinif: "9-A", gun: "yarın" }, { tur: "program", sinif: "9-A", gun: "yarın" }],
+    [{ tur: "ÖSYM", yil: 2024 }, { tur: "osym", yil: 2024 }],
+    [{ tur: "kişi", aranan: "ayşe" }, { tur: "kisi", aranan: "ayşe" }],
+    [{ tur: "Anlık" }, { tur: "anlik" }],
+    [{ tur: "bu ay" }, { tur: "bu_ay" }],
+  ]) {
+    await handler.call(agent, girdi);
+    assert.deepEqual(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body), beklenen);
+  }
 });

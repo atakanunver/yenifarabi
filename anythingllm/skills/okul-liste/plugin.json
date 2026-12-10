@@ -1,10 +1,10 @@
 {
   "active": true,
   "hubId": "okul-liste",
-  "name": "Okul listeleri ve öğrenci özeti",
+  "name": "Okul hazır sorguları (liste, yoklama, program, kişi, ÖSYM)",
   "schema": "skill-1.0.0",
   "version": "1.0.0",
-  "description": "Sınıf, DYK, kulüp ve öğretmen listeleri, öğrenci özeti ve YOKLAMA için önce bu aracı kullan; SQL yazma. Yoklama/devamsızlık/'kimler gelmedi' sorularında tur=yoklama: kapsam ders|etut|dyk|kulup, tarih bugün|dün|YYYY-AA-GG (tarihi kendin hesaplama, 'dün' yaz). Sonuç sütunu kesindir: 'yoklama alınmadı' veya 'kayıt yok' ise 'herkes geldi' deme. Etüt, DYK ve 'hedef' dersleri ayrı şeylerdir. Metin, Excel, Word veya PDF döndürür. Örnekler: dün etüde kimler gelmedi, bugün 9-A'da kim yok, 9-A listesini Excel yap, DYK matematik listesi, 123 numaralı öğrencinin özeti.",
+  "description": "Okul verisi sorularında ÖNCE bu aracı kullan; SQL yazma, tarihi kendin hesaplama. Türler: sinif (sınıf listesi), mevcut (sınıf mevcudu/kız-erkek, TOPLAM satırıyla), ogrenci (öğrenci özeti), kisi (bir kişinin TC/telefonu: öğrenci, personel, anne, baba), yoklama (kimler gelmedi; kapsam ders|etut|dyk|kulup, tarih bugün|dün|YYYY-AA-GG), program (sınıf ders programı; gun bugün|yarın|hafta|gün adı), anlik (şu an hangi sınıfta hangi ders/öğretmen), dyk, kulup, ogretmen (branşa göre), bu_ay (müdür el kitabına göre bu ay yapılacaklar), osym (yerleşen sayıları: toplam, 4 yıllık, 2 yıllık; yil isteğe bağlı), deneme (son 3 deneme ve ilk 3 öğrenci; sinif ile süzülür). Sonuç kesindir; 'yoklama alınmadı', 'kayıt yok', 'bulunamadı' ise başka değer uydurma. Kapsamadığı sorularda sql-sorgu. Metin, Excel, Word veya PDF döndürür.",
   "author": "Farabi",
   "author_url": "",
   "license": "MIT",
@@ -55,11 +55,11 @@
     "params": {
       "tur": {
         "type": "string",
-        "description": "sinif|dyk|kulup|ogretmen|ogrenci|yoklama. sinif(sinif, sube), dyk(ders, ogretmen_adi), kulup(kulup_adi, ogretmen_adi), ogretmen(brans), ogrenci(aranan), yoklama(kapsam, tarih, sinif isteğe bağlı)."
+        "description": "sinif|mevcut|ogrenci|kisi|yoklama|program|anlik|dyk|kulup|ogretmen|bu_ay|osym|deneme"
       },
       "sinif": {
         "type": "string",
-        "description": "Sınıf türünde zorunlu. Örn. 9 veya 9-A. Yoklamada isteğe bağlı (boşsa tüm sınıflar/gruplar)."
+        "description": "sinif ve program türünde zorunlu (ör. 9-A); mevcut, yoklama, deneme türünde isteğe bağlı süzgeç (ör. 11 veya 12-A)."
       },
       "sube": {
         "type": "string",
@@ -71,7 +71,7 @@
       },
       "ogretmen_adi": {
         "type": "string",
-        "description": "DYK öğretmeni veya kulüp danışmanı."
+        "description": "dyk/kulup öğretmeni; anlik türünde belirli bir öğretmeni süzmek için."
       },
       "kulup_adi": {
         "type": "string",
@@ -83,7 +83,7 @@
       },
       "aranan": {
         "type": "string",
-        "description": "Öğrenci türünde zorunlu. Okul numarası veya ad."
+        "description": "ogrenci ve kisi türünde zorunlu: okul numarası veya ad soyad."
       },
       "cikti_formati": {
         "type": "string",
@@ -100,6 +100,14 @@
       "tarih": {
         "type": "string",
         "description": "Yalnız yoklama: bugün | dün | YYYY-AA-GG | GG.AA.YYYY. Varsayılan bugün."
+      },
+      "gun": {
+        "type": "string",
+        "description": "Yalnız program: bugün | yarın | hafta | Pazartesi..Cuma. Varsayılan bugün."
+      },
+      "yil": {
+        "type": "string",
+        "description": "Yalnız osym: yıl (ör. 2024). Boşsa tüm yıllar."
       }
     }
   }

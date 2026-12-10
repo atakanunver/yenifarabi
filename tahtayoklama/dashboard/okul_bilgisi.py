@@ -489,19 +489,27 @@ async def liste(request: Request):
         "ogretmen": (okul_sorgu.get_ogretmen_listesi, ("brans",)),
         "ogrenci": (okul_sorgu.get_ogrenci_ozet, ("aranan",)),
         "yoklama": (okul_sorgu.get_yoklama, ("kapsam", "tarih", "sinif")),
+        "program": (okul_sorgu.get_ders_programi, ("sinif", "gun")),
+        "kisi": (okul_sorgu.get_kisi, ("aranan",)),
+        "mevcut": (okul_sorgu.get_mevcut, ("sinif",)),
+        "anlik": (okul_sorgu.get_anlik, ("ogretmen_adi",)),
+        "bu_ay": (okul_sorgu.get_bu_ay, ()),
+        "osym": (okul_sorgu.get_osym, ("yil",)),
+        "deneme": (okul_sorgu.get_deneme, ("sinif",)),
     }
+    zorunlu = {("sinif", "sinif"), ("ogrenci", "aranan"), ("program", "sinif"), ("kisi", "aranan")}
     if not isinstance(tur, str) or tur not in sorgular:
-        raise HTTPException(400, "Liste türü sinif, dyk, kulup, ogretmen, ogrenci veya yoklama olmalı.")
+        raise HTTPException(400, "Liste türü sinif, dyk, kulup, ogretmen, ogrenci, yoklama, program, kisi, mevcut, anlik, bu_ay, osym veya deneme olmalı.")
     sorgu, alanlar = sorgular[tur]
     parametreler = []
     for alan in alanlar:
         deger = govde.get(alan)
-        if type(deger) is int and alan in ("sinif", "aranan"):
+        if type(deger) is int and alan in ("sinif", "aranan", "yil"):
             deger = str(deger)
         if deger is not None and not isinstance(deger, str):
             raise HTTPException(400, f"{alan} alanı metin olmalı.")
         deger = (deger or "").strip() or None
-        if alan in ("sinif", "aranan") and deger is None and tur != "yoklama":
+        if (tur, alan) in zorunlu and deger is None:
             raise HTTPException(400, f"{alan} alanı zorunludur.")
         parametreler.append(deger)
     try:

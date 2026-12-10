@@ -23,9 +23,20 @@ def _kaynaklar():
     return okul_sql.ogretmen_tablosu(okul_sql.personel_esle(okul_sql.ogrenci_genis(tablolar)))
 
 
+def _ek_kaynaklar(sorgu):
+    """Sorguda adı geçen portal/ÖSYM gibi ek tablolar (yalnız gerektiğinde yüklenir)."""
+    import okul_bilgisi as bilgi
+
+    ayar = bilgi._ayar()
+    ek = {**okul_sql.ek_sqlite_tablolari(sorgu), **okul_sql.pg_ek_tablolari(ayar["sql_dsn"], sorgu)}
+    if "osym_" in sorgu and ayar.get("osym_dsn"):
+        ek.update(okul_sql.osym_tablolari(ayar["osym_dsn"]))
+    return ek
+
+
 def _liste(baslik, sorgu, parametreler, tablolar):
     if tablolar is None:
-        tablolar = _kaynaklar()
+        tablolar = {**_kaynaklar(), **_ek_kaynaklar(sorgu)}
     sonuc = okul_sql.calistir(sorgu, tablolar, azami_satir=None, parametreler=parametreler)
     return {"baslik": baslik, "kolonlar": sonuc["kolonlar"], "satirlar": sonuc["satirlar"],
             "satir_sayisi": len(sonuc["satirlar"])}
@@ -164,4 +175,132 @@ def get_yoklama(kapsam=None, tarih=None, sinif=None, *, tablolar=None):
     sonuc["satirlar"] = [tuple(s[:5]) for s in sonuc["satirlar"]] or [
         (gun, sinif or "", None, f"bu tarihte {ad.lower()} yoklaması kaydı yok", "")]
     sonuc["satir_sayisi"] = len(sonuc["satirlar"])
+    gelmedi = sum(s[3] == "gelmedi" for s in sonuc["satirlar"])
+    izinli = sum(s[3] == "izinli" for s in sonuc["satirlar"])
+    sonuc["baslik"] += f" — gelmedi: {gelmedi}, izinli: {izinli}"  # model saymasın, toplam hazır gelsin
     return sonuc
+
+
+# --- 2026-12-10: sık sorular için hazır araçlar (öneri raporundaki sıklık sırası; sorgular sema_aciklamasi.txt'teki
+# doğrulanmış örneklerden). Model SQL yazmaz, araç çağırmadan cevap uydurma payı azalır. ---
+_GUN_NO = {"pazartesi": 1, "sali": 2, "carsamba": 3, "persembe": 4, "cuma": 5, "cumartesi": 6, "pazar": 7}
+
+
+def _anahtar(metin):
+    return okul_sql._sade(metin or "").translate(str.maketrans("üöışçğ", "uoiscg")).strip()
+
+
+def _sinif_grubu(sinif):
+    return "".join(c for c in okul_sql._sade(sinif or "") if c.isalnum()) or None
+
+
+def _gun_coz(gun):
+    import zil
+
+    bugun = zil.simdi_istanbul().isoweekday()
+    g = _anahtar(gun or "bugün")
+    if g == "bugun":
+        return bugun
+    if g == "yarin":
+        return bugun % 7 + 1
+    if g in ("hafta", "tum", "tumu", "haftalik"):
+        return None
+    if g in _GUN_NO:
+        return _GUN_NO[g]
+    raise okul_sql.SqlHatasi("gun bugün, yarın, hafta veya Pazartesi..Cuma olmalı.")
+
+
+def get_ders_programi(sinif, gun=None, *, tablolar=None):
+    gun_no = _gun_coz(gun)
+    sonuc = _liste(f"{sinif} Ders Programı", """
+        SELECT CASE d.gun WHEN 1 THEN 'Pazartesi' WHEN 2 THEN 'Salı' WHEN 3 THEN 'Çarşamba' WHEN 4 THEN 'Perşembe'
+                          WHEN 5 THEN 'Cuma' END AS "Gün", d.ders_no AS "Ders", min(op.baslangic) AS "Başlangıç",
+               d.ders AS "Ders Adı", group_concat(DISTINCT op.ogretmen) AS "Öğretmen"
+        FROM ders_programi d JOIN sinif c ON c.id = d.sinif_id
+        LEFT JOIN ogretmen_programi op ON op.sinif = c.ad AND op.gun = d.gun AND op.ders_no = d.ders_no
+        WHERE ara(replace(c.ad, '-', ''), :grup) AND length(replace(c.ad, '-', '')) = length(:grup)
+              AND c.yil_id = (SELECT id FROM ogretim_yili WHERE aktif = 1) AND (:gun IS NULL OR d.gun = :gun)
+        GROUP BY d.gun, d.ders_no, d.ders ORDER BY d.gun, d.ders_no""",
+        {"grup": _sinif_grubu(sinif) or "", "gun": gun_no}, tablolar)
+    if not sonuc["satirlar"]:
+        neden = "hafta sonu, ders yok" if gun_no in (6, 7) else "bu sınıf/gün için ders programı kaydı yok"
+        sonuc["satirlar"] = [["", None, None, neden, ""]]
+        sonuc["satir_sayisi"] = 1
+    return sonuc
+
+
+def get_kisi(aranan, *, tablolar=None):
+    sorgu = """
+        SELECT 'öğrenci' AS "Kim", ad_soyad AS "Ad Soyad", sinif AS "Ayrıntı", ogrenci_tc AS "TC", telefon AS "Telefon"
+        FROM ogrenci_genis WHERE ara(ad_soyad, :a)
+        UNION ALL SELECT 'personel', ad_soyad, gorev || ' ' || coalesce(brans, ''), tc_kimlik, telefon FROM personel WHERE ara(ad_soyad, :a)
+        UNION ALL SELECT 'anne: ' || ad_soyad, anne_ad_soyad, sinif, anne_tc, anne_telefon FROM ogrenci_genis WHERE ara(anne_ad_soyad, :a)
+        UNION ALL SELECT 'baba: ' || ad_soyad, baba_ad_soyad, sinif, baba_tc, baba_telefon FROM ogrenci_genis WHERE ara(baba_ad_soyad, :a)"""
+    aranan = str(aranan).strip()
+    sonuc = _liste(f"Kişi: {aranan}", sorgu, {"a": aranan}, tablolar)
+    if not sonuc["satirlar"] and " " in aranan:  # şemadaki kural: yalnız ilk adla BİR kez daha
+        sonuc = _liste(f"Kişi: {aranan.split()[0]}", sorgu, {"a": aranan.split()[0]}, tablolar)
+    if not sonuc["satirlar"]:
+        sonuc["satirlar"], sonuc["satir_sayisi"] = [["", aranan, "kayıtlarda bulunamadı", "", ""]], 1
+    return sonuc
+
+
+def get_mevcut(sinif=None, *, tablolar=None):
+    return _liste("Sınıf Mevcutları", """
+        SELECT "Sınıf", "Mevcut", "Kız", "Erkek" FROM (
+            SELECT sinif AS "Sınıf", count(*) AS "Mevcut", sum(cinsiyet = 'Kız') AS "Kız", sum(cinsiyet = 'Erkek') AS "Erkek", 0 AS k
+            FROM ogrenci_genis WHERE :grup IS NULL OR ara(replace(sinif, '-', ''), :grup) GROUP BY sinif
+            UNION ALL
+            SELECT 'TOPLAM', count(*), sum(cinsiyet = 'Kız'), sum(cinsiyet = 'Erkek'), 1
+            FROM ogrenci_genis WHERE :grup IS NULL OR ara(replace(sinif, '-', ''), :grup))
+        ORDER BY k, length("Sınıf"), "Sınıf" """, {"grup": _sinif_grubu(sinif)}, tablolar)
+
+
+def get_anlik(ogretmen_adi=None, *, tablolar=None):
+    sonuc = _liste("Şu Anki Dersler", """
+        SELECT op.sinif AS "Sınıf", op.ders AS "Ders", op.ogretmen AS "Öğretmen", s.ders_no AS "Ders Saati"
+        FROM ogretmen_programi op, simdi s
+        WHERE op.gun = s.gun AND op.ders_no = s.ders_no AND (:ad IS NULL OR ara(op.ogretmen, :ad))
+        ORDER BY length(op.sinif), op.sinif""", {"ad": ogretmen_adi}, tablolar)
+    if not sonuc["satirlar"]:
+        durum = _liste("", "SELECT durum, aciklama FROM simdi", {}, tablolar)["satirlar"]
+        neden = durum[0][1] or durum[0][0] if durum else "bilinmiyor"
+        sonuc["satirlar"], sonuc["satir_sayisi"] = [["", f"şu an ders yok ({neden})", "", None]], 1
+    return sonuc
+
+
+def get_bu_ay(*, tablolar=None):
+    return _liste("Bu Ay Yapılacaklar (Müdür El Kitabı)", """
+        SELECT k.kod AS "Kod", k.gorev AS "Görev", k.son_tarih AS "Son Tarih", k.sorumlu AS "Sorumlu", k.oncelik AS "Öncelik"
+        FROM yonetici_el_kitabi k, simdi s
+        WHERE k.ay_no = CAST(substr(s.tarih, 6, 2) AS INTEGER)
+        ORDER BY CASE k.oncelik WHEN 'Yüksek' THEN 0 WHEN 'Orta' THEN 1 ELSE 2 END, k.kod""", {}, tablolar)
+
+
+def get_osym(yil=None, *, tablolar=None):
+    if yil is not None:
+        try:
+            yil = int(str(yil).strip())
+        except ValueError:
+            raise okul_sql.SqlHatasi("yil sayı olmalı (ör. 2024).") from None
+    return _liste("ÖSYM Yerleşme Özeti", """
+        SELECT o.yil AS "Yıl", o.mezun AS "Mezun", o.sinava_giren AS "Sınava Giren", o.yerlesen AS "Yerleşen (toplam)",
+               (SELECT count(DISTINCT y.tc_kimlik) FROM osym_yerlestirme y WHERE y.yil = o.yil
+                  AND NOT (y.puan_turu LIKE 'TYT%' OR y.puan_turu LIKE 'YGS%')) AS "4 Yıllık (lisans)",
+               (SELECT count(DISTINCT y.tc_kimlik) FROM osym_yerlestirme y WHERE y.yil = o.yil
+                  AND (y.puan_turu LIKE 'TYT%' OR y.puan_turu LIKE 'YGS%')) AS "2 Yıllık (önlisans)"
+        FROM osym_ozet o WHERE :yil IS NULL OR o.yil = :yil ORDER BY o.yil""", {"yil": yil}, tablolar)
+
+
+def get_deneme(sinif=None, *, tablolar=None):
+    return _liste("Son 3 Deneme ve İlk 3", """
+        WITH d AS (SELECT id, ad, tarih FROM portal_deneme ORDER BY tarih DESC, id DESC LIMIT 3),
+        s AS (SELECT d.id AS did, d.ad, d.tarih, g.ad_soyad, g.sinif,
+                     CAST(json_extract(o.veri, '$.toplam_net') AS REAL) AS net,
+                     row_number() OVER (PARTITION BY d.id ORDER BY CAST(json_extract(o.veri, '$.toplam_net') AS REAL) DESC) AS sira
+              FROM d JOIN portal_deneme_ogrenci o ON o.deneme_id = d.id
+              LEFT JOIN ogrenci_genis g ON CAST(g.okul_no AS TEXT) = CAST(o.okul_no AS TEXT)
+              WHERE json_extract(o.veri, '$.toplam_net') IS NOT NULL
+                AND (:grup IS NULL OR ara(replace(g.sinif, '-', ''), :grup)))
+        SELECT ad AS "Deneme", tarih AS "Tarih", sira AS "Sıra", ad_soyad AS "Ad Soyad", sinif AS "Sınıf", net AS "Toplam Net"
+        FROM s WHERE sira <= 3 ORDER BY tarih DESC, did DESC, sira""", {"grup": _sinif_grubu(sinif)}, tablolar)

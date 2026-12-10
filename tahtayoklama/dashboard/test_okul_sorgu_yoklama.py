@@ -42,7 +42,7 @@ class TestGetYoklama(unittest.TestCase):
             ("2026-12-10", "ETUT-9A", 1, "gelmedi", "Ayşe Deneme"),
             ("2026-12-10", "ETUT-9A", 1, "izinli", "Can İzin"),
         ])
-        self.assertIn("Etüt", r["baslik"])
+        self.assertEqual(r["baslik"], "2026-12-10 Etüt Yoklaması — gelmedi: 2, izinli: 1")
 
     def test_dun_sunucu_tarihinden_hesaplanir_ve_sinif_suzulur(self):
         r = sorgu.get_yoklama("ders", "dün", "9-a", tablolar=self.t)

@@ -26,20 +26,25 @@ async function listeSorgula(govde, ayar) {
 }
 
 module.exports.runtime = {
-  handler: async function ({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih, cikti_formati = "metin", dosya_adi }) {
+  handler: async function ({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih, gun, yil, cikti_formati = "metin", dosya_adi }) {
     try {
       if (typeof tur === "string") {
         tur = tur.toLocaleLowerCase("tr").replaceAll("ı", "i");
-        const turler = new Map([["kulüp", "kulup"], ["öğretmen", "ogretmen"], ["öğrenci", "ogrenci"]]);
+        const turler = new Map([["kulüp", "kulup"], ["öğretmen", "ogretmen"], ["öğrenci", "ogrenci"], ["ösym", "osym"], ["kişi", "kisi"], ["anlık", "anlik"], ["bu ay", "bu_ay"]]);
         tur = turler.get(tur) ?? tur;
       }
       cikti_formati = String(cikti_formati).toLowerCase();
       if (cikti_formati === "word") cikti_formati = "docx";
       if (cikti_formati === "excel") cikti_formati = "xlsx";
       if (!["metin", "xlsx", "docx", "pdf"].includes(cikti_formati)) return "Çıktı biçimi metin, xlsx, docx veya pdf olmalı.";
-      const veri = await listeSorgula({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih }, this.runtimeArgs || {});
+      const veri = await listeSorgula({ tur, sinif, sube, ders, ogretmen_adi, kulup_adi, brans, aranan, kapsam, tarih, gun, yil }, this.runtimeArgs || {});
       if (!veri.satirlar.length) return "Sorgu çalıştı, eşleşen kayıt yok.";
-      if (cikti_formati === "metin") return okul.tabloMetni(veri);
+      if (cikti_formati === "metin") {
+        // Başlık (yoklamada hazır toplamlar) tarih satırından sonra: model satır saymasın.
+        const metin = okul.tabloMetni(veri);
+        const i = metin.indexOf("\n");
+        return veri.baslik && i > 0 ? `${metin.slice(0, i + 1)}${veri.baslik}\n${metin.slice(i + 1)}` : metin;
+      }
 
       const ad = cikti.guvenliDosyaAdi(dosya_adi, cikti_formati, veri.baslik);
       let buffer;
