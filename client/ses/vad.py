@@ -4,10 +4,14 @@
 Başlangıç: ardışık 6 çerçeve (120 ms) taban + 12 dB ve > -50 dBFS
 Bitiş: taban + 6 dB altında bitis_ms (varsayılan 500 ms) süre
 Ön tampon: 300 ms (15 çerçeve)
+Açılış kalibrasyonu: ilk 25 çerçeve (0,5 sn) tespitsiz; gürültü tabanı bunların ORTANCASI (-85..-15 dBFS).
+  (Eski sürüm tabanı ilk çerçeveden en çok -40 dB'e kıstığı için cızırtılı mikrofonda gürültü
+  "konuşma" sayılıyor ve segment 15 sn'ye kadar açık kalıyordu — fenlab'da ölçüldü, 2026-12-10.)
 En uzun segment: 15 sn
 """
 
 from collections import deque
+import statistics
 from dataclasses import dataclass
 import math
 from typing import Literal
@@ -27,6 +31,8 @@ class VADBitti:
     uc_nokta_ms: float  # (t_karar - t_son_sesli) * 1000 ms
     zorunlu: bool = False  # 15 sn zaman aşımı ile mi bitti
 
+
+KALIBRASYON_CERCEVE = 25  # 0,5 sn @ 20 ms
 
 VADOlayi = VADBasladi | VADBitti
 
@@ -62,6 +68,7 @@ class EnerjiVAD:
         self.azami_sure_sn = azami_sure_sn
         self.taban_db = varsayilan_taban_db
         self._taban_ilklendi = False
+        self._ilk_db: list[float] = []
 
         self.on_tampon: deque[bytes] = deque(maxlen=self.on_tampon_cerceve_sayisi)
         self.durum: Literal["sessiz", "konusuyor"] = "sessiz"
@@ -104,8 +111,14 @@ class EnerjiVAD:
         if self.durum == "sessiz":
             # Taban uyarlama: konuşma yokken yavaş üstel ortalama
             if not self._taban_ilklendi:
-                self.taban_db = min(-40.0, max(-80.0, dbfs))
-                self._taban_ilklendi = True
+                # Açılış kalibrasyonu: ilk 0,5 sn'de tespit yok, taban = ortanca.
+                self._ilk_db.append(dbfs)
+                self.on_tampon.append(pcm_bytes)
+                if len(self._ilk_db) >= KALIBRASYON_CERCEVE:
+                    self.taban_db = min(-15.0, max(-85.0, statistics.median(self._ilk_db)))
+                    self._taban_ilklendi = True
+                    self._ilk_db.clear()
+                return olaylar
             else:
                 # Yavaş adaptasyon (konuşma yokken)
                 # Ani yüksek gürültüler tabanı hemen uçurmasın, çok yavaş adapte olsun
