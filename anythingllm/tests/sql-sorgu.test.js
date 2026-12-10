@@ -58,3 +58,34 @@ test("sonuç metni sunucunun bugünkü tarihini (Europe/Istanbul) taşır; model
   assert.match(okul.tabloMetni({ kolonlar: ["a"], satirlar: [[1]] }), /^Bugün: \d{4}-\d{2}-\d{2} /);
   assert.match(okul.tabloMetni({ kolonlar: ["a"], satirlar: [] }), /^Bugün: .*\n.*eşleşen kayıt yok/);
 });
+
+test("tek günlük yoklama SQL'i turda bir kez okul-liste'ye yönlendirilir; ikincisi çalışır", async (t) => {
+  let cagri = 0;
+  t.mock.method(okul, "sorgula", async () => (cagri++, { kolonlar: ["a"], satirlar: [[1]] }));
+  const a = ajan();
+  const tekGun = "SELECT j.value FROM etut_yoklama y, json_each(y.yok_isimleri) j WHERE y.tarih = (SELECT tarih FROM simdi)";
+  assert.match(await handler.call(a, { sorgu: tekGun }), /okul-liste.*tur=yoklama/);
+  assert.equal(cagri, 0);
+  assert.match(await handler.call(a, { sorgu: tekGun + " ORDER BY 1" }), /^Bugün:/);
+  assert.equal(cagri, 1);
+});
+
+test("çok günlük / tarih süzgeçsiz yoklama analizi doğrudan çalışır", async (t) => {
+  let cagri = 0;
+  t.mock.method(okul, "sorgula", async () => (cagri++, { kolonlar: ["a"], satirlar: [[1]] }));
+  for (const sorgu of [
+    "SELECT count(*) FROM yoklama_onbellek WHERE tarih BETWEEN '2026-12-01' AND '2026-12-10'",
+    "SELECT tarih, count(*) FROM yoklama_onbellek WHERE tarih >= '2026-12-01' GROUP BY tarih",
+    "SELECT tarih FROM yoklama_onbellek y, json_each(y.yok_isimleri) j WHERE ara(j.value,'ali')",
+  ]) assert.match(await handler.call(ajan(), { sorgu }), /^Bugün:/);
+  assert.equal(cagri, 3);
+});
+
+test("bir turda en fazla 4 sorgu çalışır (aynı veriyi biçim değiştirerek tekrar sorma döngüsü)", async (t) => {
+  let cagri = 0;
+  t.mock.method(okul, "sorgula", async () => (cagri++, { kolonlar: ["a"], satirlar: [[1]] }));
+  const a = ajan();
+  for (let i = 1; i <= 4; i++) assert.match(await handler.call(a, { sorgu: `SELECT ${i}` }), /^Bugün:/);
+  assert.match(await handler.call(a, { sorgu: "SELECT 5" }), /^DUR/);
+  assert.equal(cagri, 4);
+});

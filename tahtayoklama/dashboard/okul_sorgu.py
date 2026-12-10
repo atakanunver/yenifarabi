@@ -171,13 +171,20 @@ def get_yoklama(kapsam=None, tarih=None, sinif=None, *, tablolar=None):
         FROM {tablo} y, json_each(y.izinli_isimleri) j
         WHERE y.durum = 'alindi' AND {filtre}
         ORDER BY 2, 3, 6""", {"tarih": gun, "grup": grup}, tablolar)
-    sonuc["kolonlar"] = sonuc["kolonlar"][:5]
-    sonuc["satirlar"] = [tuple(s[:5]) for s in sonuc["satirlar"]] or [
-        (gun, sinif or "", None, f"bu tarihte {ad.lower()} yoklaması kaydı yok", "")]
+    # Ders başına satır yerine öğrenci (ve sınıf durumu) başına tek satır: okul geneli ~110 → ~20 satır.
+    gruplar = {}
+    for tarih_, grup_, ders, sonuc_, ad_soyad in (s[:5] for s in sonuc["satirlar"]):
+        gruplar.setdefault((tarih_, grup_, sonuc_, ad_soyad), set()).add(ders)
+    sira = {g: i for i, g in enumerate(dict.fromkeys(k[1] for k in gruplar))}
+    onem = {"gelmedi": 0, "izinli": 1}
+    sonuc["kolonlar"] = ["Tarih", "Grup", "Sonuç", "Ad Soyad", "Dersler"]
+    sonuc["satirlar"] = [[t, g, s_, a_, ",".join(map(str, sorted(d)))]
+                         for (t, g, s_, a_), d in sorted(gruplar.items(), key=lambda x: (sira[x[0][1]], onem.get(x[0][2], 2), x[0][3]))] or [
+        [gun, sinif or "", f"bu tarihte {ad.lower()} yoklaması kaydı yok", "", ""]]
     sonuc["satir_sayisi"] = len(sonuc["satirlar"])
-    gelmedi = sum(s[3] == "gelmedi" for s in sonuc["satirlar"])
-    izinli = sum(s[3] == "izinli" for s in sonuc["satirlar"])
-    sonuc["baslik"] += f" — gelmedi: {gelmedi}, izinli: {izinli}"  # model saymasın, toplam hazır gelsin
+    gelmedi = sum(s[2] == "gelmedi" for s in sonuc["satirlar"])
+    izinli = sum(s[2] == "izinli" for s in sonuc["satirlar"])
+    sonuc["baslik"] += f" — gelmedi: {gelmedi} öğrenci, izinli: {izinli} öğrenci"  # model saymasın
     return sonuc
 
 
