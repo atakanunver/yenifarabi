@@ -40,6 +40,7 @@ def gecici_ortam(tmp_path, monkeypatch):
     monkeypatch.setattr(AYAR, "izin_sms_telefon", "")
     monkeypatch.setattr(AYAR, "telegram_token", "")
     monkeypatch.setattr(AYAR, "telegram_sohbet", "")
+    monkeypatch.setattr(AYAR, "servis_saatleri_url", "")  # testler kursunlu.bel.tr'ye çıkmaz; servis testleri kendisi mock'lar
     monkeypatch.setattr(AYAR, "kazanim_yolu", tmp_path / "kazanimlar.json")
     monkeypatch.setattr(AYAR, "sms_anahtar", "test-anahtar")
     monkeypatch.setattr(AYAR, "acil_anahtar", "")  # gerçek alarm/SMS asla tetiklenmez; acil testleri kendisi açar + kaynaklar.acil'i mock'lar

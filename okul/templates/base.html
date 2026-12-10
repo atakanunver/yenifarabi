@@ -22,7 +22,8 @@
 <link rel="stylesheet" href="/static/temalar.css?v=3">
 {% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=2">{% endif %}
 <link rel="stylesheet" href="/static/cam-okul.css?v=20261202">
-<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=3">
+<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=4">
+{% if request.url.path in ('/ogrenci', '/veli', '/ogretmen', '/yonetici', '/servis-saatleri') %}<link rel="stylesheet" href="/static/servis.css?v=1">{% endif %}
 {% block stil %}{% endblock %}
 </head>
 <body class="{{ 'cam-sayfa' if cam_aktif }}{{ ' kabuk-yan' if k and not k.sifre_degismeli }}{{ ' giris-sayfa' if not k }}">
@@ -58,18 +59,6 @@
 <script src="/static/acil.js?v=2" defer></script>
 {% endif %}
 <main class="sayfa">
-{% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
-<a class="kart sohbet-kart" href="/sohbet">
-  <span class="ui-satir">
-    <span class="ui-satir-ikon">{{ ikon('sohbet') }}</span>
-    <span class="ui-satir-govde">
-      <span class="ui-satir-baslik">Sohbet odası</span>
-      <span class="ui-satir-alt">Öğretmenler ve yöneticiler · mesajlar 30 gün sonra silinir</span>
-    </span>
-    <span class="ui-satir-sag">{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
-  </span>
-</a>
-{% endif %}
 {% if k and not k.sifre_degismeli and push_etkin() and request.url.path in ('/ogrenci', '/veli', '/ogretmen', '/yonetici', '/duyurular') %}
 <section class="kart" id="push-kart" data-csrf="{{ csrf }}" hidden>
   <h2 style="margin-top:0">Bildirimleri aç</h2>
@@ -106,7 +95,10 @@
   <a href="tel:112">{{ ikon('telefon') }} 112'yi ara</a>
 </div>
 {% endif %}
-{% if k and not k.sifre_degismeli and k.rol == 'ogretmen' and request.url.path == '/ogretmen' %}
+{% if k and not k.sifre_degismeli and k.rol in ('ogretmen', 'yonetici') and request.url.path == '/ogretmen' %}
+<div class="ui-sohbet-alt">
+  <a class="ui-sohbet-hap" href="/sohbet">{{ ikon('sohbet', 'kucuk') }} Sohbet odası{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}</a>
+</div>
 <div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
   <a class="birincil-acil" href="/acil">{{ ikon('acil') }} Acil Durum</a>
   <a href="tel:112">{{ ikon('telefon') }} 112'yi Ara</a>
@@ -132,6 +124,9 @@
     </span>
     <span class="ui-satir-sag">{% if kutu_yeni|default(0) %}<span class="sayi-rozet">{{ kutu_yeni }} yeni</span>{% endif %}{{ ikon('ok-sag', 'kucuk') }}</span>
   </a>
+</div>
+<div class="ui-sohbet-alt">
+  <a class="ui-sohbet-hap" href="/sohbet">{{ ikon('sohbet', 'kucuk') }} Sohbet odası{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }} yeni</span>{% endif %}</a>
 </div>
 <div class="ui-acil-cubuk" aria-label="Acil durum erişimi">
   <a class="birincil-acil" href="/acil">{{ ikon('acil') }} ACİL DURUM</a>

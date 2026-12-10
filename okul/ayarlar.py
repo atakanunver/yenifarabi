@@ -56,6 +56,7 @@ class Ayarlar:
     telegram_token: str = ""
     telegram_sohbet: str = ""
     devamsizlik_2gun_bildir: bool = True  # art arda 2 gün özürsüz → veliye otomatik SMS+push (gizli.json ile kapatılır)
+    servis_saatleri_url: str = "https://www.kursunlu.bel.tr/servis-saatleri.php"
     tahta_dosya_dashboard_url: str = "http://127.0.0.1"
     tahta_dosya_yedek: Path = Path("/mnt/farabi-data/farabi/tahta_dosyalari")
     tahta_dosya_gecici: Path = KOK / "veri" / "tahta_dosya_gecici"

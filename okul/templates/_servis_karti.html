@@ -1,0 +1,96 @@
+{# Kurşunlu Belediye Servis Saatleri — 4 rolün yan sütununda paylaşılan TOKİ ↔ Merkez öncelikli bilgi kartı. #}
+{% from "_makrolar.html" import ikon %}
+{% if servis_kart is defined and servis_kart %}
+{% set sk = servis_kart %}
+{% set s_durum = request.query_params.get('servis', '') %}
+<section class="kart servis-kart" id="servis-kart" data-servis-kart data-epoch="{{ sk.epoch }}" data-toki='{{ sk.toki_saatler|tojson }}' data-merkez='{{ sk.merkez_saatler|tojson }}' aria-labelledby="servis-kart-b">
+  <div class="servis-ust">
+    <div class="servis-baslik-grup">
+      <h2 id="servis-kart-b">{{ ikon('otobus', 'kucuk') }} Belediye Servis Saatleri</h2>
+      <span class="etiket {{ 'sari' if sk.gun.tatil else ('mor' if sk.gun.sali else '') }}">{{ sk.gun.etiket }}</span>
+    </div>
+    <a class="servis-tum-bag" href="/servis-saatleri">Tüm saatler →</a>
+  </div>
+
+  {% if s_durum == 'ok' %}
+  <div class="servis-mesaj ok" role="status">Servis saatleri belediye sitesinden güncellendi.</div>
+  {% elif s_durum == 'soguma' %}
+  <div class="servis-mesaj uyari" role="status">Az önce güncellendi; {{ request.query_params.get('kalan', '60') }} sn sonra tekrar deneyin.</div>
+  {% elif s_durum == 'hata' %}
+  <div class="servis-mesaj hata" role="alert">Güncellenemedi: {{ sk.meta.son_hata or 'Belediye sitesine ulaşılamadı.' }}{% if sk.var %} Mevcut saatler korunuyor.{% endif %}</div>
+  {% endif %}
+
+  {% if sk.var %}
+  <div class="servis-iki">
+    <div class="servis-yon{{ ' aktif' if sk.toki.aktif }}" data-yon="toki">
+      <div class="servis-yon-ad">TOKİ → Merkez</div>
+      {% if sk.toki.aktif %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat" data-saat>{{ sk.toki.aktif }}</b>
+        <span class="servis-kalan canli" data-kalan>Şu an hareket</span>
+      </div>
+      {% elif sk.toki.siradaki %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat" data-saat>{{ sk.toki.siradaki }}</b>
+        <span class="servis-kalan" data-kalan>{{ sk.toki.kalan_metin }}</span>
+      </div>
+      {% else %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat bitti" data-saat>Bitti</b>
+        <span class="servis-kalan" data-kalan>{% if sk.toki.ilk %}Yarın {{ sk.toki.ilk }}{% endif %}</span>
+      </div>
+      {% endif %}
+      <div class="servis-devam" data-devam>
+        {% if sk.toki.sonrakiler %}Sonraki: {{ sk.toki.sonrakiler|join(' · ') }}{% elif sk.toki.siradaki %}Günün son seferi{% elif sk.toki.ilk %}İlk sefer {{ sk.toki.ilk }}{% endif %}
+      </div>
+    </div>
+
+    <div class="servis-yon{{ ' aktif' if sk.merkez.aktif }}" data-yon="merkez">
+      <div class="servis-yon-ad">Merkez → TOKİ</div>
+      {% if sk.merkez.aktif %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat" data-saat>{{ sk.merkez.aktif }}</b>
+        <span class="servis-kalan canli" data-kalan>Şu an hareket</span>
+      </div>
+      {% elif sk.merkez.siradaki %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat" data-saat>{{ sk.merkez.siradaki }}</b>
+        <span class="servis-kalan" data-kalan>{{ sk.merkez.kalan_metin }}</span>
+      </div>
+      {% else %}
+      <div class="servis-saat-satir">
+        <b class="servis-saat bitti" data-saat>Bitti</b>
+        <span class="servis-kalan" data-kalan>{% if sk.merkez.ilk %}Yarın {{ sk.merkez.ilk }}{% endif %}</span>
+      </div>
+      {% endif %}
+      <div class="servis-devam" data-devam>
+        {% if sk.merkez.sonrakiler %}Sonraki: {{ sk.merkez.sonrakiler|join(' · ') }}{% elif sk.merkez.siradaki %}Günün son seferi{% elif sk.merkez.ilk %}İlk sefer {{ sk.merkez.ilk }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if sk.cc_ozet %}
+  <p class="servis-koy-ozet">{{ sk.cc_ozet }}</p>
+  {% endif %}
+  {% else %}
+  <div class="servis-bos" role="status">
+    <p>Servis saatleri henüz veritabanına çekilmedi.</p>
+    {% if sk.meta.son_hata %}<p class="kucuk soluk">Son hata: {{ sk.meta.son_hata }}</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="servis-alt">
+    <span class="kucuk soluk">
+      {% if sk.meta.son_basarili %}Güncelleme: {{ sk.meta.son_basarili|tarih }}{% else %}Henüz güncellenmedi{% endif %}
+    </span>
+    {% if k and k.rol == 'yonetici' %}
+    <form method="post" action="/servis-saatleri/guncelle" class="servis-guncelle-form" data-servis-guncelle>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="donus" value="/yonetici">
+      <button type="submit" class="tus ikincil kucuk servis-guncelle-tus">{{ ikon('yenile', 'kucuk') }} <span>Güncelle</span></button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+<script src="/static/servis.js?v=1" defer></script>
+{% endif %}

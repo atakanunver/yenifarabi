@@ -16,6 +16,7 @@ import push
 import acil
 import izin
 import kutu
+import servis_saatleri
 import sohbet
 import sosyal_medya_izin
 from ayarlar import AYAR, KOK
@@ -312,6 +313,20 @@ def _etut_izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
+def _servis_kart(request: Request, k) -> dict | None:
+    """4 rolün ana ekran yan sütunu için Kurşunlu belediye servis saatleri özeti; hata sayfayı bozmaz."""
+    if k is None or k["sifre_degismeli"] or request.url.path not in ("/ogrenci", "/veli", "/ogretmen", "/yonetici"):
+        return None
+    try:
+        c = db.baglanti()
+        try:
+            return servis_saatleri.kart_verisi(c)
+        finally:
+            c.close()
+    except Exception:  # noqa: BLE001 — servis kartı ana sayfayı bozmaz
+        return None
+
+
 def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("k", getattr(request.state, "kullanici", None))
     ctx.setdefault("anket_bekleyen", _anket_bekleyen(ctx["k"]))
@@ -323,6 +338,7 @@ def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("dyk_izin_bekleyen", _dyk_izin_bekleyen(request, ctx["k"]))
     ctx.setdefault("etut_izin_bekleyen", _etut_izin_bekleyen(request, ctx["k"]))
     ctx.setdefault("sosyal_izinsiz", _sosyal_izinsiz(request, ctx["k"]))
+    ctx.setdefault("servis_kart", _servis_kart(request, ctx["k"]))
     ctx["csrf"] = getattr(request.state, "csrf", "")
     ctx.setdefault("bugun_gun", GUNLER[zaman.simdi().weekday()])
     return TEMPLATES.TemplateResponse(request, sablon, ctx, status_code=status_code)

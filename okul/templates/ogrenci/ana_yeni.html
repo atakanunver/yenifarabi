@@ -181,6 +181,8 @@
     {% if bilmece is defined and (bilmece.bugun or bilmece.onceki) %}{% set b = bilmece %}{% include "_bilmece.html" %}{% endif %}
     {% if kutuphane_kart is defined and kutuphane_kart %}{% include "kutuphane/_kart.html" %}{% endif %}
 
+    {% include "_servis_karti.html" %}
+
     <section class="kart">
       <h2>{{ ikon('kazanim', 'kucuk') }} Gelişimim <a href="/ogrenci/gelisim">Ayrıntı</a></h2>
       {% if not kazanim_erisildi %}{{ kaynak_yok("Kazanım testi sonuçları") }}

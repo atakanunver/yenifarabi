@@ -3,13 +3,15 @@
 // verileri ve POST istekleri (giriş, çıkış, formlar) hiçbir zaman önbelleğe alınmaz; her zaman ağdan gelir.
 // Güncelleme: SURUM değişince yeni worker hemen devreye girer ve eski önbellekleri siler. Önbellekteki
 // dosyalar sürüm sorgusuyla (?v=N) adreslendiğinden eski CSS/JS yeni HTML ile karışmaz.
-const SURUM = "okul-v75";
+const SURUM = "okul-v77";
 const CEVRIMDISI = "/static/cevrimdisi.html";
 const STATIK = [
   "/static/cam-tema.css?v=20261115c",
   "/static/cam-okul.css?v=20261202",
-  "/static/tasarim-sistemi.css?v=3",
-  "/static/ikonlar.svg?v=2",
+  "/static/tasarim-sistemi.css?v=4",
+  "/static/servis.css?v=1",
+  "/static/servis.js?v=1",
+  "/static/ikonlar.svg?v=3",
   "/static/ui-kabuk.js?v=1",
   "/static/okul.css?v=39",
   "/static/temalar.css?v=3",

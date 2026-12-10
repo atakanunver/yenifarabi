@@ -13,6 +13,7 @@
   <h1>Hoş geldiniz</h1>
   <p>Telefon numaranıza bağlı bir öğrenci bulunamadı. Okul kaydındaki veli telefonunun güncel olduğundan emin olmak için okulla iletişime geçin.</p>
 </div>
+{% include "_servis_karti.html" %}
 {% include "_belirli_gunler.html" %}
 {% include "_gunun_bilgisi.html" %}
 {% else %}
@@ -194,6 +195,8 @@
       </ul>
       {% endif %}
     </section>
+
+    {% include "_servis_karti.html" %}
 
     {% if deneme_sayisi %}
     <section class="kart bilgi">

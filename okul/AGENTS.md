@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 54 göç adımı (V50 = DYK veli izni, V51 = etüd izni + etüd listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi, V54 = devamsızlık eşikleri))
+- Veritabanı: SQLite WAL (`veri/okul.db`, 55 göç adımı (V50 = DYK veli izni, V51 = etüd izni + etüd listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi, V54 = devamsızlık eşikleri, V55 = belediye servis saatleri))
 
 ## Komutlar
 ```bash
@@ -43,6 +43,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `sosyal_medya_izin.py` | Sosyal medya görsel izni (V52, veli başına `sosyal_medya_izin`): satır yoksa izin VAR, herhangi bir velinin reddi öğrenciyi İZİNSİZ yapar; veli `/veli/sosyal-medya-izni`, yönetici `/yonetici/sosyal-medya-izni` (ana sayfada dilek kutusunun üstünde sayılı kart) |
 | `nobetci.py` & `kaynaklar/kurs.py` | Haftalık nöbetçi çizelgesi (`nobetci`, V53; ana kaynak okul.db, `scripts/nobetci_yukle.py` ile JSON'dan yüklenir, adlar repoya yazılmaz) ve DYK kurs programı (`dyk.json` salt-okunur); yönetici `/yonetici/program` ekranı ders programı (tüm sınıflar) + kurs + nöbetçiyi gösterir |
 | `devamsizlik_takip.py` | Özürsüz devamsızlık eşikleri (V54 `devamsizlik_esik`): 2 art arda gün (veliye otomatik SMS+push), 5/15/25. gün ve 10,5 gün (yönetici onayıyla SMS+push, teslim kaydı); sayaç = tahta + onaylı izin + e-Okul mektubu; hafta içi 16:30 `scripts/devamsizlik_takip.py` (`--kuru` = göndermez), yönetici `/yonetici/devamsizlik-takip` |
+| `servis_saatleri.py` & `kaynaklar/servis.py` | Kurşunlu belediye servis saatleri (V55 `servis_saatleri`/`servis_meta`): `kursunlu.bel.tr/servis-saatleri.php` JS dizilerinden (`wdS`/`weS`/`cvS`/`tuS`) TOKİ ↔ Merkez öncelikli çekim; 4 rolün yan sütununda bilgi kartı + `/servis-saatleri`; yalnız yönetici `Güncelle` butonu (CSRF + 60 sn soğuma) + haftalık Pazartesi 06:30 timer; hatada mevcut kayıt korunur |
 | `denemeler.py` | Deneme sınavı sonuçlarının analizi, karneler ve gelişim raporları |
 | `analitik.py` | Anonim kullanıcı etkileşim sayaçları (içerik/IP saklanmaz) |
 | `push.py` | Web Push bildirimleri (VAPID anahtarlı, ad/içerik taşımayan sabit şablonlar) |

@@ -7,6 +7,7 @@ import acil as acil_modul
 import analitik
 import auth
 import db
+import servis_saatleri as servis_saatleri_modul
 import sohbet as sohbet_modul
 from ayarlar import KOK
 from deps import GirisGerekli, SifreDegistirmeli, https_mi, render
@@ -51,6 +52,7 @@ from rotalar import (
     pano,
     push,
     rehber,
+    servis_saatleri,
     sinav_hazirla,
     sohbet,
     sosyal_medya_izin,
@@ -67,6 +69,11 @@ from rotalar import (
 @asynccontextmanager
 async def omur(_app):
     db.sema_kur()
+    conn = db.baglanti()
+    try:
+        servis_saatleri_modul.ilk_yukleme(conn)
+    finally:
+        conn.close()
     sohbet_modul.baslangic_temizligi()
     acil_modul.baslangic_temizligi()
     yield
@@ -78,7 +85,7 @@ app = FastAPI(
 )
 app.mount("/static/cografya", StaticFiles(directory=str(KOK / "cografya" / "static"), check_dir=False), name="cografya")
 app.mount("/static", StaticFiles(directory=str(KOK / "static")), name="static")
-for r in (giris, pano, belge_sinav, pdfgonder, bildirim, calisma, duyuru_api, devamsizlik_api, devamsizlik_mektup, devamsizlik_takip, izin, dyk_izin, etut_izin, sosyal_medya_izin, ogrenci, arena, avatar, anket, gelisim, etkinlik, kisisel, oduller, oyun, veli, deneme, inceleme, ogretmen_liderlik, rehber, ogretmen, yonetici, push, sohbet, kutu, kutuphane, not_defteri, gozlem, sinav_hazirla, onay, acil, sudoku, bilmece, tesekkur, atlas, soru_gorsel, soru_katki, tahta_dosya, cografya):
+for r in (giris, pano, belge_sinav, pdfgonder, bildirim, calisma, duyuru_api, devamsizlik_api, devamsizlik_mektup, devamsizlik_takip, izin, dyk_izin, etut_izin, sosyal_medya_izin, servis_saatleri, ogrenci, arena, avatar, anket, gelisim, etkinlik, kisisel, oduller, oyun, veli, deneme, inceleme, ogretmen_liderlik, rehber, ogretmen, yonetici, push, sohbet, kutu, kutuphane, not_defteri, gozlem, sinav_hazirla, onay, acil, sudoku, bilmece, tesekkur, atlas, soru_gorsel, soru_katki, tahta_dosya, cografya):
     app.include_router(r.router)
 app.include_router(cografya.ogretmen_router)
 

@@ -322,7 +322,7 @@ def test_ana_sayfa_karti(istemci, ornek):
 
 def test_sw_ve_css_surumu(istemci):
     sw = istemci.get("/sw.js").text
-    assert "okul-v75" in sw and "/static/maraton.js?v=5" in sw and "okul.css?v=39" in sw
+    assert "okul-v77" in sw and "/static/maraton.js?v=5" in sw and "okul.css?v=39" in sw
     assert "/static/cam-tema.css?v=20261115c" in sw and "/static/cam-okul.css?v=20261202" in sw
     assert "okul.css?v=39" in istemci.get("/giris").text
 

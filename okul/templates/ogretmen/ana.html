@@ -19,10 +19,7 @@
 
 <div class="ui-baslik-satir">
   <h1>Bugün</h1>
-  <div style="display:flex;align-items:center;gap:.45rem;">
-    <a class="ui-sohbet-hap" href="/sohbet">{{ ikon('sohbet', 'kucuk') }} Sohbet{% if sohbet_okunmamis|default(0) %}<span class="sayi-rozet">{{ sohbet_okunmamis }}</span>{% endif %}</a>
-    {% if k.rol == "yonetici" %}<a class="ui-sohbet-hap" href="/ogretmen/daha">{{ ikon('daha', 'kucuk') }} Daha</a>{% endif %}
-  </div>
+  {% if k.rol == "yonetici" %}<a class="ui-sohbet-hap" href="/ogretmen/daha">{{ ikon('daha', 'kucuk') }} Daha</a>{% endif %}
 </div>
 
 <nav class="ana-hizli" aria-label="Hızlı işlemler">
@@ -247,6 +244,8 @@
         </li>
       </ul>
     </section>
+
+    {% include "_servis_karti.html" %}
 
     {% include "_belirli_gunler.html" %}
     {% include "_gunun_bilgisi.html" %}

@@ -177,10 +177,19 @@ def test_okunmamis_sayaci_ve_ana_sayfa_karti(conn, yeni_kullanici):
 
 def test_sohbet_karti_yalniz_uyelerin_ana_sayfasinda(conn, yeni_kullanici):
     y = _kisi(conn, yeni_kullanici, "yonetici", "yon")
+    o = _kisi(conn, yeni_kullanici, "ogretmen", "ogt")
     with _istemci() as c:
         _oturum(c, conn, y)
-        assert 'class="kart sohbet-kart"' in c.get("/yonetici").text
-        assert 'class="kart sohbet-kart"' not in c.get("/duyurular").text
+        yon_html = c.get("/yonetici").text
+        assert 'class="ui-sohbet-alt"' in yon_html and 'href="/sohbet"' in yon_html
+        assert 'class="kart sohbet-kart"' not in yon_html
+        assert yon_html.index('class="ui-sohbet-alt"') < yon_html.index('class="ui-acil-cubuk"')
+        assert 'class="ui-sohbet-alt"' not in c.get("/duyurular").text
+        c.cookies.clear()
+        _oturum(c, conn, o)
+        ogt_html = c.get("/ogretmen").text
+        assert 'class="ui-sohbet-alt"' in ogt_html and 'href="/sohbet"' in ogt_html
+        assert ogt_html.index('class="ui-sohbet-alt"') < ogt_html.index('class="ui-acil-cubuk"')
 
 
 # --- bildirim ---

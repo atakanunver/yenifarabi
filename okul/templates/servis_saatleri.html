@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Kurşunlu Belediye Servis Saatleri — Dijital Okul{% endblock %}
+{% block icerik %}
+{% set sk = veri.kart %}
+{% set s_durum = request.query_params.get('servis', '') %}
+<div class="servis-sayfa" id="servis-kart" data-servis-sayfa data-epoch="{{ sk.epoch }}">
+  <p class="kucuk" style="margin-bottom:.35rem"><a href="{{ ana_href }}">← Ana sayfa</a></p>
+
+  <div class="servis-sayfa-ust">
+    <div>
+      <h1>{{ ikon('otobus') }} Kurşunlu Belediye Servis Saatleri</h1>
+      <p class="kucuk soluk servis-kaynak-satir">
+        Kaynak: <a href="{{ veri.meta.kaynak_url or 'https://www.kursunlu.bel.tr/servis-saatleri.php' }}" target="_blank" rel="noopener noreferrer">kursunlu.bel.tr</a>
+        · {% if veri.meta.son_basarili %}Son güncelleme: <b>{{ veri.meta.son_basarili|tarih }}</b>{% else %}Henüz çekilmedi{% endif %}
+        · <span class="etiket {{ 'sari' if veri.gun.tatil else ('mor' if veri.gun.sali else '') }}">{{ veri.gun.etiket }}</span>
+      </p>
+    </div>
+    {% if k and k.rol == 'yonetici' %}
+    <form method="post" action="/servis-saatleri/guncelle" class="servis-guncelle-form" data-servis-guncelle>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="donus" value="/servis-saatleri">
+      <button type="submit" class="tus servis-guncelle-tus">{{ ikon('yenile', 'kucuk') }} <span>Bilgileri Güncelle</span></button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if s_durum == 'ok' %}
+  <div class="servis-mesaj ok" role="status">Belediye sitesinden güncellendi{% if request.query_params.get('n') %} ({{ request.query_params.get('n') }} kayıt){% endif %}.</div>
+  {% elif s_durum == 'soguma' %}
+  <div class="servis-mesaj uyari" role="status">Az önce güncellendi; {{ request.query_params.get('kalan', '60') }} saniye sonra tekrar deneyin.</div>
+  {% elif s_durum == 'hata' %}
+  <div class="servis-mesaj hata" role="alert">Belediye sitesinden güncellenemedi: {{ veri.meta.son_hata or 'Bağlantı hatası.' }}{% if sk.var %} Mevcut kayıtlı saatler gösterilmeye devam ediyor.{% endif %}</div>
+  {% elif veri.meta.son_durum == 'hata' and veri.meta.son_hata %}
+  <div class="servis-mesaj uyari" role="status">Son otomatik güncelleme başarısız oldu ({{ veri.meta.son_deneme|tarih }}): {{ veri.meta.son_hata }}</div>
+  {% endif %}
+
+  {% if not sk.var %}
+  <section class="kart servis-bos-sayfa">
+    <h2>Servis saatleri henüz yüklenmedi</h2>
+    <p class="soluk">Veritabanında kayıtlı sefer bulunmuyor.{% if k and k.rol == 'yonetici' %} Yukarıdaki <b>Bilgileri Güncelle</b> düğmesiyle belediye sitesinden çekebilirsiniz.{% else %} Okul yönetimi güncellediğinde saatler burada görünecektir.{% endif %}</p>
+  </section>
+  {% else %}
+
+  <section class="kart servis-ozet-bandi" data-servis-kart data-epoch="{{ sk.epoch }}" data-toki='{{ sk.toki_saatler|tojson }}' data-merkez='{{ sk.merkez_saatler|tojson }}' aria-label="Sıradaki TOKİ Merkez seferleri">
+    <div class="servis-iki">
+      <div class="servis-yon{{ ' aktif' if sk.toki.aktif }}" data-yon="toki">
+        <div class="servis-yon-ad">TOKİ → Merkez (Sıradaki)</div>
+        {% if sk.toki.aktif %}
+        <div class="servis-saat-satir"><b class="servis-saat" data-saat>{{ sk.toki.aktif }}</b><span class="servis-kalan canli" data-kalan>Şu an hareket</span></div>
+        {% elif sk.toki.siradaki %}
+        <div class="servis-saat-satir"><b class="servis-saat" data-saat>{{ sk.toki.siradaki }}</b><span class="servis-kalan" data-kalan>{{ sk.toki.kalan_metin }}</span></div>
+        {% else %}
+        <div class="servis-saat-satir"><b class="servis-saat bitti" data-saat>Bitti</b><span class="servis-kalan" data-kalan>{% if sk.toki.ilk %}Yarın {{ sk.toki.ilk }}{% endif %}</span></div>
+        {% endif %}
+        <div class="servis-devam" data-devam>{% if sk.toki.sonrakiler %}Sonraki: {{ sk.toki.sonrakiler|join(' · ') }}{% elif sk.toki.siradaki %}Günün son seferi{% elif sk.toki.ilk %}İlk sefer {{ sk.toki.ilk }}{% endif %}</div>
+      </div>
+
+      <div class="servis-yon{{ ' aktif' if sk.merkez.aktif }}" data-yon="merkez">
+        <div class="servis-yon-ad">Merkez → TOKİ (Sıradaki)</div>
+        {% if sk.merkez.aktif %}
+        <div class="servis-saat-satir"><b class="servis-saat" data-saat>{{ sk.merkez.aktif }}</b><span class="servis-kalan canli" data-kalan>Şu an hareket</span></div>
+        {% elif sk.merkez.siradaki %}
+        <div class="servis-saat-satir"><b class="servis-saat" data-saat>{{ sk.merkez.siradaki }}</b><span class="servis-kalan" data-kalan>{{ sk.merkez.kalan_metin }}</span></div>
+        {% else %}
+        <div class="servis-saat-satir"><b class="servis-saat bitti" data-saat>Bitti</b><span class="servis-kalan" data-kalan>{% if sk.merkez.ilk %}Yarın {{ sk.merkez.ilk }}{% endif %}</span></div>
+        {% endif %}
+        <div class="servis-devam" data-devam>{% if sk.merkez.sonrakiler %}Sonraki: {{ sk.merkez.sonrakiler|join(' · ') }}{% elif sk.merkez.siradaki %}Günün son seferi{% elif sk.merkez.ilk %}İlk sefer {{ sk.merkez.ilk }}{% endif %}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="servis-sekmeler" role="tablist" aria-label="Servis hatları">
+    <button type="button" class="servis-sekme secili" role="tab" aria-selected="true" aria-controls="hat-merkez-toki" data-hat-sekme="merkez-toki">
+      TOKİ ↔ Merkez
+    </button>
+    <button type="button" class="servis-sekme" role="tab" aria-selected="false" aria-controls="hat-cavundur" data-hat-sekme="cavundur">
+      Çavundur &amp; Çiyni
+    </button>
+  </div>
+
+  <section class="kart servis-panel" id="hat-merkez-toki" role="tabpanel" data-hat-panel="merkez-toki">
+    <div class="servis-alt-sekmeler" role="tablist" aria-label="TOKİ Merkez gün programı">
+      <button type="button" class="servis-hap{{ ' secili' if veri.gun.mt_gun == 'hafta_ici' }}" role="tab" aria-selected="{{ 'true' if veri.gun.mt_gun == 'hafta_ici' else 'false' }}" data-gun-sekme="mt-hi">
+        Hafta İçi ({{ veri.merkez_toki.hafta_ici|length }} sefer)
+      </button>
+      <button type="button" class="servis-hap{{ ' secili' if veri.gun.mt_gun == 'hafta_sonu' }}" role="tab" aria-selected="{{ 'true' if veri.gun.mt_gun == 'hafta_sonu' else 'false' }}" data-gun-sekme="mt-hs">
+        Hafta Sonu &amp; Tatil ({{ veri.merkez_toki.hafta_sonu|length }} sefer)
+      </button>
+    </div>
+
+    {% for kod, liste, aktif_mi in (('mt-hi', veri.merkez_toki.hafta_ici, veri.gun.mt_gun == 'hafta_ici'), ('mt-hs', veri.merkez_toki.hafta_sonu, veri.gun.mt_gun == 'hafta_sonu')) %}
+    <div class="tablo-kap servis-gun-panel" data-gun-panel="{{ kod }}"{% if not aktif_mi %} hidden{% endif %}>
+      <table class="yonetici-tablo servis-tablo">
+        <thead>
+          <tr><th class="servis-col-no">#</th><th>TOKİ Kalkış</th><th>Merkez Kalkış</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+        {% for s in liste %}
+          <tr class="servis-satir durum-{{ s.durum }}">
+            <td class="soluk servis-no">{{ '%02d'|format(s.sira) }}</td>
+            <td class="servis-hucre-saat"><b>{{ s.toki }}</b></td>
+            <td class="servis-hucre-saat">{{ s.merkez }}</td>
+            <td>
+              {% if not aktif_mi %}<span class="soluk kucuk">Planlı</span>
+              {% elif s.durum == 'aktif' %}<span class="etiket yesil">Hareket halinde</span>
+              {% elif s.durum == 'siradaki' %}<span class="etiket mor">Sıradaki · {{ s.kalan_metin }}</span>
+              {% elif s.durum == 'tamamlandi' %}<span class="soluk kucuk">Tamamlandı</span>
+              {% else %}<span class="soluk kucuk">Bekliyor</span>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="bos">Bu program için kayıtlı sefer yok.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    <p class="kucuk soluk servis-dipnot">Merkez'den kalkıştan 5 dakika sonra TOKİ'den hareket eder. Resmî tatillerde hafta sonu programı uygulanır.</p>
+  </section>
+
+  <section class="kart servis-panel" id="hat-cavundur" role="tabpanel" data-hat-panel="cavundur" hidden>
+    {% if veri.gun.tatil %}
+    <div class="servis-mesaj uyari" role="status">Hafta sonu ve resmî tatillerde Çavundur ve Çiyni seferleri yapılmamaktadır.</div>
+    {% endif %}
+    <div class="servis-alt-sekmeler" role="tablist" aria-label="Çavundur ve Çiyni gün programı">
+      <button type="button" class="servis-hap{{ ' secili' if not veri.gun.sali }}" role="tab" aria-selected="{{ 'true' if not veri.gun.sali else 'false' }}" data-gun-sekme="cc-hi">
+        Hafta İçi (Pzt/Çar/Per/Cum)
+      </button>
+      <button type="button" class="servis-hap{{ ' secili' if veri.gun.sali }}" role="tab" aria-selected="{{ 'true' if veri.gun.sali else 'false' }}" data-gun-sekme="cc-sali">
+        Salı Özel ({{ veri.cavundur_ciyni.sali|length }} sefer)
+      </button>
+    </div>
+
+    {% for kod, liste, aktif_mi in (('cc-hi', veri.cavundur_ciyni.hafta_ici, veri.gun.cc_gun == 'hafta_ici'), ('cc-sali', veri.cavundur_ciyni.sali, veri.gun.cc_gun == 'sali')) %}
+    {% set gorunur = (kod == 'cc-sali') if veri.gun.sali else (kod == 'cc-hi') %}
+    <div class="tablo-kap servis-gun-panel" data-gun-panel="{{ kod }}"{% if not gorunur %} hidden{% endif %}>
+      <table class="yonetici-tablo servis-tablo">
+        <thead>
+          <tr><th class="servis-col-no">#</th><th>Kalkış Noktası</th><th>Saat</th><th>Durum</th></tr>
+        </thead>
+        <tbody>
+        {% for s in liste %}
+          <tr class="servis-satir durum-{{ s.durum if aktif_mi else 'planli' }}">
+            <td class="soluk servis-no">{{ '%02d'|format(s.sira) }}</td>
+            <td><span class="servis-durak-etiket yon-{{ s.yon }}">{{ s.yer }}</span></td>
+            <td class="servis-hucre-saat"><b>{{ s.saat }}</b></td>
+            <td>
+              {% if not aktif_mi %}<span class="soluk kucuk">Planlı</span>
+              {% elif s.durum == 'aktif' %}<span class="etiket yesil">Hareket halinde</span>
+              {% elif s.durum == 'tamamlandi' %}<span class="soluk kucuk">Tamamlandı</span>
+              {% else %}<span class="soluk kucuk">{{ s.kalan_metin }} sonra</span>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="bos">Bu program için kayıtlı sefer yok.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    <p class="kucuk soluk servis-dipnot">Salı günleri Kurşunlu pazarı nedeniyle ek seferler düzenlenir. Kış aylarında yol durumuna göre değişiklik olabilir.</p>
+  </section>
+  {% endif %}
+</div>
+<script src="/static/servis.js?v=1" defer></script>
+{% endblock %}

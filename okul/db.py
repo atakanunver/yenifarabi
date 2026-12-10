@@ -1220,12 +1220,36 @@ CREATE TABLE devamsizlik_esik (
 CREATE INDEX devamsizlik_esik_durum ON devamsizlik_esik (durum, olusturma);
 """
 
+# Kurşunlu belediye servis saatleri (servis_saatleri.py): TOKİ ↔ Merkez öncelikli + Çavundur/Çiyni.
+SEMA_V55 = """
+CREATE TABLE servis_saatleri (
+    id             INTEGER PRIMARY KEY,
+    hat            TEXT NOT NULL CHECK (hat IN ('merkez_toki', 'cavundur_ciyni')),
+    gun_grubu      TEXT NOT NULL CHECK (gun_grubu IN ('hafta_ici', 'hafta_sonu', 'sali')),
+    yon            TEXT NOT NULL CHECK (yon IN ('merkez_to_toki', 'toki_to_merkez', 'cavundur', 'ciyni', 'merkez')),
+    kalkis_noktasi TEXT NOT NULL,
+    saat           TEXT NOT NULL,
+    sefer_sira     INTEGER NOT NULL
+);
+CREATE INDEX servis_saatleri_hat_gun ON servis_saatleri (hat, gun_grubu, sefer_sira);
+
+CREATE TABLE servis_meta (
+    id             INTEGER PRIMARY KEY CHECK (id = 1),
+    kaynak_url     TEXT NOT NULL,
+    son_basarili   TEXT,
+    son_deneme     TEXT,
+    son_durum      TEXT CHECK (son_durum IN ('basarili', 'hata')),
+    son_hata       TEXT,
+    guncelleyen_id INTEGER REFERENCES kullanici(id) ON DELETE SET NULL
+);
+"""
+
 GOCLER = [
     SEMA_V1, SEMA_V2, SEMA_V3, SEMA_V4, SEMA_V5, SEMA_V6, SEMA_V7, SEMA_V8, SEMA_V9, SEMA_V10,
     SEMA_V11, SEMA_V12, SEMA_V13, SEMA_V14, SEMA_V15, SEMA_V16, SEMA_V17,
     SEMA_V18, SEMA_V19, SEMA_V20, SEMA_V21, SEMA_V22, SEMA_V23, SEMA_V24, SEMA_V25, SEMA_V26, SEMA_V27, SEMA_V28, SEMA_V29, SEMA_V30, SEMA_V31, SEMA_V32, SEMA_V33, SEMA_V34,
     SEMA_V35, SEMA_V36, SEMA_V37, SEMA_V38, SEMA_V39, SEMA_V40, SEMA_V41, SEMA_V42, SEMA_V43, SEMA_V44,
-    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53, SEMA_V54,
+    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53, SEMA_V54, SEMA_V55,
 ]
 
 
