@@ -129,7 +129,7 @@ export const App: React.FC<{ veri: PanoVeri }> = ({ veri }) => {
         <DogumGunleriSeridi liste={veri.dogum_gunleri ?? []} />
         <DersIzgarasi siniflar={veri.siniflar} saatler={veri.ders_saatleri} satirlar={satirlar}
                       sinifTahta={veri.sinif_tahta} tahtaAcik={durum.tahta_acik}
-                      aktifDersNo={aktif?.no ?? null} onBaslat={onBaslat} />
+                      aktifDersNo={aktif?.no ?? null} onBaslat={onBaslat} nobetciler={veri.nobetciler ?? []} />
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           <SuAn saatler={veri.ders_saatleri} satirlar={satirlar} tahtaAcik={durum.tahta_acik}
                 sinifSayisi={veri.siniflar.length} bugunMu={bugunMu} simdi={simdi} />

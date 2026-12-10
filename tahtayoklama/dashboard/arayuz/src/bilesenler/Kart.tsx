@@ -8,6 +8,7 @@ interface KartProps {
   baslik: string;
   ikon: string;
   vurgu: string;   // ikon rozeti ve arka ışık rengi (#RRGGBB)
+  yan?: React.ReactNode; // başlığın hemen yanı
   sag?: React.ReactNode;
   sira?: number;   // giriş gecikmesi sırası
   className?: string;
@@ -15,7 +16,7 @@ interface KartProps {
 }
 
 // Bento kart: nötr cam; üzerine gelince hafif kalkar, üst kenarı parlar, vurgu renginde arka ışık verir.
-export const Kart: React.FC<KartProps> = ({ baslik, ikon, vurgu, sag, sira = 0, className = '', children }) => (
+export const Kart: React.FC<KartProps> = ({ baslik, ikon, vurgu, yan, sag, sira = 0, className = '', children }) => (
   <motion.section
     initial={{ opacity: 0, y: 14 }}
     animate={{ opacity: 1, y: 0 }}
@@ -36,6 +37,7 @@ export const Kart: React.FC<KartProps> = ({ baslik, ikon, vurgu, sag, sira = 0, 
             <Ikon ad={ikon} className="h-4 w-4" />
           </span>
           <h2 className="truncate text-[15px] font-medium text-white/75 transition-colors duration-200 group-hover:text-white">{baslik}</h2>
+          {yan}
         </div>
         {sag}
       </header>

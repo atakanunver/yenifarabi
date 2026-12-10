@@ -54,6 +54,7 @@ export interface PanoVeri {
   ders_saatleri: DersSaati[];
   ilk_durum: DurumYaniti;
   dogum_gunleri?: DogumGunuOgrenci[];
+  nobetciler?: { yer: string; ad: string }[];
 }
 
 declare global {

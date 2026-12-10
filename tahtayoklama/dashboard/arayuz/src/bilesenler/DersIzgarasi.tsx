@@ -13,9 +13,10 @@ interface DersIzgarasiProps {
   aktifDersNo: number | null;
   onBaslat: (tahtaId: number, sinif: string) => Promise<void>;
   yukleniyor?: boolean;
+  nobetciler?: { yer: string; ad: string }[];
 }
 
-export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAcik, aktifDersNo, onBaslat, yukleniyor = false }: DersIzgarasiProps) {
+export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAcik, aktifDersNo, onBaslat, yukleniyor = false, nobetciler = [] }: DersIzgarasiProps) {
   const bekleyen = useRef(new Set<number>());
   const [bekleyenler, setBekleyenler] = useState<Set<number>>(new Set());
   const satirHaritasi = new Map(satirlar.map((satir) => [`${satir.sinif}\u0000${satir.ders_no}`, satir]));
@@ -35,7 +36,17 @@ export function DersIzgarasi({ siniflar, saatler, satirlar, sinifTahta, tahtaAci
   }
 
   return (
-    <Kart baslik="Ders ızgarası" ikon="takvim" vurgu="#38BDF8" sira={0} className="w-full min-w-0">
+    <Kart baslik="Ders ızgarası" ikon="takvim" vurgu="#38BDF8" sira={0} className="w-full min-w-0"
+          yan={nobetciler.length > 0 && (
+            <p className="m-0 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap pl-2 text-[12.5px] text-white/55" aria-label="Bugünün nöbetçi öğretmenleri">
+              <span className="font-medium text-white/85">Nöbetçi:</span>
+              {nobetciler.map((n) => (
+                <span key={n.yer} className="rounded-full border border-white/15 bg-white/[0.07] px-2.5 py-0.5">
+                  <span className="text-white/45">{n.yer}</span> <span className="text-white">{n.ad}</span>
+                </span>
+              ))}
+            </p>
+          )}>
       {siniflar.length === 0 ? (
         <p className="text-sm text-white/70">Panoda gösterilecek aktif sınıf yok.</p>
       ) : (

@@ -492,6 +492,22 @@ _AYLAR_TR = ("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
              "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
 
 
+OKUL_DB = Path("/home/ata/farabi/okul/veri/okul.db")
+
+
+def _bugun_nobetcileri(db_yolu: Path = OKUL_DB) -> list[dict]:
+    """okul.db `nobetci` tablosundan bugunun nobetcilerini salt-okunur okur (hafta sonu bos)."""
+    gun = zil.simdi_istanbul().date().isoweekday()
+    if gun > 5 or not db_yolu.is_file():
+        return []
+    try:
+        with sqlite3.connect(f"file:{db_yolu}?mode=ro", uri=True, timeout=2) as c:
+            satirlar = c.execute("SELECT yer, ad FROM nobetci WHERE gun = ? ORDER BY rowid", (gun,)).fetchall()
+    except (sqlite3.Error, OSError):
+        return []
+    return [{"yer": yer, "ad": ad} for yer, ad in satirlar]
+
+
 def _yaklasan_dogum_gunleri(gun_sayisi: int = 7, db_yolu: Path = SMSSISTEMI_DB) -> list[dict]:
     """smssistemi.db'den bugun ve yaklasan ogrenci dogum gunlerini salt-okunur okur."""
     if not db_yolu.is_file():
@@ -576,6 +592,7 @@ def _pano_baglami(conn, tarih: str | None) -> dict:
         "ders_saatleri": ders_saatleri,
         "ilk_durum": ilk_durum,
         "dogum_gunleri": _yaklasan_dogum_gunleri(),
+        "nobetciler": _bugun_nobetcileri(),
     }
 
 
