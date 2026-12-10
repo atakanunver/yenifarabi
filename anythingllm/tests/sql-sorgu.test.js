@@ -21,9 +21,9 @@ test("aynı sorgu tekrarlanmaz; dolu sonuç sayacı artırmaz", async (t) => {
   let cagri = 0;
   t.mock.method(okul, "sorgula", async () => (cagri++, { kolonlar: ["a"], satirlar: [[1]] }));
   const a = ajan();
-  assert.equal(await handler.call(a, { sorgu: "SELECT a FROM t" }), "a\n1");
+  assert.match(await handler.call(a, { sorgu: "SELECT a FROM t" }), /^Bugün: [^\n]+\na\n1$/);
   assert.match(await handler.call(a, { sorgu: "select  a from t" }), /zaten çalıştı/);
-  assert.equal(await handler.call(a, { sorgu: "SELECT b FROM t" }), "a\n1");
+  assert.match(await handler.call(a, { sorgu: "SELECT b FROM t" }), /^Bugün: [^\n]+\na\n1$/);
   assert.equal(cagri, 2);
 });
 
@@ -50,4 +50,11 @@ test("aynı WebSocket oturumunda sonraki kullanıcı mesajında sayaç sıfırla
   oturum.chats.push({ from: "agent", content: "bulunamadı" }, { from: "user", content: "ikinci soru" });
   assert.match(await handler.call(a, { sorgu: "SELECT 1" }), /eşleşen kayıt yok/);
   assert.equal(cagri, 3);
+});
+
+test("sonuç metni sunucunun bugünkü tarihini (Europe/Istanbul) taşır; model tarih uydurmaz", () => {
+  const an = new Date("2026-12-09T22:30:00Z"); // İstanbul'da 10 Aralık 01:30
+  assert.equal(okul.bugunSatiri(an), "Bugün: 2026-12-10 Perşembe (dün: 2026-12-09)");
+  assert.match(okul.tabloMetni({ kolonlar: ["a"], satirlar: [[1]] }), /^Bugün: \d{4}-\d{2}-\d{2} /);
+  assert.match(okul.tabloMetni({ kolonlar: ["a"], satirlar: [] }), /^Bugün: .*\n.*eşleşen kayıt yok/);
 });

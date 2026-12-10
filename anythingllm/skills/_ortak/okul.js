@@ -40,12 +40,19 @@ async function sorgula(sorgu, ayar, azamiSatir) {
   return veri; // {kolonlar, satirlar, kesildi}
 }
 
+// Tarih modelin tahminine bırakılmaz: her sonuç sunucunun İstanbul tarihini taşır.
+function bugunSatiri(an = new Date()) {
+  const gun = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(d);
+  const ad = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long" }).format(an);
+  return `Bugün: ${gun(an)} ${ad} (dün: ${gun(new Date(an.getTime() - 864e5))})`;
+}
+
 function tabloMetni(veri, azamiKarakter = 12000) {
   if (!veri.satirlar.length)
-    return "Sorgu çalıştı, eşleşen kayıt yok. Bu sonuç kesin: ara() büyük/küçük harf ve Türkçe karakter duyarsızdır; aynı aramayı başka yazımla (LIKE, büyük harf vb.) tekrarlama, kullanıcıya bulunamadığını söyle.";
+    return bugunSatiri() + "\nSorgu çalıştı, eşleşen kayıt yok. Bu sonuç kesin: ara() büyük/küçük harf ve Türkçe karakter duyarsızdır; aynı aramayı başka yazımla (LIKE, büyük harf vb.) tekrarlama, kullanıcıya bulunamadığını söyle.";
   const satirlar = [veri.kolonlar.join(" | ")];
   for (const s of veri.satirlar) satirlar.push(s.map((h) => (h === null || h === undefined ? "" : String(h))).join(" | "));
-  let metin = satirlar.join("\n");
+  let metin = bugunSatiri() + "\n" + satirlar.join("\n");
   if (metin.length > azamiKarakter) metin = metin.slice(0, azamiKarakter) + "\n…(çıktı kısaltıldı; sorguyu daraltın)";
   if (veri.kesildi) metin += `\n(Yalnızca ilk ${veri.satirlar.length} satır gösterildi; LIMIT/WHERE ile daraltın.)`;
   return metin;
@@ -99,4 +106,4 @@ function dosyaKutuphanesi() {
   return require(path.join(SUNUCU, "utils/agents/aibitat/plugins/create-files/lib.js"));
 }
 
-module.exports = { sorgula, tabloMetni, guvenliDosyaAdi, xlsxBuffer, pdfBuffer, dosyaKutuphanesi, fs };
+module.exports = { sorgula, bugunSatiri, tabloMetni, guvenliDosyaAdi, xlsxBuffer, pdfBuffer, dosyaKutuphanesi, fs };

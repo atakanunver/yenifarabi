@@ -26,7 +26,7 @@ import kulupler
 
 _YASAK_PG_TABLOLARI = {"ayar", "denetim", "goruntu_surum"}
 _YASAK_PG_SUTUN = re.compile("sifre|parola|token|jeton|hash|anahtar")
-YOKLAMA_TABLOLARI = ("yoklama_onbellek", "kulup_yoklama", "dyk_yoklama")
+YOKLAMA_TABLOLARI = ("yoklama_onbellek", "kulup_yoklama", "dyk_yoklama", "etut_yoklama")
 SMS_TABLOLARI = ("kisiler", "siniflar", "gonderimler")  # smssistemi.db (rehber + gönderim kayıtları)
 TC_TABLOLARI = ("tc_kimlik",)
 OSYM_KAYNAKLARI = {  # Atos tablo adı → osym veri tabanındaki ilişki (osym_ro yalnızca bunlara SELECT yapabilir)

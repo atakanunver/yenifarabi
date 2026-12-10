@@ -311,5 +311,13 @@ class TestSmsTc(unittest.TestCase):
     def test_tc_dizin_yoksa_bos(self):
         self.assertEqual(os_.tc_tablosu("/yok/yok")["tc_kimlik"][1], [])
 
+
+class TestYoklamaTablolariEsit(unittest.TestCase):
+    """Yazma yolundaki her yoklama tablosu Atos'a da açık olmalı (2026-12-10: etut_yoklama unutulmuştu)."""
+
+    def test_yazilan_her_yoklama_tablosu_sorgulanabilir(self):
+        import yoklayici
+        self.assertEqual(set(os_.YOKLAMA_TABLOLARI), set(yoklayici._TABLOLAR))
+
 if __name__ == "__main__":
     unittest.main()

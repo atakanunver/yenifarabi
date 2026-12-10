@@ -32,6 +32,7 @@ tc_kimlik(sinif, okul_no, ogrenci_ad_soyad, ogrenci_tc, anne_ad_soyad, anne_tc, 
 ogrenci_genis(okul_no, ad_soyad, sinif, cinsiyet, aktif, dogum_tarihi, telefon, ogrenci_tc, anne_ad_soyad, anne_tc, anne_telefon, baba_ad_soyad, baba_tc, baba_telefon)  -- öğrenci+sınıf+TC+veli birleşimi geniş tablo (öğrencinin/velinin TC veya veli telefonu sorulduğunda doğrudan bunu kullan)
 kulup_yoklama(yoklama_onbellek ile aynı kolonlar; sinif = kulüp kodu)
 dyk_yoklama(yoklama_onbellek ile aynı kolonlar; sinif = DYK kodu, örn. 'DYK-11-COGRAFYA'; ders_no 1 ya da 3)
+etut_yoklama(yoklama_onbellek ile aynı kolonlar; sinif = etüt kodu 'ETUT-9A')  -- ETÜT yoklaması (DYK ve 'hedef' dersleri DEĞİL); 'etüde kimler gelmedi' = bu tablo, json_each(yok_isimleri). Kayıt yoksa 'o gün etüt yoklaması yok' de
 dyk_program(sinif_grubu '11'|'12', derslik '10-A'|'12-B', gun 1..6 (6=Cumartesi), gun_adi, baslangic, bitis, kod, ders, ogretmen, ders_no)  -- DYK kursunun haftalık programı; ders_programi'nda YOKTUR (hafta içi 16:00-17:30, cumartesi 09:00-12:10)
 dyk_ogrenci(kod, sinif_grubu, derslik, ders, ogretmen, okul_no, ad_soyad)  -- DYK ders listelerindeki öğrenciler (sınıfı: okul_no ile ogrenci_genis)
 ÖSYM/YKS (mezun öğrencilerin yerleşme verisi; tc_kimlik ile birleşir, ad için `ara(ad_soyad,'ayşe')`):
@@ -75,7 +76,7 @@ farabi_* (farabi_soru_log, farabi_tahta_durum, farabi_yks_gosterim, farabi_metri
 WHERE y.durum='alindi'`; öğretmenin dersleri için `ogretmen_programi` (ad: `ara(ogretmen,'ayşe')`; aynı ad birden çok öğretmende olabilir);
 öğretmenin telefonu/görevi için `LEFT JOIN personel p ON p.id = ogretmen_programi.personel_id` (adla JOIN etme, ad sırası farklıdır).
 Sınıfın dersi için `ders_programi.sinif_id = sinif.id`. Bir sınıfın
-o hafta işleyeceği kazanım için `sinif.seviye = kazanim.seviye` ve hafta_baslangic <= bugün < sonraki hafta kullan. Bugünün tarihi mesajdaki <baglam> bloğundadır, kendin tahmin etme.
+o hafta işleyeceği kazanım için `sinif.seviye = kazanim.seviye` ve hafta_baslangic <= bugün < sonraki hafta kullan. Bugünün tarihi: `SELECT tarih, gun_adi FROM simdi`; 'dün' = date(simdi.tarih,'-1 day'). Tarihi ASLA tahmin etme.
 Ders programı yalnızca hafta içi (gun 1-5) vardır. En fazla 200 satır döner.
 
 Örnekler (olduğu gibi çalışır; bu tablolara ek JOIN gerekmez):

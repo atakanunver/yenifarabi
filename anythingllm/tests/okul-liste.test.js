@@ -18,7 +18,7 @@ function sahteFetch(t, sonuc, status = 200) {
 
 test("metin varsayılandır ve istek yalnız liste parametrelerini içerir", async (t) => {
   const fetch = sahteFetch(t, veri);
-  assert.equal(await handler.call(agent, { tur: "sinif", sinif: "9-A", dosya_adi: "liste" }), "Sınıf\n9-A");
+  assert.match(await handler.call(agent, { tur: "sinif", sinif: "9-A", dosya_adi: "liste" }), /^Bugün: [^\n]+\nSınıf\n9-A$/);
   const [url, istek] = fetch.mock.calls[0].arguments;
   assert.equal(url, agent.runtimeArgs.OKUL_API_URL);
   assert.equal(istek.method, "POST");
