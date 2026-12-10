@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Sosyal medya izni olmayanlar — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>{{ ikon('kamera') }} Sosyal medya izni olmayanlar</h1>
+<p class="soluk">Toplam <b>{{ kayitlar|length }}</b> öğrenci. Velilerden biri izin vermediyse öğrenci bu listede yer alır; bu öğrencilerin fotoğraf ve videoları okul hesaplarında paylaşılmaz.</p>
+<p class="soluk kucuk yazdirma-gizle">Yazdırmak için tarayıcının yazdır komutunu (Ctrl+P) kullanın.</p>
+<section class="kart">
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Sınıf</th><th>No</th><th>Ad Soyad</th><th>Reddeden veli</th><th>Tarih</th></tr></thead>
+    <tbody>
+    {% for o in kayitlar %}<tr><td>{{ o.sinif }}</td><td>{{ o.okul_no }}</td><td>{{ o.ad_soyad }}</td><td>{{ o.reddeden }}</td><td class="kucuk">{{ o.tarih|tarih }}</td></tr>
+    {% else %}<tr><td colspan="5" class="bos">İzni olmayan öğrenci yok.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<p class="kucuk yazdirma-gizle"><a href="/yonetici">← Okul özeti</a></p>
+{% endblock %}

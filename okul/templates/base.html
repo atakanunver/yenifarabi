@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 {% if cam_aktif %}<script>try{var m=localStorage.getItem("smual_mod");if(m==="acik"||m==="koyu")document.documentElement.setAttribute("data-mod",m);}catch(_){}</script>{% endif %}
 <link rel="stylesheet" href="/static/cam-tema.css?v=20261115c">
-<link rel="stylesheet" href="/static/okul.css?v=38">
+<link rel="stylesheet" href="/static/okul.css?v=39">
 <link rel="stylesheet" href="/static/temalar.css?v=3">
 {% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=2">{% endif %}
 <link rel="stylesheet" href="/static/cam-okul.css?v=20261202">
@@ -113,6 +113,16 @@
 </div>
 {% endif %}
 {% if k and not k.sifre_degismeli and k.rol == 'yonetici' and request.url.path == '/yonetici' %}
+<div class="kart ui-dilek-kart">
+  <a class="ui-satir" href="/yonetici/sosyal-medya-izni">
+    <span class="ui-satir-ikon">{{ ikon('kamera') }}</span>
+    <span class="ui-satir-govde">
+      <span class="ui-satir-baslik">Sosyal medya izni olmayanlar</span>
+      <span class="ui-satir-alt">Veli izni olmayan öğrencilerin listesi</span>
+    </span>
+    <span class="ui-satir-sag"><span class="sayi-rozet">{{ sosyal_izinsiz|default(0) }} öğrenci</span>{{ ikon('ok-sag', 'kucuk') }}</span>
+  </a>
+</div>
 <div class="kart ui-dilek-kart">
   <a class="ui-satir" href="/yonetici/kutu">
     <span class="ui-satir-ikon">{{ ikon('kutu') }}</span>

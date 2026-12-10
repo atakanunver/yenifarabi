@@ -17,6 +17,7 @@ import acil
 import izin
 import kutu
 import sohbet
+import sosyal_medya_izin
 from ayarlar import AYAR, KOK
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
@@ -283,6 +284,20 @@ def _dyk_izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
+def _sosyal_izinsiz(request: Request, k) -> int:
+    """Yönetici ana sayfasındaki 'Sosyal medya izni olmayanlar' rozeti; hata sayfayı bozmaz."""
+    if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
+        return 0
+    try:
+        c = db.baglanti()
+        try:
+            return sosyal_medya_izin.izinsiz_sayi(c)
+        finally:
+            c.close()
+    except Exception:  # noqa: BLE001 — sayaç isteğe bağlıdır
+        return 0
+
+
 def _etut_izin_bekleyen(request: Request, k) -> int:
     """Yönetici ana sayfasındaki 'Etüd izin talepleri' rozeti; hata sayfayı bozmaz."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
@@ -307,6 +322,7 @@ def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("izin_bekleyen", _izin_bekleyen(request, ctx["k"]))
     ctx.setdefault("dyk_izin_bekleyen", _dyk_izin_bekleyen(request, ctx["k"]))
     ctx.setdefault("etut_izin_bekleyen", _etut_izin_bekleyen(request, ctx["k"]))
+    ctx.setdefault("sosyal_izinsiz", _sosyal_izinsiz(request, ctx["k"]))
     ctx["csrf"] = getattr(request.state, "csrf", "")
     ctx.setdefault("bugun_gun", GUNLER[zaman.simdi().weekday()])
     return TEMPLATES.TemplateResponse(request, sablon, ctx, status_code=status_code)

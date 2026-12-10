@@ -1177,12 +1177,25 @@ CREATE TABLE etut_ogrenci (ogrenci_id INTEGER PRIMARY KEY REFERENCES ogrenci(id)
 INSERT INTO etut_ogrenci (ogrenci_id) SELECT id FROM ogrenci WHERE sinif LIKE '12-%';
 """
 
+# v52 (2026-12-10): Sosyal medya görsel izni (veli başına). Satır yoksa izin VAR; herhangi bir velide izin=0 → öğrenci İZİNSİZ.
+SEMA_V52 = """
+CREATE TABLE sosyal_medya_izin (
+    ogrenci_id INTEGER NOT NULL REFERENCES ogrenci(id) ON DELETE CASCADE,
+    veli_id INTEGER NOT NULL REFERENCES kullanici(id),
+    izin INTEGER NOT NULL CHECK (izin IN (0,1)),
+    kaynak TEXT NOT NULL DEFAULT 'veli',
+    guncelleme TEXT NOT NULL,
+    PRIMARY KEY (ogrenci_id, veli_id)
+);
+CREATE INDEX sosyal_medya_izin_durum ON sosyal_medya_izin(ogrenci_id, izin);
+"""
+
 GOCLER = [
     SEMA_V1, SEMA_V2, SEMA_V3, SEMA_V4, SEMA_V5, SEMA_V6, SEMA_V7, SEMA_V8, SEMA_V9, SEMA_V10,
     SEMA_V11, SEMA_V12, SEMA_V13, SEMA_V14, SEMA_V15, SEMA_V16, SEMA_V17,
     SEMA_V18, SEMA_V19, SEMA_V20, SEMA_V21, SEMA_V22, SEMA_V23, SEMA_V24, SEMA_V25, SEMA_V26, SEMA_V27, SEMA_V28, SEMA_V29, SEMA_V30, SEMA_V31, SEMA_V32, SEMA_V33, SEMA_V34,
     SEMA_V35, SEMA_V36, SEMA_V37, SEMA_V38, SEMA_V39, SEMA_V40, SEMA_V41, SEMA_V42, SEMA_V43, SEMA_V44,
-    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51,
+    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52,
 ]
 
 

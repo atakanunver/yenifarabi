@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Sosyal Medya Görsel İzni — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>{{ ikon('kamera') }} Sosyal Medya Görsel İzni</h1>
+<p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }})</p>
+{% if kaydedildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Tercihiniz kaydedildi.</p>{% endif %}
+
+<section class="kart">
+  <h2>Bilgilendirme</h2>
+  <ul>
+    <li><b>Amaç:</b> Okulumuzdaki eğitim-öğretim etkinliklerinin tanıtılması.</li>
+    <li><b>Paylaşıldığı yerler:</b> Okulun internet sitesi ve okulun resmî sosyal medya hesapları.</li>
+    <li><b>Saklama süresi:</b> Eğitim-öğretim yılı süresince veya izin geri alınana kadar.</li>
+    <li><b>Erişim:</b> Görseller okul yönetimi tarafından yönetilir.</li>
+    <li>İzninizi istediğiniz zaman bu sayfadan geri alabilirsiniz.</li>
+    <li>Kişisel verileriniz 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında işlenir.</li>
+  </ul>
+</section>
+
+{% if durum.diger_ret %}<div class="kart uyari" role="alert">{{ ikon('uyari', 'kucuk') }} Diğer veli izin vermediği için öğrenci izinsiz listesinde kalır.</div>{% endif %}
+
+<form class="kart" method="post" action="/veli/sosyal-medya-izni">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogr" value="{{ cocuk.id }}">
+  <label class="sik"><input type="checkbox" name="izin" value="1"{% if durum.izin %} checked{% endif %}> Çocuğum {{ cocuk.ad_soyad }}'ın fotoğraf ve videolarının okulun resmî sosyal medya hesaplarında ve internet sitesinde paylaşılmasına izin veriyorum</label>
+  {% if durum.guncelleme %}<p class="soluk kucuk">Son değiştirme: {{ durum.guncelleme|tarih }}</p>{% endif %}
+  <div class="tuslar"><button class="tus tam veli-tus">Kaydet</button></div>
+</form>
+<p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
+{% endblock %}
