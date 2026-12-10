@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 52 göç adımı (V50 = DYK veli izni, V51 = etüd izni + etüd listesi, V52 = sosyal medya görsel izni))
+- Veritabanı: SQLite WAL (`veri/okul.db`, 53 göç adımı (V50 = DYK veli izni, V51 = etüd izni + etüd listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi))
 
 ## Komutlar
 ```bash
@@ -19,6 +19,7 @@ venv/bin/python -m pytest tests/test_odevler.py -q        # tek test dosyası
 venv/bin/python -m pytest tests/test_odevler.py::test_adi -q  # tek test
 sudo systemctl restart farabi-okul                        # üretime alma
 journalctl -u farabi-okul.service -f                      # canlı loglar
+../.venv-tools/bin/ruff check <dosya>                     # lint (F821/F811/F632 sıfır olmalı)
 ```
 - Testler izoledir: `tests/conftest.py` (autouse) `AYAR` yollarını/anahtarlarını `tmp_path`'e ve boşa çeker; gerçek SMS/Telegram/internet tetiklenmez. Yeni dış uç/anahtar eklersen oraya da ekle.
 - İlk yönetici oluşturma: `venv/bin/python scripts/yonetici_olustur.py "Ad Soyad" kullanici_adi`
@@ -40,6 +41,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `dyk_izin.py` | DYK (kurs) veli izin talebi; `izin.py`'den AYRI tablo, takvim günü sayar, push/Telegram sabit metin; tahtaya `dyk_izinler.json` olarak yansır (V50) |
 | `etut_izin.py` | Etüd veli izin talebi (DYK'nın eşi, AYRI tablo) + etüd öğrenci listesi `etut_ogrenci` (V51, ilk içerik 12. sınıflar); liste dashboard `/admin/etut` ekranından `/api/etut-ogrenciler` (LAN + `X-Izin-Anahtar`) ile yönetilir; tahta yoklamasına bağlı DEĞİL |
 | `sosyal_medya_izin.py` | Sosyal medya görsel izni (V52, veli başına `sosyal_medya_izin`): satır yoksa izin VAR, herhangi bir velinin reddi öğrenciyi İZİNSİZ yapar; veli `/veli/sosyal-medya-izni`, yönetici `/yonetici/sosyal-medya-izni` (ana sayfada dilek kutusunun üstünde sayılı kart) |
+| `nobetci.py` & `kaynaklar/kurs.py` | Haftalık nöbetçi çizelgesi (`nobetci`, V53; ana kaynak okul.db, `scripts/nobetci_yukle.py` ile JSON'dan yüklenir, adlar repoya yazılmaz) ve DYK kurs programı (`dyk.json` salt-okunur); yönetici `/yonetici/program` ekranı ders programı (tüm sınıflar) + kurs + nöbetçiyi gösterir |
 | `denemeler.py` | Deneme sınavı sonuçlarının analizi, karneler ve gelişim raporları |
 | `analitik.py` | Anonim kullanıcı etkileşim sayaçları (içerik/IP saklanmaz) |
 | `push.py` | Web Push bildirimleri (VAPID anahtarlı, ad/içerik taşımayan sabit şablonlar) |
