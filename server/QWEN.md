@@ -1,0 +1,18 @@
+# Server (farabi-api): merkezi eğitim API'si, port 8000
+- Tahtaların eğitsel sorguları (kitap, YKS, kazanım, PDF), Atos/WebUI, tahta nabızları.
+- FastAPI + Uvicorn; PostgreSQL (`farabi`).
+- Test: `venv/bin/python -m pytest tests/ -q`; tek dosya: `venv/bin/python -m pytest tests/test_icerik.py -q`
+- Yerel: `venv/bin/uvicorn main:app --reload --port 8000`
+- Restart: `sudo systemctl restart farabi-api.service` (canlı kod restart ile yayına girer; hafta içi 08:00-17:00 yasak).
+- Harita:
+  - `main.py`: giriş, yaşam döngüsü, `/health`, router montajı, `RAG_AKTIF=False`
+  - `auth.py`: tahta `X-Farabi-Board-Key` (`dogrula_tahta`), WebUI anahtarı
+  - `icerik.py`, `yks.py`, `kazanim.py`: kitap/PDF, YKS, kazanım sorguları
+  - `proxy.py`: Ollama `farabi` yönlendirmesi
+  - `client_durum.py`, `db.py`
+- Kurallar:
+  - `/api/egitim/*` rotaları `X-Farabi-Board-Key` ister.
+  - Yanıt şemaları (`status`, `answer`, `sources`, `request_id`) bozulmaz; tahta istemcisi buna bağlı.
+  - LLM çağrıları yerel Ollama'ya gider, `think: false`; öğrenci verisi harici LLM'e gitmez, loglarda isim tutulmaz.
+  - RAG kalıcı iptal; yeniden açma önerilmez.
+- Ayrıntı gerekirse `AGENTS.md`'yi (veya CLAUDE.md) read_file ile oku.

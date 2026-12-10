@@ -1,0 +1,12 @@
+# Farabi monoreposu: ortak kurallar
+- Okul ekosistemi (yoklama, SMS, portal, sınav, tahta). Her servis systemd ile koşar, Docker yok. /home/ata/farabi CANLI: master kodu servis dizininden doğrudan çalışır.
+- Servis tablosu (port) AGENTS.md §2'de; başlıca: farabi-api 8000 (server/), farabi-yoklama-dashboard 80, farabi-smssistemi 8020, farabi-okul 9090.
+- Test: alt projenin kendi komutu (ör. server: `venv/bin/python -m pytest tests/ -q`; dashboard: `venv/bin/python -m unittest discover -p 'test_*.py'`, pytest YOK). Kökte ortak test yok.
+- Lint: `.venv-tools/bin/ruff check <dosya>`; F821/F811/F632 sıfır olmalı.
+- Restart: hafta içi 08:00-17:00 TR tahta/okul servislerini (farabi-api, farabi-yoklama-dashboard dahil) yeniden başlatma. Cumartesi 13:00'dan Pazar sonuna kadar serbest.
+- Repo PUBLIC: `.env`, `gizli.json`, `config/*gizli*`, token, şifre ve öğrenci/veli verisi commit edilmez, koda yazılmaz.
+- Cerrahi değişiklik: yalnız gerekli satır. Yeni harici bağımlılık ekleme. Tahta istemcisi (`client`, `tahta_istemci.py`, `yoklama.py`) ve servis HTTP/JSON sözleşmelerinin geriye dönük uyumunu koru.
+- RAG kalıcı iptal (server `RAG_AKTIF=False`), otomatik soru üretimi kapalı; geri açma önerme.
+- `git sparse-checkout set/reapply` ASLA çalıştırılmaz.
+- Değişiklikten sonra ilgili testi çalıştır, sonucu gör; `journalctl -u <servis> -n 30` ile başlangıcı doğrula.
+- Ayrıntı gerekirse `AGENTS.md`'yi read_file ile oku.

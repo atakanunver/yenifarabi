@@ -1,0 +1,16 @@
+# Tahta yoklama: tahta GUI + tahta istemcisi + dashboard (port 80)
+- Akıllı tahta yoklama (PyQt6 `yoklama.py`), arka plan `tahta_istemci.py` (`systemd --user`), panel `dashboard/` (FastAPI, port 80).
+- Dashboard test: `cd tahtayoklama/dashboard && venv/bin/python -m unittest discover -p 'test_*.py'` (unittest, pytest YOK)
+- Tek test: `venv/bin/python -m unittest test_uzaktan_ekran -v`
+- Tahta GUI test (farabi kökünden): `QT_QPA_PLATFORM=offscreen python3 -m pytest tahtayoklama/test_yoklama.py -q`
+- Yerel dashboard: `venv/bin/uvicorn app:app --reload --port 8099`
+- Harita:
+  - `yoklama.py`: tahta GUI; durum `data/kayitlar/` ve `data/roster/` JSON dosyaları; teneffüste kayıt kilitli
+  - `tahta_istemci.py`: `/api/v1/tahta/*`, SHA-256 hash kontrollü kayıt aktarımı, 60 sn nabız
+  - `dashboard/`: yönetim paneli; `veri/yoklama_pano.db` (SQLite)
+- Kurallar:
+  - Dashboard restart: hafta içi 08:00-17:00 TR YASAK; Cmt 13:00-Paz serbest.
+  - `tahta_istemci.py` ve `yoklama.py` sınıf tahtalarında çalışır; geriye dönük uyum korunur.
+  - Atos'a yeni tablo: `dashboard/okul_sql.py` izin listesi + `anythingllm/sema_aciklamasi.txt` + `anythingllm/kur_yetenekler.sh`; yoklama tabloları `yoklayici._TABLOLAR` ile aynı olmalı (test var).
+  - Tahta token'ı sunucuda yalnız SHA-256 hash olarak tutulur; `istemci.json` commit edilmez.
+- Ayrıntı gerekirse `AGENTS.md`'yi (veya CLAUDE.md) read_file ile oku.

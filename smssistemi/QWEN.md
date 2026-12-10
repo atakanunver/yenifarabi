@@ -1,0 +1,19 @@
+# SMS sistemi: farabi-smssistemi, port 8020
+- Toplu/kişisel SMS, devamsızlık ve doğum günü otomasyonları; GSM modem Müdür PC proxy köprüsü üzerinden.
+- FastAPI + Jinja2; SQLite WAL `veri/smssistemi.db`; pano DB'si salt-okunur.
+- Test: `venv/bin/python -m pytest -q`; tek dosya: `venv/bin/python -m pytest test_db.py -q`
+- Yerel: `venv/bin/uvicorn app:app --reload --port 8020`
+- Restart: `sudo systemctl restart farabi-smssistemi` (hafta içi 08:00-17:00 yasak)
+- Harita:
+  - `app.py`: rotalar, lifespan döngüleri
+  - `sms_gonderici.py`: Huawei LTE istemcisi, gönderim iş parçacığı
+  - `gonderim.py`: numara doğrulama, normalizasyon, UCS2/7-bit
+  - `yoklama_mantik.py`, `otomasyon.py`, `dogum_*.py`: otomasyon mantığı
+  - `arac_api.py` (`X-Sms-Arac-Key`), `panel_api.py` (`X-Sms-Panel-Key`), `db.py`, `auth.py`
+- Kurallar:
+  - İki adımlı gönderim: taslak, onay, sonra gönderim; günlük alıcı sınırı 500.
+  - Fail-closed yoklama: yalnız `durum == 'alindi'` sınıflar işlenir.
+  - Gün/ders bazlı idempotency; aynı gün otomatik SMS ikinci kez gitmez.
+  - `config/{gizli,modem,arac,panel,sso}.json` ve `veri/` commit edilmez; telefon ve ad loga yazılmaz.
+  - `/rehber` ve doğum tarihi yazma uçları 410 Gone; veri `okul_ana` ve Yoklama panelinden yönetilir.
+- Ayrıntı gerekirse `AGENTS.md`'yi (veya CLAUDE.md) read_file ile oku.

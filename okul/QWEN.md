@@ -1,0 +1,19 @@
+# Dijital Okul portalı (okul/): farabi-okul, port 9090
+- Mobil okul portalı (öğrenci/veli/öğretmen/yönetici); smual.app (Cloudflare Tunnel). FastAPI + Jinja2 + SQLite WAL.
+- Test: `venv/bin/python -m pytest -q`; tek dosya: `venv/bin/python -m pytest tests/test_odevler.py -q`
+- Yerel: `venv/bin/uvicorn app:app --host 127.0.0.1 --port 9090`
+- Lint: `../.venv-tools/bin/ruff check <dosya>`
+- Harita:
+  - `app.py`: giriş, router montajı
+  - `deps.py`: db_conn, mevcut_kullanici, rol(*roller), render(), CSRF
+  - `db.py`: `GOCLER` göç listesi; mevcut göç DEĞİŞMEZ, yeni göç `V<N+1>` olarak sona eklenir
+  - `yetki.py`: yetki tek merkezde; kendi WHERE filtreni yazma
+  - Zaman: `zaman.simdi()`, `datetime.now()` değil.
+- Kurallar:
+  - `config/gizli.json` commit edilmez (repo PUBLIC).
+  - `okul/` dosyaları CRLF olabilir; Python ile yazarken `newline=''`.
+  - POST rotalarında `deps.rol(..., post=True)` (CSRF) zorunlu.
+  - Şablon/CSS/JS değişince `base.html` içindeki `?v=` ve `sw.js` `SURUM` artırılır.
+  - Restart: `sudo systemctl restart farabi-okul`; hafta içi 08:00-17:00 yasak.
+- Bilgi Arenası (okul.db) ≠ Sınıf Arenası (arenasinif); birbirine bağlanmaz.
+- Ayrıntı gerekirse `AGENTS.md`'yi (veya CLAUDE.md) read_file ile oku.
