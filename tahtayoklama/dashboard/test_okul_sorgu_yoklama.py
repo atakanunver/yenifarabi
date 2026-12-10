@@ -63,7 +63,7 @@ class TestGetYoklama(unittest.TestCase):
 
     def test_kayit_yoksa_acik_satir(self):
         r = sorgu.get_yoklama("etut", "dün", tablolar=self.t)
-        self.assertEqual(r["satirlar"], [["2026-12-09", "", "bu tarihte etüt yoklaması kaydı yok", "", ""]])
+        self.assertEqual(r["satirlar"], [["2026-12-09", "", "bu tarihte etüt yoklaması kaydı yok (yoklama alınmamış; kimin gelip gelmediği BİLİNMİYOR)", "", ""]])
 
     def test_etut_grubu_sinif_adiyla_bulunur(self):
         self.assertEqual(len(sorgu.get_yoklama("etut", "10.12.2026", "9-A", tablolar=self.t)["satirlar"]), 3)

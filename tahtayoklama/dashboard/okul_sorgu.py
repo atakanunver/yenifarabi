@@ -180,7 +180,7 @@ def get_yoklama(kapsam=None, tarih=None, sinif=None, *, tablolar=None):
     sonuc["kolonlar"] = ["Tarih", "Grup", "Sonuç", "Ad Soyad", "Dersler"]
     sonuc["satirlar"] = [[t, g, s_, a_, ",".join(map(str, sorted(d)))]
                          for (t, g, s_, a_), d in sorted(gruplar.items(), key=lambda x: (sira[x[0][1]], onem.get(x[0][2], 2), x[0][3]))] or [
-        [gun, sinif or "", f"bu tarihte {ad.lower()} yoklaması kaydı yok", "", ""]]
+        [gun, sinif or "", f"bu tarihte {ad.lower()} yoklaması kaydı yok (yoklama alınmamış; kimin gelip gelmediği BİLİNMİYOR)", "", ""]]
     sonuc["satir_sayisi"] = len(sonuc["satirlar"])
     gelmedi = sum(s[2] == "gelmedi" for s in sonuc["satirlar"])
     izinli = sum(s[2] == "izinli" for s in sonuc["satirlar"])
