@@ -38,6 +38,8 @@ SABLONLAR = {
     "izin_sonuc": ("Dijital Okul", "İzin talebiniz yanıtlandı.", "/veli/izin"),
     "devamsizlik_mektup": ("Dijital Okul", "Resmî devamsızlık mektubunuz eklendi.", "/ogrenci/devamsizlik"),
     "devamsizlik_mektup_veli": ("Dijital Okul", "Öğrencinizin resmî devamsızlık mektubu eklendi.", "/veli/devamsizlik"),
+    "devamsizlik_bilgi": ("Dijital Okul", "Öğrenciniz hakkında okuldan bir devamsızlık bilgilendirmesi var.", "/veli/devamsizlik"),
+    "devamsizlik_tebligat": ("Dijital Okul", "Öğrencinizin devamsızlığı hakkında resmî bir bildirim var.", "/veli/devamsizlik"),
 }
 AZAMI_ABONELIK = 10  # kullanıcı başına cihaz
 AZAMI_HATA = 5  # ardışık geçici hatadan sonra abonelik silinir

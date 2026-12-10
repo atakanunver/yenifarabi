@@ -1200,12 +1200,32 @@ CREATE TABLE nobetci (
 );
 """
 
+# Özürsüz devamsızlık eşikleri (devamsizlik_takip.py): 2 art arda gün, 5/15/25. gün tebligatı, 10,5 gün kritik eşik.
+# ref: '2gun' için ikinci günün tarihi, diğerleri için ''. durum: bekliyor (yönetici onayı) → gonderildi → teslim; yoksayildi.
+SEMA_V54 = """
+CREATE TABLE devamsizlik_esik (
+    id            INTEGER PRIMARY KEY,
+    ogrenci_id    INTEGER NOT NULL REFERENCES ogrenci(id) ON DELETE CASCADE,
+    ogretim_yili  TEXT NOT NULL,
+    esik          TEXT NOT NULL CHECK (esik IN ('2gun','5gun','15gun','25gun','10_5gun')),
+    ref           TEXT NOT NULL DEFAULT '',
+    ozursuz_gun   REAL NOT NULL DEFAULT 0,
+    durum         TEXT NOT NULL DEFAULT 'bekliyor' CHECK (durum IN ('bekliyor','gonderildi','teslim','yoksayildi')),
+    teslim_turu   TEXT CHECK (teslim_turu IN ('elden','posta')),
+    olusturma     TEXT NOT NULL,
+    gonderim      TEXT,
+    teslim        TEXT,
+    UNIQUE (ogrenci_id, ogretim_yili, esik, ref)
+);
+CREATE INDEX devamsizlik_esik_durum ON devamsizlik_esik (durum, olusturma);
+"""
+
 GOCLER = [
     SEMA_V1, SEMA_V2, SEMA_V3, SEMA_V4, SEMA_V5, SEMA_V6, SEMA_V7, SEMA_V8, SEMA_V9, SEMA_V10,
     SEMA_V11, SEMA_V12, SEMA_V13, SEMA_V14, SEMA_V15, SEMA_V16, SEMA_V17,
     SEMA_V18, SEMA_V19, SEMA_V20, SEMA_V21, SEMA_V22, SEMA_V23, SEMA_V24, SEMA_V25, SEMA_V26, SEMA_V27, SEMA_V28, SEMA_V29, SEMA_V30, SEMA_V31, SEMA_V32, SEMA_V33, SEMA_V34,
     SEMA_V35, SEMA_V36, SEMA_V37, SEMA_V38, SEMA_V39, SEMA_V40, SEMA_V41, SEMA_V42, SEMA_V43, SEMA_V44,
-    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53,
+    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53, SEMA_V54,
 ]
 
 

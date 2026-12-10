@@ -55,6 +55,7 @@ class Ayarlar:
     izin_sms_telefon: str = ""
     telegram_token: str = ""
     telegram_sohbet: str = ""
+    devamsizlik_2gun_bildir: bool = True  # art arda 2 gün özürsüz → veliye otomatik SMS+push (gizli.json ile kapatılır)
     tahta_dosya_dashboard_url: str = "http://127.0.0.1"
     tahta_dosya_yedek: Path = Path("/mnt/farabi-data/farabi/tahta_dosyalari")
     tahta_dosya_gecici: Path = KOK / "veri" / "tahta_dosya_gecici"
@@ -80,6 +81,7 @@ def yukle() -> Ayarlar:
         a.izin_sms_telefon = g.get("izin_sms_telefon", "")
         a.telegram_token = g.get("telegram_token", "")
         a.telegram_sohbet = g.get("telegram_sohbet", "")
+        a.devamsizlik_2gun_bildir = bool(g.get("devamsizlik_2gun_bildir", True))
     return a
 
 

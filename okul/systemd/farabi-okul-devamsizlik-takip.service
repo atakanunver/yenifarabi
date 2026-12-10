@@ -1,0 +1,12 @@
+# kurulum: sudo cp okul/systemd/farabi-okul-devamsizlik-takip.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now farabi-okul-devamsizlik-takip.timer
+[Unit]
+Description=Dijital Okul: özürsüz devamsızlık eşik taraması (2. gün veli SMS, tebligat adayları)
+After=farabi-okul.service
+
+[Service]
+Type=oneshot
+User=ata
+WorkingDirectory=/home/ata/farabi/okul
+ExecStart=/home/ata/farabi/okul/venv/bin/python scripts/devamsizlik_takip.py
+Nice=10

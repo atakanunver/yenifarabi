@@ -145,6 +145,25 @@ def sinif_devamsizlik(sinif: str, baslangic: str) -> dict[int, list[Devamsizlik]
         raise KaynakHatasi(f"yoklama okunamadı: {e}") from e
 
 
+def sinif_gunluk_ders(sinif: str, baslangic: str) -> dict[int, dict[str, tuple[int, int, int]]]:
+    """okul_no → tarih → (yok ders, izinli ders, o gün alınan toplam ders). Yalnızca durum='alindi' yoklamalar."""
+    try:
+        with _baglan() as c:
+            ogrenciler = [o for o in _pano_ogrencileri(c) if o[0] == sinif]
+            yoklamalar = _yoklamalar(c, sinif, baslangic)
+            toplam = Counter(y[0] for y in yoklamalar)
+            sonuc: dict[int, dict[str, tuple[int, int, int]]] = {}
+            for _, no, _ in ogrenciler:
+                yok: Counter = Counter()
+                izinli: Counter = Counter()
+                for d in _eslestir(no, ogrenciler, yoklamalar):
+                    (yok if d.tur == "yok" else izinli)[d.tarih] += 1
+                sonuc[no] = {t: (yok[t], izinli[t], n) for t, n in toplam.items()}
+            return sonuc
+    except sqlite3.Error as e:
+        raise KaynakHatasi(f"yoklama okunamadı: {e}") from e
+
+
 def ozet(kayitlar: dict[int, list[Devamsizlik]], bugun: str, esik_gun: int = 3) -> dict[str, list[tuple[int, int]]]:
     """(okul_no, sayı) listeleri: 'bugun' = bugün 'yok' yazılan ders sayısı; 'tekrar' = 'yok' olunan farklı gün sayısı >= esik_gun."""
     bugun_yok, tekrar = [], []

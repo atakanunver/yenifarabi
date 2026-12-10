@@ -1,0 +1,9 @@
+[Unit]
+Description=Dijital Okul: devamsızlık eşik taraması — hafta içi 16:30 (okul günü kontrolünü betik yapar)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 16:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

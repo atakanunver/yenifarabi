@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Devamsızlık tebligatları — Dijital Okul{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici">← Okul özeti</a></p>
+<h1>Devamsızlık tebligatları</h1>
+<p class="kucuk soluk" style="margin-top:0">Eşikler tahta yoklaması, onaylı veli izni ve e-Okul mektubundan hesaplanır; sayılar ADAYDIR, resmî sayı e-Okul'dur. Kontrol edip veliye gönderin; tebligatı elden veya posta ile verince teslim kaydı girin.</p>
+
+{% if mesaj %}<div class="{{ 'hata' if mesaj_tur == 'hata' else 'kart bilgi' }}" role="{{ 'alert' if mesaj_tur == 'hata' else 'status' }}">{{ mesaj }}</div>{% endif %}
+
+{% macro satirlar(kayitlar, bekleyen) %}
+<div class="tablo-kap">
+  <table class="yonetici-tablo">
+    <thead><tr><th>Öğrenci</th><th>Eşik</th><th class="sayi">Özürsüz gün</th><th>Durum</th><th>İşlem</th></tr></thead>
+    <tbody>
+    {% for e in kayitlar %}
+      <tr>
+        <td><b>{{ e.ad_soyad }}</b><br><span class="soluk kucuk">{{ e.sinif }} · No {{ e.okul_no }}</span></td>
+        <td><span class="etiket {{ 'kirmizi' if e.esik == '10_5gun' else 'sari' }}">{{ e.baslik }}</span><br><span class="soluk kucuk">{{ e.olusturma|tarih }}</span></td>
+        <td class="sayi">{{ e.gun_metin }}</td>
+        <td>
+          {% if e.durum == 'bekliyor' %}Onay bekliyor
+          {% elif e.durum == 'gonderildi' %}Veliye gönderildi<br><span class="soluk kucuk">{{ e.gonderim|tarih }}</span>
+          {% elif e.durum == 'teslim' %}Teslim: {{ 'elden' if e.teslim_turu == 'elden' else 'posta' }}<br><span class="soluk kucuk">{{ e.teslim|tarih }}</span>
+          {% else %}Yoksayıldı{% endif %}
+        </td>
+        <td>
+          {% if e.durum in ('bekliyor', 'gonderildi') %}
+          {% if e.durum == 'bekliyor' %}
+          <form method="post" action="/yonetici/devamsizlik-takip/{{ e.id }}/gonder" class="satir-ici-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="tus kucuk" type="submit">{{ ikon('mesaj', 'kucuk') }} Veliye gönder</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/yonetici/devamsizlik-takip/{{ e.id }}/teslim" class="satir-ici-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <select name="tur" aria-label="Teslim şekli"><option value="elden">Elden</option><option value="posta">Posta</option></select>
+            <button class="tus kucuk ikincil" type="submit">Teslim edildi</button>
+          </form>
+          {% if e.durum == 'bekliyor' %}
+          <form method="post" action="/yonetici/devamsizlik-takip/{{ e.id }}/yoksay" class="satir-ici-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="tus kucuk ikincil" type="submit">Yoksay</button>
+          </form>
+          {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+<section class="kart" aria-label="Onay bekleyen">
+  <h2>{{ ikon('devam') }} Onay bekleyen <span class="soluk kucuk" style="margin-left:auto;font-weight:500">{{ liste.bekleyen|length }} kayıt</span></h2>
+  {% if liste.bekleyen %}{{ satirlar(liste.bekleyen, true) }}{% else %}<p class="bos">Onay bekleyen eşik yok.</p>{% endif %}
+</section>
+
+<section class="kart" aria-label="Teslim bekleyen">
+  <h2>{{ ikon('dosya') }} Gönderildi, teslim bekliyor <span class="soluk kucuk" style="margin-left:auto;font-weight:500">{{ liste.gonderildi|length }} kayıt</span></h2>
+  {% if liste.gonderildi %}{{ satirlar(liste.gonderildi, false) }}{% else %}<p class="bos">Teslim bekleyen tebligat yok.</p>{% endif %}
+</section>
+
+<section class="kart" aria-label="Tamamlanan">
+  <h2>{{ ikon('onay') }} Tamamlanan (son 40)</h2>
+  {% if liste.tamam %}{{ satirlar(liste.tamam, false) }}{% else %}<p class="bos">Henüz tamamlanan kayıt yok.</p>{% endif %}
+</section>
+{% endblock %}
