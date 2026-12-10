@@ -110,12 +110,15 @@ KAZANIM_DOSYASI = BASE_DIR / "data" / "kazanimlar.json"
 IZIN_DOSYASI = BASE_DIR / "data" / "izinler.json"
 # DYK için onaylı veli izinleri (aynı biçim; sınıfa bağlı değil) — tahta_istemci yazar.
 DYK_IZIN_DOSYASI = BASE_DIR / "data" / "dyk_izinler.json"
+ETUT_IZIN_DOSYASI = BASE_DIR / "data" / "etut_izinler.json"
 KULUP_ONEKI = "KULUP-"  # kulüp roster'ları (sunucu: dashboard/kulupler.py)
 _GUN_ANAHTARLARI = {1: "pazartesi", 2: "sali", 3: "carsamba", 4: "persembe", 5: "cuma"}
 # DYK kursu (sunucu: dyk_program.json, tahta_istemci.py çeker); cumartesi DAHİL.
 DYK_ONEKI = "DYK-"
 DYK_PROGRAM_DOSYASI = BASE_DIR / "data" / "dyk_program.json"
 _DYK_GUN_ANAHTARLARI = {**_GUN_ANAHTARLARI, 6: "cumartesi"}
+ETUT_ONEKI = "ETUT-"
+ETUT_PROGRAM_DOSYASI = BASE_DIR / "data" / "etut_program.json"
 
 # Tek örnek koruması için sabit yerel soket adı — bkz. _tekil_ornek_sunucusu_baslat.
 TEKIL_ORNEK_SUNUCU_ADI = "tahtayoklama-yoklama"
@@ -161,14 +164,15 @@ KONTROL_ARALIGI_MS = 30_000
 
 def _roster_listesi() -> list[str]:
     """data/roster/ altındaki dosyaların adları (uzantısız): önce sınıflar,
-    sonra kulüpler (KULUP-*), sonra DYK kursları (DYK-*). Varsayılan seçim =
+    sonra kulüpler (KULUP-*), DYK kursları (DYK-*), etütler (ETUT-*). Varsayılan seçim =
     ilk öğe = sınıf."""
     if not ROSTER_DIR.exists():
         return []
     adlar = sorted(p.stem for p in ROSTER_DIR.glob("*.json"))
-    return ([a for a in adlar if not a.startswith((KULUP_ONEKI, DYK_ONEKI))]
+    return ([a for a in adlar if not a.startswith((KULUP_ONEKI, DYK_ONEKI, ETUT_ONEKI))]
             + [a for a in adlar if a.startswith(KULUP_ONEKI)]
-            + [a for a in adlar if a.startswith(DYK_ONEKI)])
+            + [a for a in adlar if a.startswith(DYK_ONEKI)]
+            + [a for a in adlar if a.startswith(ETUT_ONEKI)])
 
 
 def _roster_adi(kod: str) -> str | None:
@@ -186,6 +190,8 @@ def _roster_etiketi(kod: str) -> str:
         return f"Kulüp: {_roster_adi(kod) or kod}"
     if kod.startswith(DYK_ONEKI):
         return f"DYK: {_roster_adi(kod) or kod}"
+    if kod.startswith(ETUT_ONEKI):
+        return f"Etüt: {_roster_adi(kod) or kod}"
     return kod
 
 
@@ -355,6 +361,43 @@ def _dyk_oturumu(program: dict, gun_no: int, simdi: dtime, kod: str | None = Non
     return None
 
 
+def _etut_program_yukle() -> dict:
+    try:
+        veri = json.loads(ETUT_PROGRAM_DOSYASI.read_text(encoding="utf-8"))
+        return veri if isinstance(veri, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _etut_oturumlari(program: dict, gun_no: int, simdi: dtime) -> list[dict]:
+    gun = _GUN_ANAHTARLARI.get(gun_no)
+    try:
+        oturumlar = program.get("oturumlar", [])
+        if gun is None or not isinstance(oturumlar, list):
+            return []
+    except AttributeError:
+        return []
+    aktif = []
+    for oturum in oturumlar:
+        try:
+            if (oturum.get("gun") == gun and isinstance(oturum.get("kod"), str)
+                    and oturum["kod"].startswith(ETUT_ONEKI)
+                    and isinstance(oturum.get("ders_no"), int)
+                    and not isinstance(oturum.get("ders_no"), bool)
+                    and _saat_ayristir(oturum["bas"]) <= simdi < _saat_ayristir(oturum["bit"])):
+                aktif.append(oturum)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+    return aktif
+
+
+def _etut_oturumu(program: dict, gun_no: int, simdi: dtime, kod: str | None = None) -> dict | None:
+    for oturum in _etut_oturumlari(program, gun_no, simdi):
+        if kod is None or oturum["kod"] == kod:
+            return oturum
+    return None
+
+
 def _ders_baslangicindan_gecen_dk(zil: dict, ders_no: int, simdi: dtime) -> int:
     for ders in zil.get("dersler", []):
         if ders["no"] == ders_no:
@@ -383,12 +426,18 @@ def _dyk_izinli_numaralar(tarih: str) -> set[str]:
     return _izin_oku(DYK_IZIN_DOSYASI, tarih)
 
 
+def _etut_izinli_numaralar(tarih: str) -> set[str]:
+    return _izin_oku(ETUT_IZIN_DOSYASI, tarih)
+
+
 def _izin_kumesi(kod: str, tarih: str) -> set[str]:
     """Listeye uygulanacak izin kümesi: kulüp → yok, DYK → DYK izinleri, sınıf → izinler."""
     if kod.startswith(KULUP_ONEKI):
         return set()
     if kod.startswith(DYK_ONEKI):
         return _dyk_izinli_numaralar(tarih)
+    if kod.startswith(ETUT_ONEKI):
+        return _etut_izinli_numaralar(tarih)
     return _izinli_numaralar(tarih)
 
 
@@ -599,8 +648,11 @@ class YoklamaPenceresi(QWidget):
         self._kazanim_metni = ""
         self._dyk_program = _dyk_program_yukle()
         self._dyk_aktif: set[tuple[str, int]] = set()
+        self._etut_program = _etut_program_yukle()
+        self._etut_aktif: set[tuple[str, int]] = set()
         self._kur_arayuz()
         self._dyk_otomatik_sec(datetime.now())
+        self._etut_otomatik_sec(datetime.now())
         self._sinif_degisti()
         self.showFullScreen()
 
@@ -731,6 +783,21 @@ class YoklamaPenceresi(QWidget):
                 and not any(k == secili for k, _ in aktif)):
             self.sinif_secici.setCurrentIndex(0)
 
+    def _etut_otomatik_sec(self, an: datetime) -> None:
+        aktif = {(o["kod"], o["ders_no"])
+                 for o in _etut_oturumlari(self._etut_program, an.isoweekday(), an.time())}
+        onceki, self._etut_aktif = self._etut_aktif, aktif
+        for oturum in sorted(aktif - onceki):
+            indeks = self.sinif_secici.findData(oturum[0])
+            if indeks >= 0:
+                self.sinif_secici.setCurrentIndex(indeks)
+                return
+            self._etut_aktif = self._etut_aktif - {oturum}
+        secili = self._secili_kod()
+        if (secili.startswith(ETUT_ONEKI) and any(k == secili for k, _ in onceki)
+                and not any(k == secili for k, _ in aktif)):
+            self.sinif_secici.setCurrentIndex(0)
+
     def _aktif_ders_hesapla(self, an: datetime) -> int | None:
         """Seçili listeye göre aktif ders no: DYK listesi → yalnız o koda ait
         aktif DYK oturumunun ders_no'su (kendi saati dışında None); sınıf/kulüp
@@ -739,13 +806,18 @@ class YoklamaPenceresi(QWidget):
         if kod.startswith(DYK_ONEKI):
             oturum = _dyk_oturumu(self._dyk_program, an.isoweekday(), an.time(), kod)
             return oturum["ders_no"] if oturum else None
+        if kod.startswith(ETUT_ONEKI):
+            oturum = _etut_oturumu(self._etut_program, an.isoweekday(), an.time(), kod)
+            return oturum["ders_no"] if oturum else None
         return _simdiki_ders(self._zil, an.time())
 
     def _periyodik_kontrol(self) -> None:
         an = datetime.now()
         simdi = an.time()
         self._dyk_program = _dyk_program_yukle()
+        self._etut_program = _etut_program_yukle()
         self._dyk_otomatik_sec(an)
+        self._etut_otomatik_sec(an)
         yeni_ders_no = self._aktif_ders_hesapla(an)
 
         if yeni_ders_no != self._aktif_ders_no:
@@ -762,7 +834,7 @@ class YoklamaPenceresi(QWidget):
 
         self._onayli_izinleri_uygula(an)
 
-        if yeni_ders_no is not None and not self._secili_kod().startswith(DYK_ONEKI):
+        if yeni_ders_no is not None and not self._secili_kod().startswith((DYK_ONEKI, ETUT_ONEKI)):
             gecen_dk = _ders_baslangicindan_gecen_dk(self._zil, yeni_ders_no, simdi)
             if gecen_dk >= UYARI_ESIGI_DK and not self._bugun_kayit_var_mi():
                 self._pencereyi_one_getir()
@@ -784,7 +856,7 @@ class YoklamaPenceresi(QWidget):
 
     def _baslik_guncelle(self) -> None:
         kazanim = None
-        if self._aktif_ders_no is not None and self._secili_kod().startswith(DYK_ONEKI):
+        if self._aktif_ders_no is not None and self._secili_kod().startswith((DYK_ONEKI, ETUT_ONEKI)):
             self._dyk_baslik_yaz()
         elif self._aktif_ders_no is not None:
             metin = f"YOKLAMA — {self._aktif_ders_no}. DERS"
@@ -815,12 +887,16 @@ class YoklamaPenceresi(QWidget):
         `bit` saatine göre; öğretmen/ders programı/kazanım yok."""
         kod = self._secili_kod()
         an = datetime.now()
-        oturum = _dyk_oturumu(self._dyk_program, an.isoweekday(), an.time(), kod)
+        program = self._etut_program if kod.startswith(ETUT_ONEKI) else self._dyk_program
+        oturum_bul = _etut_oturumu if kod.startswith(ETUT_ONEKI) else _dyk_oturumu
+        oturum = oturum_bul(program, an.isoweekday(), an.time(), kod)
         kalan = 0
         if oturum is not None:
             zil = {"dersler": [{"no": self._aktif_ders_no, "bitis": oturum["bit"]}]}
             kalan = _kalan_dakika(zil, self._aktif_ders_no, an.time())
-        self.baslik_etiketi.setText(f"YOKLAMA — DYK {_roster_adi(kod) or kod}")
+        etut = kod.startswith(ETUT_ONEKI)
+        self.baslik_etiketi.setText(
+            f"YOKLAMA — {'Etüt:' if etut else 'DYK'} {_roster_adi(kod) or kod}")
         self.ders_bilgisi.setText("")
         self.kalan_sure_etiketi.setText(f"Dersin bitmesine {kalan} dakika kaldı")
 

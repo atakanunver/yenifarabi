@@ -8,7 +8,7 @@ from app import app
 
 DAHILI = {"/", "/admin/siniflar", "/admin/rapor",
           "/admin/uzaktan", "/servisler", "/sistem-durumu", "/sunucular", "/veli-mesajlari",
-          "/acil", "/kulup-yoklama", "/dyk-yoklama", "/admin/kulupler", "/admin/dyk", "/kameralar", "/kameralar-ip", "/zamanlanmis-gorevler", "/cekcoz-rapor"}
+          "/acil", "/kulup-yoklama", "/dyk-yoklama", "/etut-yoklama", "/admin/kulupler", "/admin/dyk", "/kameralar", "/kameralar-ip", "/zamanlanmis-gorevler", "/cekcoz-rapor"}
 
 
 def _sayfalar():

@@ -105,6 +105,17 @@ CREATE TABLE IF NOT EXISTS siniflar (
 
 CREATE TABLE IF NOT EXISTS kisiler {_KISILER_TABLO_GOVDESI};
 
+-- DYK/etüt "gelmedi" SMS'i mükerrer koruması (oturum_sms.py): öğrenci/oturum başına en çok 1 SMS.
+CREATE TABLE IF NOT EXISTS oturum_sms_gonderilen (
+    tarih    TEXT NOT NULL,
+    tur      TEXT NOT NULL,
+    kod      TEXT NOT NULL,
+    ders_no  INTEGER NOT NULL,
+    okul_no  INTEGER NOT NULL,
+    zaman    TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (tarih, tur, kod, ders_no, okul_no)
+);
+
 CREATE TABLE IF NOT EXISTS ayarlar (
     anahtar TEXT PRIMARY KEY,
     deger   TEXT NOT NULL

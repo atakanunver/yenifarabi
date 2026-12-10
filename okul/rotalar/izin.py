@@ -6,6 +6,7 @@ from datetime import date
 
 import dosyalar
 import dyk_izin
+import etut_izin
 import izin
 import yetki
 import zaman
@@ -261,4 +262,4 @@ def api_izinler(request: Request, tarih: str = "", conn: sqlite3.Connection = De
         g = date.fromisoformat(tarih).isoformat()
     except ValueError:
         return JSONResponse({"tamam": False, "mesaj": "Geçersiz tarih."}, status_code=400)
-    return JSONResponse({"tarih": g, "siniflar": izin.onayli_siniflar(conn, g), "dyk": dyk_izin.onayli_numaralar(conn, g)})
+    return JSONResponse({"tarih": g, "siniflar": izin.onayli_siniflar(conn, g), "dyk": dyk_izin.onayli_numaralar(conn, g), "etut": etut_izin.onayli_numaralar(conn, g)})

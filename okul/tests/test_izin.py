@@ -265,7 +265,7 @@ def test_api_izinler(lan_istemci, conn, ornek, monkeypatch):  # noqa: F811
     assert lan_istemci.get(yol, headers={**h, "CF-Connecting-IP": "1.2.3.4"}).status_code == 404
     assert lan_istemci.get(yol, headers={**h, "X-Forwarded-For": "1.2.3.4"}).status_code == 404
     r = lan_istemci.get(yol, headers=h)
-    assert r.status_code == 200 and r.json() == {"tarih": "2026-11-24", "siniflar": {"9-A": ["101"]}, "dyk": []}
+    assert r.status_code == 200 and r.json() == {"tarih": "2026-11-24", "siniflar": {"9-A": ["101"]}, "dyk": [], "etut": []}
     assert lan_istemci.get("/api/izinler?tarih=2026-11-26", headers=h).json()["siniflar"] == {}
     assert lan_istemci.get("/api/izinler?tarih=bozuk", headers=h).status_code == 400
     monkeypatch.setattr(AYAR, "izin_anahtar", "")

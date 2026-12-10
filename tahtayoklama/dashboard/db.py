@@ -117,6 +117,23 @@ CREATE TABLE IF NOT EXISTS dyk_yoklama (
     UNIQUE(tarih, sinif, ders_no)
 );
 
+-- Etüt yoklaması: DYK ile aynı kolonlar, sınıf yoklamasından ayrı.
+CREATE TABLE IF NOT EXISTS etut_yoklama (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    tarih         TEXT NOT NULL,
+    sinif         TEXT NOT NULL,
+    ders_no       INTEGER NOT NULL,
+    durum         TEXT NOT NULL,
+    yok_isimleri  TEXT,
+    izinli_isimleri TEXT,
+    yok_nolari    TEXT,
+    izinli_nolari TEXT,
+    kaynak_tahta  TEXT,
+    kaydedilme_saati TEXT,
+    guncelleme_zamani TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(tarih, sinif, ders_no)
+);
+
 CREATE TABLE IF NOT EXISTS oturumlar (
     token         TEXT PRIMARY KEY,
     olusturma_zamani TEXT NOT NULL DEFAULT (datetime('now')),

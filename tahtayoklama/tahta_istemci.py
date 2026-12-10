@@ -67,6 +67,7 @@ _SINIF_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 _TARIH_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 KULUP_ONEKI = "KULUP-"  # kulüp roster'ları (sınıf temizliği bunlara dokunmaz)
 DYK_ONEKI = "DYK-"  # DYK kursu roster'ları (sınıf temizliği bunlara dokunmaz)
+ETUT_ONEKI = "ETUT-"  # Etüt roster'ları (sınıf temizliği bunlara dokunmaz)
 _SAAT_RE = re.compile(r"^\d{2}:\d{2}$")
 
 # Dokunmatik panel USB satıcı kimlikleri: IRTOUCH (eski tahtalar), OTD (yeni).
@@ -344,6 +345,13 @@ def dyk_program_gecerli(metin: str) -> bool:
         return False
 
 
+def etut_program_gecerli(metin: str) -> bool:
+    try:
+        return isinstance(json.loads(metin).get("oturumlar"), list)
+    except (ValueError, AttributeError):
+        return False
+
+
 def izinler_gecerli(izinler) -> bool:
     """{"YYYY-MM-DD": ["okul_no", ...]} — boş sözlük de geçerli."""
     if not isinstance(izinler, dict):
@@ -406,7 +414,7 @@ def yapilandirmayi_uygula(yap: dict) -> None:
         # admin.py SSH senkronuyla aynı kural: tahta TEK sınıf gösterir.
         # Silmek yerine yedeğe taşınır.
         for eski in ROSTER_DIR.glob("*.json"):
-            if eski.name != f"{sinif}.json" and not eski.name.startswith((KULUP_ONEKI, DYK_ONEKI)):
+            if eski.name != f"{sinif}.json" and not eski.name.startswith((KULUP_ONEKI, DYK_ONEKI, ETUT_ONEKI)):
                 _yedekle(eski)
                 eski.unlink()
                 log(f"eski roster kaldirildi (yedekte): {eski.name}")
@@ -461,6 +469,33 @@ def yapilandirmayi_uygula(yap: dict) -> None:
         metin = json.dumps(dyk_izinler, ensure_ascii=False, sort_keys=True)
         if _farkliysa_yaz(DATA_DIR / "dyk_izinler.json", metin):
             log("dyk_izinler.json guncellendi")
+    etut = yap.get("etut")
+    if isinstance(etut, dict):
+        for kod, metin in etut.items():
+            if (isinstance(kod, str) and kod.startswith(ETUT_ONEKI) and _SINIF_RE.match(kod)
+                    and isinstance(metin, str) and roster_gecerli(metin, kod)
+                    and _farkliysa_yaz(ROSTER_DIR / f"{kod}.json", metin)):
+                log(f"etut roster guncellendi: {kod}")
+        for eski in ROSTER_DIR.glob(f"{ETUT_ONEKI}*.json"):
+            if eski.stem not in etut:
+                _yedekle(eski)
+                eski.unlink()
+                log(f"eski etut roster kaldirildi (yedekte): {eski.name}")
+    if "etut_program" in yap:
+        etut_program = yap["etut_program"]
+        yol = DATA_DIR / "etut_program.json"
+        if isinstance(etut_program, str) and etut_program_gecerli(etut_program):
+            if _farkliysa_yaz(yol, etut_program):
+                log("etut_program.json guncellendi")
+        elif etut_program is None and yol.exists():
+            _yedekle(yol)
+            yol.unlink()
+            log("etut_program.json kaldirildi (yedekte)")
+    etut_izinler = yap.get("etut_izinler")
+    if izinler_gecerli(etut_izinler):
+        metin = json.dumps(etut_izinler, ensure_ascii=False, sort_keys=True)
+        if _farkliysa_yaz(DATA_DIR / "etut_izinler.json", metin):
+            log("etut_izinler.json guncellendi")
 
 
 def yapilandirma_cek(ayar: dict, durum: dict) -> None:
@@ -592,7 +627,7 @@ def _hatirlatma_zamani(bas, bit, simdi_dk: int) -> bool:
 def _tahta_sinifi() -> str | None:
     try:
         adlar = sorted(p.stem for p in ROSTER_DIR.glob("*.json")
-                       if not p.name.startswith((KULUP_ONEKI, DYK_ONEKI)))
+                       if not p.name.startswith((KULUP_ONEKI, DYK_ONEKI, ETUT_ONEKI)))
     except OSError:
         return None
     return adlar[0] if adlar else None
@@ -646,15 +681,20 @@ def yoklama_hatirlat(simdi: datetime | None = None) -> list[tuple]:
                     and _programda_ders_var(program, sinif, gun_no, no)):
                 adaylar.append(((tarih, "ders", no), f"{tarih}_*_ders{no}.json"))
 
-    dyk = _json_oku(DATA_DIR / "dyk_program.json")
-    gun = _DYK_GUN_ANAHTARLARI.get(gun_no)
-    oturumlar = dyk.get("oturumlar") if isinstance(dyk, dict) else None
-    if gun and isinstance(oturumlar, list):
+    for program_adi, gun_anahtarlari, oneki in (
+            ("dyk_program.json", _DYK_GUN_ANAHTARLARI, DYK_ONEKI),
+            ("etut_program.json", _GUN_ANAHTARLARI, ETUT_ONEKI)):
+        program = _json_oku(DATA_DIR / program_adi)
+        gun = gun_anahtarlari.get(gun_no)
+        oturumlar = program.get("oturumlar") if isinstance(program, dict) else None
+        if not gun or not isinstance(oturumlar, list):
+            continue
         for o in oturumlar:
             if not isinstance(o, dict):
                 continue
             kod, no = o.get("kod"), o.get("ders_no")
-            if (o.get("gun") == gun and isinstance(kod, str) and _SINIF_RE.match(kod)
+            if (o.get("gun") == gun and isinstance(kod, str) and kod.startswith(oneki)
+                    and _SINIF_RE.match(kod)
                     and isinstance(no, int) and not isinstance(no, bool)
                     and _hatirlatma_zamani(o.get("bas"), o.get("bit"), simdi_dk)):
                 adaylar.append(((tarih, kod, no), f"{tarih}_{kod}_ders{no}.json"))

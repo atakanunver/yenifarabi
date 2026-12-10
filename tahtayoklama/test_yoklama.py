@@ -36,6 +36,7 @@ from PyQt6.QtNetwork import QLocalServer
 from PyQt6.QtWidgets import QApplication
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tahta_istemci
 import yoklama  # QT_QPA_PLATFORM ayarından SONRA import edilmeli
 
 
@@ -107,8 +108,10 @@ def yoklama_ortami(tmp_path, monkeypatch, qapp):
     monkeypatch.setattr(yoklama, "OGRETMEN_PROGRAMI_DOSYASI", tmp_path / "ogretmen_programi.json")
     monkeypatch.setattr(yoklama, "KAZANIM_DOSYASI", tmp_path / "kazanimlar.json")
     monkeypatch.setattr(yoklama, "DYK_PROGRAM_DOSYASI", tmp_path / "dyk_program.json")
+    monkeypatch.setattr(yoklama, "ETUT_PROGRAM_DOSYASI", tmp_path / "etut_program.json")
     monkeypatch.setattr(yoklama, "IZIN_DOSYASI", tmp_path / "izinler.json")
     monkeypatch.setattr(yoklama, "DYK_IZIN_DOSYASI", tmp_path / "dyk_izinler.json")
+    monkeypatch.setattr(yoklama, "ETUT_IZIN_DOSYASI", tmp_path / "etut_izinler.json")
     monkeypatch.setattr(yoklama, "datetime", _SahteDatetime)
     _saat_ayarla(8, 20)
 
@@ -1031,3 +1034,74 @@ class TestDykIzni:
             assert pencere._kartlar[0].durum == "var"
         finally:
             pencere.close()
+
+
+ETUT_PROGRAM = {"oturumlar": [
+    {"gun": "pazartesi", "bas": "18:00", "bit": "20:30", "kod": "ETUT-9A", "ders_no": 1},
+    {"gun": "cumartesi", "bas": "09:00", "bit": "10:30", "kod": "ETUT-9A", "ders_no": 1},
+]}
+
+
+class TestEtut:
+    def _hazirla(self, tmp_path):
+        (yoklama.ROSTER_DIR / "ETUT-9A.json").write_text(json.dumps({
+            "sinif": "ETUT-9A", "ad": "9-A Etüt",
+            "ogrenciler": [{"no": 301, "ad_soyad": "Deniz Deneme"}],
+        }), encoding="utf-8")
+        (tmp_path / "etut_program.json").write_text(json.dumps(ETUT_PROGRAM), encoding="utf-8")
+
+    def test_aktif_oturum_etut_listesini_secer(self, yoklama_ortami, tmp_path):
+        self._hazirla(tmp_path)
+        _saat_ayarla(18, 10)
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            assert pencere._secili_kod() == "ETUT-9A"
+            assert pencere._aktif_ders_no == 1
+            assert pencere.baslik_etiketi.text() == "YOKLAMA — Etüt: 9-A Etüt"
+        finally:
+            pencere.close()
+
+    def test_izinli_etut_karti_yok_olamaz(self, yoklama_ortami, tmp_path):
+        self._hazirla(tmp_path)
+        _saat_ayarla(18, 10)
+        yoklama.ETUT_IZIN_DOSYASI.write_text(json.dumps({"2026-09-28": ["301"]}), encoding="utf-8")
+        pencere = yoklama.YoklamaPenceresi()
+        try:
+            kart = pencere._kartlar[0]
+            assert (kart.durum, kart.kilitli) == ("izinli", True)
+            kart.click()
+            assert kart.durum == "var"
+            kart.click()
+            assert kart.durum == "izinli"
+        finally:
+            pencere.close()
+
+    def test_etut_anahtari_yokken_istemci_dosyalarina_dokunmaz(self, tmp_path, monkeypatch):
+        data = tmp_path / "data"
+        roster = data / "roster"
+        roster.mkdir(parents=True)
+        etut_roster = roster / "ETUT-9A.json"
+        etut_program = data / "etut_program.json"
+        etut_izin = data / "etut_izinler.json"
+        for yol in (etut_roster, etut_program, etut_izin):
+            yol.write_text("eski", encoding="utf-8")
+        monkeypatch.setattr(tahta_istemci, "DATA_DIR", data)
+        monkeypatch.setattr(tahta_istemci, "ROSTER_DIR", roster)
+        monkeypatch.setattr(tahta_istemci, "YEDEK_DIR", data / ".yedek")
+        tahta_istemci.yapilandirmayi_uygula({"sinif": "9-A", "roster": json.dumps(ROSTER_ORNEGI)})
+        assert [p.read_text(encoding="utf-8") for p in (etut_roster, etut_program, etut_izin)] == ["eski"] * 3
+
+    def test_sinif_temizligi_etut_rosterini_silmez(self, tmp_path, monkeypatch):
+        data = tmp_path / "data"
+        roster = data / "roster"
+        roster.mkdir(parents=True)
+        etut_roster = roster / "ETUT-9A.json"
+        etut_roster.write_text("etut", encoding="utf-8")
+        monkeypatch.setattr(tahta_istemci, "DATA_DIR", data)
+        monkeypatch.setattr(tahta_istemci, "ROSTER_DIR", roster)
+        monkeypatch.setattr(tahta_istemci, "YEDEK_DIR", data / ".yedek")
+        tahta_istemci.yapilandirmayi_uygula({"sinif": "9-A", "roster": json.dumps(ROSTER_ORNEGI)})
+        assert etut_roster.read_text(encoding="utf-8") == "etut"
+
+    def test_cumartesi_etut_yok(self):
+        assert yoklama._etut_oturumu(ETUT_PROGRAM, 6, _T(9, 30)) is None

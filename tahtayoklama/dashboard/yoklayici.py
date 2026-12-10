@@ -9,6 +9,7 @@ import json
 from datetime import date
 
 import dyk
+import etut
 import kulupler
 import ssh_istemci
 import zil
@@ -22,7 +23,7 @@ NABIZ_TAZE_SN = 300
 # yoklama.py'nin ürettiği durum alanları -> pano'nun sunduğu isimler
 _YOK = "yok"
 _IZINLI = "izinli"
-_TABLOLAR = {"yoklama_onbellek", "kulup_yoklama", "dyk_yoklama"}
+_TABLOLAR = {"yoklama_onbellek", "kulup_yoklama", "dyk_yoklama", "etut_yoklama"}
 
 
 async def _tahtayi_tara(tahta: dict, tarih: str) -> tuple[dict, bool]:
@@ -141,7 +142,7 @@ def _roster_by_no(conn, sinif_id: int) -> dict[str, str]:
 
 
 def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
-                      izinli_nolar=(), dyk_izinli_nolar=()) -> tuple[bool, list[int]]:
+                      izinli_nolar=(), dyk_izinli_nolar=(), etut_izinli_nolar=()) -> tuple[bool, list[int]]:
     """Tahta istemcisinin ittiği (önceden doğrulanmış) tek bir yoklama
     kaydını önbelleğe 'alindi' olarak yazar. Sınıf aktif değilse (False, [])
     döner — tahta↔sınıf eşlemesine BAKILMAZ (kayıt içeriğindeki `sinif` esas,
@@ -161,13 +162,17 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
     kulup = None if sinif is not None else kulupler.bul(kayit["sinif"])
     # Kulüp de değilse DYK kodu olabilir (config/dyk.json): dyk_yoklama, bildirim yok.
     dyk_ders = None if sinif is not None or kulup is not None else dyk.bul(kayit["sinif"])
-    if sinif is None and kulup is None and dyk_ders is None:
+    etut_kaydi = sinif is None and kulup is None and dyk_ders is None and etut.bul(kayit["sinif"])
+    if sinif is None and kulup is None and dyk_ders is None and not etut_kaydi:
         return False, []
     if dyk_ders is not None:
         tablo = "dyk_yoklama"
+    elif etut_kaydi:
+        tablo = "etut_yoklama"
     else:
         tablo = "yoklama_onbellek" if kulup is None else "kulup_yoklama"
-    uygulanacak = izinli_nolar if sinif is not None else dyk_izinli_nolar if dyk_ders is not None else ()
+    uygulanacak = (izinli_nolar if sinif is not None else dyk_izinli_nolar if dyk_ders is not None
+                   else etut_izinli_nolar if etut_kaydi else ())
     if uygulanacak:
         kayit = {**kayit, "durumlar": {
             no: (_IZINLI if no in uygulanacak and d != "var" else d)
@@ -196,6 +201,8 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
             eski_yok = set(json.loads(onceki["yok_nolari"]))
     if dyk_ders is not None:
         roster = dyk.isimler(dyk_ders)
+    elif etut_kaydi:
+        roster = etut.isimler()
     else:
         roster = _roster_by_no(conn, sinif["id"]) if kulup is None else kulupler.isimler(kulup)
     yeni_yok_nolar = _yok_nolarini_coz(kayit, _YOK)
@@ -210,7 +217,7 @@ def itilen_kaydi_yaz(conn, kayit: dict, kaynak_tahta: str,
     )
     conn.commit()
     bildirilecek = (sorted(set(yeni_yok_nolar) - eski_yok)
-                    if kayit["tarih"] == bugun and kulup is None and dyk_ders is None else [])
+                    if kayit["tarih"] == bugun and kulup is None and dyk_ders is None and not etut_kaydi else [])
     return True, bildirilecek
 
 

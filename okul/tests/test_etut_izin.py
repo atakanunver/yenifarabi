@@ -203,3 +203,11 @@ def test_api_etut_anahtari_ve_degisim(lan_istemci, conn, ornek, monkeypatch):  #
     assert not etut_izin.uye_mi(conn, ornek["ogr1"])
     assert lan_istemci.post("/api/etut-ogrenciler", json={"islem": "x", "okul_no": 101}, headers=h).status_code == 400
     assert lan_istemci.post("/api/etut-ogrenciler", json={"islem": "ekle", "okul_no": 999999}, headers=h).status_code == 404
+
+
+def test_api_izinler_etut_anahtari(lan_istemci, conn, ornek, monkeypatch):  # noqa: F811
+    etut_izin.yonetici_ekle(conn, ornek["yonetici"], ornek["ogr1"], "2026-11-24", "2026-11-24", "ailevi", "")
+    monkeypatch.setattr(AYAR, "izin_anahtar", "gizli")
+    basliklar = {"X-Izin-Anahtar": "gizli"}
+    assert lan_istemci.get("/api/izinler?tarih=2026-11-24", headers=basliklar).json()["etut"] == ["101"]
+    assert lan_istemci.get("/api/izinler?tarih=2026-11-26", headers=basliklar).json()["etut"] == []

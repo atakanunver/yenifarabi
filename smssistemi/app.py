@@ -22,6 +22,7 @@ import db
 import dogum_mantik
 import gonderim
 import otomasyon
+import oturum_sms
 import panel_api
 import rehber_api
 import sms_gonderici
@@ -63,10 +64,12 @@ async def lifespan(app: FastAPI):
     gorev = asyncio.create_task(otomasyon.otomasyon_arkaplan_dongusu())
     hatirlatma = asyncio.create_task(arac_api.hatirlatma_dongusu())  # Atos SMS aracı
     veli_poller = asyncio.create_task(veli_mesaj.gelen_kutusu_dongusu())  # modem gelen kutusu
+    oturum = asyncio.create_task(oturum_sms.arkaplan_dongusu())  # DYK/etüt gelmedi SMS'i (şalter kapalı gelir)
     yield
     gorev.cancel()
     hatirlatma.cancel()
     veli_poller.cancel()
+    oturum.cancel()
 
 
 app = FastAPI(lifespan=lifespan)

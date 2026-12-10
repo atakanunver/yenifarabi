@@ -118,3 +118,49 @@ def gunun_satirlari(tarih: str) -> list[dict]:
         }
         for s in satirlar
     ]
+
+
+# DYK / etüt oturumları (2026-12-10): sınıf devamsızlığından AYRI tablolar; yalnız `oturum_sms` okur.
+# DYK programı dashboard'un config/dyk.json'undan (yalnız program okunur, öğrenci listesi alınmaz).
+DYK_AYAR_YOLU = Path("/home/ata/farabi/tahtayoklama/dashboard/config/dyk.json")
+_OTURUM_TABLOLARI = {"dyk": "dyk_yoklama", "etut": "etut_yoklama"}
+_GUN_ADLARI = ("pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi", "pazar")
+
+
+def gun_adi(tarih) -> str:
+    return _GUN_ADLARI[tarih.weekday()]
+
+
+def dyk_oturumlari(gun: str) -> list[dict]:
+    """O günün DYK oturumları [{kod, ders_no, bas}]; dosya yok/bozuksa boş liste."""
+    try:
+        program = json.loads(DYK_AYAR_YOLU.read_text(encoding="utf-8")).get("program") or {}
+    except (OSError, ValueError, AttributeError):
+        return []
+    sonuc = []
+    for oturumlar in program.values():
+        for o in oturumlar if isinstance(oturumlar, list) else []:
+            if isinstance(o, dict) and o.get("gun") == gun and o.get("kod") and o.get("bas") and o.get("ders_no"):
+                sonuc.append({"kod": o["kod"], "ders_no": int(o["ders_no"]), "bas": o["bas"]})
+    return sonuc
+
+
+def oturum_satiri(tur: str, tarih: str, kod: str, ders_no: int) -> dict | None:
+    """DYK/etüt oturum kaydı (tek satır) ya da None. `tur`: 'dyk' | 'etut'. Tablo henüz yoksa None."""
+    tablo = _OTURUM_TABLOLARI[tur]
+    conn = _baglan()
+    try:
+        s = conn.execute(
+            f"SELECT durum, yok_nolari, izinli_nolari FROM {tablo} WHERE tarih = ? AND sinif = ? AND ders_no = ?",
+            (tarih, kod, ders_no),
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    except sqlite3.Error as exc:
+        raise YoklamaKaynakYok(f"Oturum yoklaması okunamadı: {exc}") from exc
+    finally:
+        conn.close()
+    if s is None:
+        return None
+    return {"durum": s["durum"], "yok_nolari": _json_no_liste(s["yok_nolari"]),
+            "izinli_nolari": _json_no_liste(s["izinli_nolari"])}

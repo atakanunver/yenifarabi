@@ -172,5 +172,5 @@ def test_api_izinler_dyk_anahtari(lan_istemci, conn, ornek, monkeypatch):  # noq
     monkeypatch.setattr(AYAR, "izin_anahtar", "gizli")
     r = lan_istemci.get("/api/izinler?tarih=2026-11-24", headers={"X-Izin-Anahtar": "gizli"})
     assert r.status_code == 200
-    assert r.json() == {"tarih": "2026-11-24", "siniflar": {"9-A": ["101"]}, "dyk": ["201"]}
+    assert r.json() == {"tarih": "2026-11-24", "siniflar": {"9-A": ["101"]}, "dyk": ["201"], "etut": []}
     assert lan_istemci.get("/api/izinler?tarih=2026-11-26", headers={"X-Izin-Anahtar": "gizli"}).json()["dyk"] == []
