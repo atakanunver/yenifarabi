@@ -1,0 +1,178 @@
+"""Nova yönetici asistanı (2026-12-10): yetki, Atos sorusu, dosya izni, SMS taslağı (asla otomatik gönderim), ses uçları."""
+
+import json
+from datetime import datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+import nova
+import zaman
+from ayarlar import AYAR
+from kaynaklar import KaynakHatasi, atos, ses, sms
+from tests.test_web_belge_sinav import giris
+
+TABLOLU = "Bugün gelmeyenler:\n\n| Sınıf | Ad |\n|---|---|\n| 9-A | Ali |\n| 9-B | Ayşe |\n\nKaynak: yoklama, 2 kayıt\n\nSonraki adım önerileri:\n1. x"
+
+
+@pytest.fixture
+def istemci():
+    from app import app
+
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture
+def acik(monkeypatch):
+    monkeypatch.setattr(AYAR, "atos_anahtar", "test")
+    monkeypatch.setattr(atos, "gecmis", lambda slug, son=20: [])
+    cagri = {"yeni": 0, "sor": []}
+
+    def yeni_sohbet(ad):
+        cagri["yeni"] += 1
+        return f"konu-{cagri['yeni']}"
+
+    def sor(slug, mesaj):
+        cagri["sor"].append((slug, mesaj))
+        return {"metin": TABLOLU, "dosyalar": [{"ad": "liste.xlsx", "depo_adi": "xlsx-abc.xlsx", "boyut": 9}]}
+
+    monkeypatch.setattr(atos, "yeni_sohbet", yeni_sohbet)
+    monkeypatch.setattr(atos, "sor", sor)
+    monkeypatch.setattr(atos, "dosya", lambda ad: (b"PK-dosya", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+    monkeypatch.setattr(sms, "taslak_gonder", lambda *a, **k: (_ for _ in ()).throw(AssertionError("SMS otomatik gönderilmemeli")))
+    return cagri
+
+
+def test_anahtar_yoksa_kapali(istemci, ornek):
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    assert istemci.get("/yonetici/asistan").status_code == 404
+    assert istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "x"}).status_code == 404
+
+
+def test_yalniz_yonetici_ve_csrf(istemci, ornek, acik):
+    csrf = giris(istemci, "hoca", "hoca-sifre")
+    assert istemci.get("/yonetici/asistan").status_code == 404
+    assert istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "x"}).status_code == 404
+    giris(istemci, "mudur", "mudur-sifre")
+    assert istemci.post("/yonetici/asistan/sor", data={"csrf": "yanlis", "metin": "x"}).status_code == 400
+    assert acik["sor"] == []
+
+
+def test_soru_atosa_gider_konu_tekrar_kullanilir_dosya_izni(istemci, conn, ornek, acik):
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    r = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "bugün kimler gelmedi"})
+    assert r.status_code == 200
+    v = r.json()
+    assert v["dosyalar"][0]["depo_adi"] == "xlsx-abc.xlsx"
+    assert "2 satırlık liste ekranda" in v["okunacak"] and "Kaynak" not in v["okunacak"]
+    istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "ya dün?"})
+    assert acik["yeni"] == 1 and [s for s, _ in acik["sor"]] == ["konu-1", "konu-1"]
+    assert conn.execute("SELECT count(*) FROM atos_sohbet").fetchone()[0] == 1
+    # yalnız bu yöneticiye gelen dosya indirilebilir
+    d = istemci.get("/yonetici/asistan/dosya/xlsx-abc.xlsx")
+    assert d.status_code == 200 and d.content == b"PK-dosya"
+    assert istemci.get("/yonetici/asistan/dosya/baska.xlsx").status_code == 404
+    # yeni sohbet yeni konu açar
+    assert istemci.post("/yonetici/asistan/yeni", data={"csrf": csrf}).json() == {"tamam": True}
+    assert acik["yeni"] == 2
+
+
+def test_atos_hatasi_anlasilir_mesaj(istemci, ornek, acik, monkeypatch):
+    monkeypatch.setattr(atos, "sor", lambda s, m: (_ for _ in ()).throw(KaynakHatasi("Atos şu an yanıt vermiyor")))
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    r = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "x"})
+    assert r.status_code == 503 and "yanıt vermiyor" in r.json()["hata"]
+
+
+def test_sms_komutu_yalniz_taslak_olusturur(istemci, ornek, acik, monkeypatch):
+    monkeypatch.setattr(nova, "sms_niyeti", lambda m: {"hedef": "veli", "sinif": "9-B", "metin": "Yarın öğrencilerimiz izinlidir."})
+    alinan = []
+
+    def taslak(tur, sinif, metin, test_telefon=""):
+        alinan.append((tur, sinif, metin))
+        return {"taslak_id": "t1", "sinif": sinif, "alici_sayisi": 12, "metin": metin, "gecerlilik_dk": 10}
+
+    monkeypatch.setattr(sms, "taslak", taslak)
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    r = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "9B velilerine SMS at, yarın izinliler"}).json()
+    assert r["sms"]["tur"] == "veli" and r["sms"]["taslak_id"] == "t1" and r["sms"]["alici_sayisi"] == 12
+    assert r["sms"]["tum_okul"] is False
+    assert alinan == [("veli", "9-B", "Yarın öğrencilerimiz izinlidir.")] and acik["sor"] == []
+
+
+def test_sms_sozcugu_gecen_soru_atosa_gider(istemci, ornek, acik, monkeypatch):
+    monkeypatch.setattr(nova, "sms_niyeti", lambda m: None)
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    r = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "bugün kaç sms gönderildi"}).json()
+    assert "metin" in r and len(acik["sor"]) == 1
+
+
+def test_nobetci_sms_onayla_gider_alicilar_sunucuda(istemci, conn, ornek, acik, monkeypatch):
+    monkeypatch.setattr(zaman, "simdi", lambda: datetime(2026, 12, 9, 10, 0))  # noqa: DTZ001 — zaman.simdi() naive İstanbul saati döner  # Çarşamba
+    conn.execute("UPDATE kullanici SET telefon = '05320000000' WHERE kullanici_adi = 'hoca'")
+    conn.execute("INSERT INTO nobetci (yer, gun, ad) VALUES ('Bahçe', 3, 'HOCA HANIM'), ('Kat 2', 3, 'Kayıtsız Kişi')")
+    conn.commit()
+    monkeypatch.setattr(nova, "sms_niyeti", lambda m: {"hedef": "nobetci", "sinif": "", "metin": "Öğretmenler odasına uğrayınız."})
+    giden = []
+    monkeypatch.setattr(sms, "bildirim_gonder", lambda tel, metin: giden.append((tel, metin)) or True)
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    t = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "nöbetçi öğretmene sms at"}).json()["sms"]
+    assert t["tur"] == "nobetci" and t["alici_sayisi"] == 1 and t["eksik"] == ["Kayıtsız Kişi"] and giden == []
+    r = istemci.post("/yonetici/asistan/nobetci-gonder", data={"csrf": csrf, "metin": "Lütfen uğrayınız."}).json()
+    assert r == {"gonderilen": 1, "toplam": 1} and giden == [("05320000000", "Lütfen uğrayınız.")]
+
+
+def test_ses_uclari(istemci, ornek, acik, monkeypatch):
+    monkeypatch.setattr(ses, "yaziya_cevir", lambda veri: "bugün kimler gelmedi")
+    monkeypatch.setattr(ses, "seslendir", lambda metin: b"RIFF....WAVE")
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    r = istemci.post("/yonetici/asistan/dinle", data={"csrf": csrf}, files={"ses_kaydi": ("k.webm", b"\x1a" * 2000, "audio/webm")})
+    assert r.json() == {"metin": "bugün kimler gelmedi"}
+    k = istemci.post("/yonetici/asistan/konus", data={"csrf": csrf, "metin": "merhaba"})
+    assert k.status_code == 200 and k.headers["content-type"] == "audio/wav" and k.content.startswith(b"RIFF")
+    assert istemci.post("/yonetici/asistan/dinle", data={"csrf": csrf}, files={"ses_kaydi": ("k.webm", b"", "audio/webm")}).status_code == 422
+
+
+def test_sms_komutu_on_suzgeci_ve_sinif():
+    for m in ("9B velilerine sms at", "tüm velilere kandil mesajı gönder", "nöbetçi öğretmene SMS yolla"):
+        assert nova.sms_komutu_mu(m), m
+    for m in ("bugün kimler gelmedi", "ayşe hangi sınıfta", "şu an binada hangi öğretmenler var"):
+        assert not nova.sms_komutu_mu(m), m
+    assert [nova.sinif_coz(x) for x in ("9b velileri", "10-A", "12 c", "sınıf yok")] == ["9-B", "10-A", "12-C", ""]
+
+
+def _ollama(monkeypatch, cevap):
+    class Yanit:
+        def json(self):
+            return {"message": {"content": json.dumps(cevap)}}
+
+    monkeypatch.setattr(nova.httpx, "post", lambda *a, **k: Yanit())
+
+
+def test_sms_niyeti(monkeypatch):
+    _ollama(monkeypatch, {"niyet": "sms", "hedef": "veli", "sinif": "TÜM OKUL", "metin": "Kandiliniz mübarek olsun."})
+    assert nova.sms_niyeti("tüm velilere kandil mesajı at") == {"hedef": "veli", "sinif": "TÜM OKUL", "metin": "Kandiliniz mübarek olsun."}
+    _ollama(monkeypatch, {"niyet": "sms", "hedef": "veli", "sinif": "", "metin": "x"})
+    assert nova.sms_niyeti("9b velilerine sms at")["sinif"] == "9-B"  # model atlasa da komuttan bulunur
+    with pytest.raises(KaynakHatasi):
+        nova.sms_niyeti("velilere sms at")  # sınıf yok
+    _ollama(monkeypatch, {"niyet": "soru"})
+    assert nova.sms_niyeti("bugün kaç sms gitti") is None
+    _ollama(monkeypatch, {"niyet": "sms", "hedef": "personel", "sinif": "9-A", "metin": "Toplantı 15:00'te."})
+    assert nova.sms_niyeti("öğretmenlere sms at")["sinif"] == ""  # personelde sınıf yok
+
+
+def test_okunabilir_metin():
+    m = ses.okunabilir_metin(TABLOLU)
+    assert m == "Bugün gelmeyenler: 2 satırlık liste ekranda."
+    assert ses.okunabilir_metin("**Kaynak:** x, 1 kayıt") == "Cevap ekranda."
+    uzun = ses.okunabilir_metin("Bir cümle. " * 80)
+    assert len(uzun) <= ses.AZAMI_KONUSMA + 20 and uzun.endswith("Devamı ekranda.")
+
+
+def test_gecmis_ve_kaynak_hatasi_sayfayi_bozmaz(monkeypatch):
+    monkeypatch.setattr(AYAR, "atos_anahtar", "")
+    assert atos.gecmis("x") == []
+    with pytest.raises(KaynakHatasi):
+        atos.sor("x", "y")

@@ -49,6 +49,10 @@ def gecici_ortam(tmp_path, monkeypatch):
     monkeypatch.setattr(AYAR, "vapid_ozel", "")
     monkeypatch.setattr(AYAR, "vapid_acik", "")
     monkeypatch.setattr(AYAR, "vapid_konu", "")
+    # Nova/Atos: varsayılan KAPALI ve hiçbir uç gerçek servise gitmez; asistan testleri kendisi açar + kaynakları mock'lar
+    monkeypatch.setattr(AYAR, "atos_anahtar", "")
+    for alan in ("atos_url", "stt_url", "tts_url", "ollama_url"):
+        monkeypatch.setattr(AYAR, alan, "http://127.0.0.1:1")
     db.sema_kur()
     analitik.sifirla()
 

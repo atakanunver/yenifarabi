@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Nova — Dijital Okul{% endblock %}
+{% block icerik %}
+<div class="nova" id="nova" data-csrf="{{ csrf }}">
+  <header class="nova-ust">
+    <h1>Nova</h1>
+    <label class="nova-anahtar"><input type="checkbox" id="nova-sesli" checked> Sesli yanıt</label>
+    <button type="button" class="tus ikincil nova-yeni" id="nova-yeni" aria-label="Yeni sohbet başlat">Yeni sohbet</button>
+  </header>
+  <div class="nova-akis" id="nova-akis" role="log" aria-live="polite">
+    <script type="application/json" id="nova-gecmis">{{ gecmis|tojson }}</script>
+    <div class="nova-bos" id="nova-bos">
+      <p class="soluk">Merhaba, ben Nova. Sesle ya da yazarak sorabilirsin.</p>
+      <div class="nova-cipler">
+        {% for c in ["Bugün kimler gelmedi", "Dün etüde kimler gelmedi", "Şu an hangi sınıfta hangi ders var", "9-A listesini Excel yap", "Bu ay yapılacaklar"] %}<button type="button" class="nova-cip" data-metin="{{ c }}">{{ c }}</button>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="nova-alt">
+    <p class="nova-not soluk kucuk" id="nova-mik-not" hidden>Sesli komut için https://smual.app üzerinden açın.</p>
+    <p class="nova-kayit-bilgi kucuk" id="nova-kayit-bilgi" role="status" hidden></p>
+    <form class="nova-form" id="nova-form" autocomplete="off">
+      <textarea id="nova-metin" rows="1" maxlength="1000" placeholder="Nova'ya yaz…" aria-label="Mesajınız"></textarea>
+      <button type="submit" class="tus nova-gonder" id="nova-gonder" aria-label="Gönder">{{ ikon('ok-sag') }}</button>
+      <button type="button" class="nova-mik" id="nova-mik" aria-label="Basılı tutarak konuş" aria-pressed="false">{{ ikon('mikrofon') }}</button>
+    </form>
+  </div>
+</div>
+<script src="/static/asistan.js?v=1" defer></script>
+{% endblock %}

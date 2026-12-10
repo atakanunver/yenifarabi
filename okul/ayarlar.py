@@ -57,6 +57,14 @@ class Ayarlar:
     telegram_sohbet: str = ""
     devamsizlik_2gun_bildir: bool = True  # art arda 2 gün özürsüz → veliye otomatik SMS+push (gizli.json ile kapatılır)
     servis_saatleri_url: str = "https://www.kursunlu.bel.tr/servis-saatleri.php"
+    # Nova / Atos yönetici asistanı (2026-12-10): anahtar config/gizli.json "atos_api_anahtar"; boşsa /yonetici/asistan kapalı (404).
+    # Yönetici verisi buluta gitmez: Atos (yerel 27B), STT Bilgehan Whisper, TTS EMA, niyet çıkarımı yerel Ollama.
+    atos_url: str = "http://127.0.0.1:8010"
+    atos_anahtar: str = ""
+    atos_calisma_alani: str = "atos"
+    stt_url: str = "http://bilgehan.local:8060/stt"
+    tts_url: str = "http://bilgehan.local:8122/konus"
+    ollama_url: str = "http://127.0.0.1:11434/api/chat"
     tahta_dosya_dashboard_url: str = "http://127.0.0.1"
     tahta_dosya_yedek: Path = Path("/mnt/farabi-data/farabi/tahta_dosyalari")
     tahta_dosya_gecici: Path = KOK / "veri" / "tahta_dosya_gecici"
@@ -83,6 +91,7 @@ def yukle() -> Ayarlar:
         a.telegram_token = g.get("telegram_token", "")
         a.telegram_sohbet = g.get("telegram_sohbet", "")
         a.devamsizlik_2gun_bildir = bool(g.get("devamsizlik_2gun_bildir", True))
+        a.atos_anahtar = g.get("atos_api_anahtar", "")
     return a
 
 

@@ -33,3 +33,46 @@ html[data-cam] table, html[data-cam] th, html[data-cam] td { overflow-wrap: norm
 }
 html[data-cam][data-tema] body::before, html[data-cam][data-tema] body::after { content: none; }
 html[data-cam][data-tema] .kart { border-color: var(--kenar); }
+
+/* Nova asistan */
+.nova { display: flex; flex-direction: column; min-height: calc(100dvh - 9rem); }
+.nova-ust { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.nova-ust h1 { margin: 0; flex: 1; }
+.nova-anahtar { font-size: .85rem; display: flex; align-items: center; gap: .35rem; }
+.nova-yeni { min-height: 36px; padding: .3rem .7rem; font-size: .85rem; }
+.nova-akis { flex: 1; display: flex; flex-direction: column; gap: .6rem; padding: .8rem 0 9rem; }
+.nova-bos { text-align: center; padding: 1.5rem 0; }
+.nova-cipler { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
+.nova-cip { border: 1px solid var(--kenar); background: var(--kart); color: var(--murekkep); border-radius: 999px; padding: .5rem .9rem; font: inherit; font-size: .9rem; cursor: pointer; min-height: 40px; }
+.nova-balon { max-width: 88%; padding: .6rem .85rem; border-radius: 16px; border: 1px solid var(--kenar); background: var(--kart); overflow-wrap: anywhere; }
+.nova-balon p { margin: 0 0 .5rem; }
+.nova-balon p:last-child { margin-bottom: 0; }
+.nova-balon ul, .nova-balon ol { margin: .2rem 0 .5rem 1.2rem; padding: 0; }
+.nova-kullanici { align-self: flex-end; background: var(--mavi-acik); border-bottom-right-radius: 4px; }
+.nova-nova { align-self: flex-start; border-bottom-left-radius: 4px; }
+.nova-sms { width: 100%; max-width: 100%; }
+.nova-sms textarea, .nova-sms input:not([type=hidden]) { width: 100%; box-sizing: border-box; }
+.nova-onizleme { margin: .4rem 0; padding: .5rem .7rem; border-left: 3px solid var(--kenar2); white-space: normal; }
+.nova-alicilar { font-size: .9rem; }
+.nova-hata { border-color: var(--kirmizi); background: var(--kirmizi-acik); }
+.nova-uyari { color: var(--kirmizi); font-weight: 600; }
+.nova-tablo { overflow-x: auto; max-width: 100%; margin: .3rem 0; -webkit-overflow-scrolling: touch; }
+.nova-tablo table { border-collapse: collapse; font-size: .85rem; white-space: nowrap; }
+.nova-tablo th, .nova-tablo td { border: 1px solid var(--kenar); padding: .3rem .55rem; text-align: left; }
+.nova-dusunuyor span { animation: nova-nokta 1.2s infinite; }
+.nova-dusunuyor span:nth-child(2) { animation-delay: .2s; }
+.nova-dusunuyor span:nth-child(3) { animation-delay: .4s; }
+@keyframes nova-nokta { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+.nova-durdur { margin-top: .4rem; border: 1px solid var(--kenar); background: transparent; color: inherit; border-radius: 999px; padding: .25rem .8rem; font: inherit; font-size: .8rem; cursor: pointer; }
+.nova-alt { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h, 56px) + env(safe-area-inset-bottom)); z-index: 6; padding: .5rem .8rem .6rem; background: var(--kart); backdrop-filter: blur(10px); border-top: 1px solid var(--kenar); }
+.nova-alt > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+.nova-form { display: flex; align-items: flex-end; gap: .5rem; }
+.nova-form textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px; box-sizing: border-box; margin: 0; }
+.nova-gonder { min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.nova-mik { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--kenar2); background: var(--mavi-acik); color: var(--murekkep); display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.nova-mik .ikon { width: 28px; height: 28px; pointer-events: none; }
+.nova-mik.kayitta { background: #d93a4a; border-color: #ff9eae; color: #fff; animation: nova-nabiz 1s infinite; }
+.nova-mik:disabled { opacity: .5; }
+@keyframes nova-nabiz { 50% { box-shadow: 0 0 0 10px rgba(217, 58, 74, .25); } }
+.nova-kayit-bilgi { margin: 0 auto .3rem; color: var(--kirmizi); font-weight: 600; }
+.nova-not { text-align: center; margin: 0 auto .3rem; }
