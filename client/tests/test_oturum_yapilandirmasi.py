@@ -76,7 +76,7 @@ def test_arac_bildirimleri_config_e_giriyor(config):
     bildirilmemeli.
     """
     assert config.tools, "tools= verilmemiş: model araçları göremez"
-    adlar = [d.name for d in config.tools[0].function_declarations]
+    adlar = [d["name"] for d in config.tools[0]["function_declarations"]]
     beklenen = [d["name"] for d in kayit.bildirimler(main.KIP_OGRETMENLI)]
     assert adlar == beklenen
     assert "save_memory" not in adlar
@@ -100,21 +100,6 @@ def test_ses_ayari_sade_kalmali(config):
     Ses ayarı yalnızca giriş/çıkış transkripsiyonundan ibaret kalmalı.
     """
     assert getattr(config, "realtime_input_config", None) is None
-
-
-def test_thinking_config_gonderilmiyor(config):
-    """
-    `thinking_config` (include_thoughts=False da, thinking_budget=0 da)
-    gemini-2.5-flash-native-audio-preview-12-2025'i SUSTURUYOR: model her
-    turu ses üretmeden kapatıyor, tahta "dinliyor"da kalıyordu. 2026-09-27
-    fenlab'da ölçüldü (DECISIONS.md). Düşünce sızıntısına karşı savunma
-    `_konusma_temizle()`'de.
-    """
-    assert config.thinking_config is None
-
-
-def test_talimat_thinking_config_gonderilmiyor(talimat_config):
-    assert talimat_config.thinking_config is None
 
 
 class TestDersDili:
@@ -197,7 +182,7 @@ class TestTalimatModu:
             "TALİMAT" in talimat_config.system_instruction.upper()
 
     def test_yalnizca_talimat_araclari_bildirilir(self, talimat_config):
-        adlar = {d.name for d in talimat_config.tools[0].function_declarations}
+        adlar = {d["name"] for d in talimat_config.tools[0]["function_declarations"]}
         haric = main.SADE_HARIC_ARACLAR if main.tahta.sade_mod() else ()
         beklenen = {d["name"] for d in kayit.bildirimler(main.KIP_TALIMAT, haric=haric)}
         assert adlar == beklenen
@@ -215,7 +200,7 @@ class TestTalimatModu:
         """2026-10-24: sade modda 'normal derse dön' yok — araç listede, persona'da çıkış satırı yok."""
         monkeypatch.setattr(main.tahta, "sade_mod", lambda: True)
         cfg = _talimat_config_uret()
-        adlar = {d.name for d in cfg.tools[0].function_declarations}
+        adlar = {d["name"] for d in cfg.tools[0]["function_declarations"]}
         assert "talimat_modundan_cik" not in adlar and "shutdown_farabi" not in adlar
         assert {"icerigi_kapat", "youtube_video", "web_search", "eba", "yoklama_al", "ekrandaki_soruyu_oku"} <= adlar
         assert "talimat_modundan_cik" not in cfg.system_instruction and "normal derse dön" not in cfg.system_instruction
@@ -230,7 +215,7 @@ class TestTalimatModu:
     def test_sade_olmayan_talimat_eski_davranis(self, monkeypatch):
         monkeypatch.setattr(main.tahta, "sade_mod", lambda: False)
         cfg = _talimat_config_uret()
-        adlar = {d.name for d in cfg.tools[0].function_declarations}
+        adlar = {d["name"] for d in cfg.tools[0]["function_declarations"]}
         assert "talimat_modundan_cik" in adlar
         assert cfg.system_instruction == main._TALIMAT_PERSONASI and "talimat_modundan_cik" in cfg.system_instruction
 
@@ -240,7 +225,7 @@ class TestTalimatModu:
         hiçbir yerde bildirilmemeli — pencere_kapat/talimat_modundan_cik de
         aynı şekilde yalnızca talimat kipine özel.
         """
-        adlar = {d.name for d in config.tools[0].function_declarations}
+        adlar = {d["name"] for d in config.tools[0]["function_declarations"]}
         assert not ({"web_ac", "uygulama_ac", "dosya_ac", "pencere_kapat",
                      "talimat_modundan_cik"} & adlar)
 

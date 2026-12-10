@@ -74,7 +74,7 @@ class TestYenidenBaglanirkenBitir:
         import inspect
         kaynak = inspect.getsource(main.FarabiLive.run)
         once = kaynak.index("if self._ders_bitti_istendi:\n")
-        baglan = kaynak.index("client.aio.live.connect")
+        baglan = kaynak.index("NovaOturum(")
         assert once < baglan
         assert "raise _DersBitti()" in kaynak[once:baglan]
 

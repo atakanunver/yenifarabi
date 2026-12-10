@@ -1240,11 +1240,11 @@ class MainWindow(QMainWindow):
         self._ready = self._check_config()
         if not self._ready:
             self._log.append_log(
-                "ERR: config/api_keys.json yok ya da geçerli bir Gemini anahtarı "
-                "içermiyor. Otomatik kurulum penceresi kaldırıldı — dosyayı elle "
-                "oluşturun: config/api_keys.example.json'ı config/api_keys.json "
-                "olarak kopyalayıp gemini_api_keys alanını doldurun, sonra Farabi'yi "
-                "yeniden başlatın.")
+                "ERR: config/api_keys.json yok ya da geçerli bir 'nova' bloğu "
+                "(tahta_id + anahtar) içermiyor. Otomatik kurulum penceresi "
+                "kaldırıldı — dosyayı elle oluşturun: config/api_keys.example.json'ı "
+                "config/api_keys.json olarak kopyalayıp nova alanını doldurun, "
+                "sonra Farabi'yi yeniden başlatın.")
 
         sc_mute = QShortcut(QKeySequence("F4"), self)
         sc_mute.activated.connect(self._toggle_mute)
@@ -2737,19 +2737,17 @@ class MainWindow(QMainWindow):
 
     def _check_config(self) -> bool:
         """
-        config/api_keys.json'da kullanılabilir bir Gemini anahtarı var mı?
+        config/api_keys.json'da geçerli bir NOVA ayarı (`nova.tahta_id` +
+        `nova.anahtar`) var mı? Bkz. core/nova_ayar.py.
 
-        core.anahtar.anahtarlar() ile aynı okuma yolunu kullanır — hem
-        `gemini_api_keys` (havuz) hem eski tekil `gemini_api_key` alanını
-        kabul eder. Eskiden yalnızca tekil alan + `os_system` aranıyordu ve
-        bir İLK KURULUM penceresi eksikse dosyayı SIFIRDAN yazıyordu; bu,
-        elle doldurulmuş `derslik`/`ders_kipi`/anahtar havuzunu sessizce
-        siliyordu. Artık dosya yalnızca elle düzenlenir — bkz.
-        config/api_keys.example.json; burada hiçbir şey yazılmaz.
+        Burada hiçbir şey yazılmaz: dosya yalnızca elle düzenlenir (bkz.
+        config/api_keys.example.json); eskiden bir ilk kurulum penceresi
+        eksik dosyayı SIFIRDAN yazıyor, elle doldurulmuş `derslik`/`ders_kipi`
+        ayarlarını sessizce siliyordu.
         """
         try:
-            from core import anahtar
-            return anahtar.adet() > 0
+            from core import nova_ayar
+            return nova_ayar.hazir_mi()
         except Exception:
             return False
 

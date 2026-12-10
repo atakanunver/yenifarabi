@@ -10,6 +10,7 @@ google-genai               # Gemini — YALNIZ canlı ses (main.py)
 numpy
 pillow
 requests
+websockets                 # ses/nova_oturum.py — NOVA WSS bağlantısı
 psutil                     # ui.py sol sütun sistem metrikleri
 
 # ── Web arama ───────────────────────────────────────────────────────────────
