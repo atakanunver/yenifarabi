@@ -36,11 +36,33 @@ GORUNEN_AD = {
 }
 
 GORSEL_YER = "Soruyu görselden inceleyiniz."  # yalnız görselden çözülen arşiv sorusunun metni
+# Görseli (soru_gorsel) olmayan sorularda gösterilmeyen kaynak metin/şekil/grafik/harita atıfı (PostgreSQL ~*).
+BAGLAM_DESEN = (
+    r"\y("
+    r"met([iİ]n|n[iİ]n)de(k[iİ])?\y"
+    r"|metne\s+(göre|dayanarak|uygun\s+bir)\y"
+    r"|kaynak\s+(met([iİ]n|n)|([a-zçğıİöşü]|[0-9]+)\y)"
+    r"|verilen\s+(veri(lere|ye)?|bilgi(lere|ye)\s+göre|met([iİ]n|n)|tablo|grafik|harita|şek(il|l)|görsel|diyagram|şema|formül(e|lere|lerde))"
+    r"|verilen\s+[^?.!]*formül\w*\s+göre\y"
+    r"|tablo(da|daki|ya\s+göre)\y"
+    r"|grafi(k(te|teki)|ğe\s+göre)\y"
+    r"|harita(\s+üzerinde|sına\s+göre|ya\s+göre|da\s+(verilen|gösterilen|işaretlenen|numaralandır|taralı|yer\s+alan))"
+    r"|görsel(de|deki|e\s+göre)\y"
+    r"|şema(da|daki|ya\s+göre)\y"
+    r"|diyagram(da|daki|a\s+göre)\y"
+    r"|şekildeki\y|şekle\s+göre\y|şekil\s+([0-9]+|[ivx]+)\y|şekilde\s+(verilen|gösterilen|yer\s+alan)"
+    r"|yukarıda(ki)?\s+(verilen\s+)?(şekil|grafik|tablo|harita|görsel|sistem|düzenek|şema|diyagram|devre|resim|metin|parça)"
+    r"|aşağıda(ki)?\s+(gösterilen|(verilen\s+)?(tablo|grafik|şekil|harita|görsel|şema|diyagram|düzenek|devre|resim))"
+    r"|grafikler\s+yer\s+al"
+    r"|altı\s+çizili\y"
+    r")|^\s*(yukarıda(ki)?\y|şiirde[,\s]+(şairin|[\x22\x27‘“]))"
+)
 _FILTRE = (
     "durum = 'onayli' AND secenekler IS NOT NULL AND dogru_index IS NOT NULL"
     " AND jsonb_array_length(secenekler) >= 2"
-    # Metni yalnız "görselden incele" olan soru, görseli yoksa cevaplanamaz: hiç seçilmesin.
-    " AND (soru <> 'Soruyu görselden inceleyiniz.' OR EXISTS (SELECT 1 FROM soru_gorsel g WHERE g.soru_id = soru.id))"
+    # Görseli olmayan sorularda yer tutucu metin veya gösterilmeyen kaynak/şekil atıfı elenir.
+    f" AND ((soru <> '{GORSEL_YER}' AND soru !~* '{BAGLAM_DESEN}')"
+    " OR EXISTS (SELECT 1 FROM soru_gorsel g WHERE g.soru_id = soru.id))"
 )
 
 

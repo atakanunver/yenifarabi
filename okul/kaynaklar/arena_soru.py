@@ -14,9 +14,14 @@ _SUTUN = (
     "s.id, s.konu, s.soru, s.secenekler, s.dogru_index, s.kazanim_id, k.kod, k.metin"
 )
 _KAYNAK = "soru s LEFT JOIN kazanim k ON k.id = s.kazanim_id"
-_F = _FILTRE.replace("durum", "s.durum").replace("secenekler", "s.secenekler").replace(
-    "dogru_index", "s.dogru_index"
-).replace("= soru.id", "= s.id")  # takma ad varken "soru.id" geçersiz (görsel EXISTS alt sorgusu)
+_F = (
+    _FILTRE.replace("durum", "s.durum")
+    .replace("secenekler", "s.secenekler")
+    .replace("dogru_index", "s.dogru_index")
+    .replace("(soru ", "(s.soru ")
+    .replace("AND soru !~*", "AND s.soru !~*")
+    .replace("= soru.id", "= s.id")  # takma ad varken "soru.id" geçersiz (görsel EXISTS alt sorgusu)
+)
 
 
 def _satir(r) -> dict:
