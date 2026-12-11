@@ -127,6 +127,17 @@ OZELLIKLER = {
 # Sayısı hesaplanmayan sistem olayları
 GIRIS, CIKIS, AKTIF = "giris", "cikis", "aktif"
 TEMEL_ISLEMLER = tuple(t for t, v in OZELLIKLER.items() if v[2])
+# Oturum terk ölçümünde "işlem yaptı" sayılan anlamlı ekran ve eylemler
+ANLAMLI_ISLEMLER = TEMEL_ISLEMLER + (
+    "deneme_goruntule",
+    "deneme_pdf",
+    "cografya_goruntule",
+    "cografya_bitir",
+    "arena_goruntule",
+    "calisma_tekrar",
+    "sudoku_goruntule",
+    "soru_bildir",
+)
 
 _SAYFALAR = (
     (re.compile(r"^/ogrenci/cografya$"), "cografya_goruntule"),
@@ -511,21 +522,23 @@ def ozellikler(conn: sqlite3.Connection, f: Filtre) -> list[dict]:
 
 
 def oturum_terk(conn: sqlite3.Connection, f: Filtre) -> dict:
-    """Aralıkta giriş yapan oturumlardan, giriş sonrası hiç temel işlem kaydı olmayanların oranı;
-    ayrıca ana sayfayı açıp temel işlem yapmayan oturum-günü oranı. Oturum = giriş yapılan cihaz oturumu."""
+    """Aralıkta giriş yapan oturumlardan, giriş sonrası hiç anlamlı işlem (ANLAMLI_ISLEMLER) kaydı
+    olmayanların oranı; ayrıca ana sayfayı açıp anlamlı işlem yapmayan oturum-günü oranı.
+    Yönetici rolü kapsam dışıdır. Oturum = giriş yapılan cihaz oturumu."""
     ks, kp = _kullanici_kosulu(conn, f)
-    yer = ",".join("?" * len(TEMEL_ISLEMLER))
+    ks = f"{ks} AND e.rol != 'yonetici'"
+    yer = ",".join("?" * len(ANLAMLI_ISLEMLER))
     giris = conn.execute(
         f"SELECT COUNT(*), SUM(NOT EXISTS (SELECT 1 FROM olay t WHERE t.oturum_k = e.oturum_k"
         f" AND t.tur IN ({yer}))) FROM olay e WHERE e.tur = 'giris' AND e.oturum_k != ''"
         f" AND e.gun BETWEEN ? AND ? AND {ks}",
-        [*TEMEL_ISLEMLER, f.bas, f.bit, *kp],
+        [*ANLAMLI_ISLEMLER, f.bas, f.bit, *kp],
     ).fetchone()
     gunler = conn.execute(
         f"SELECT COUNT(*), SUM(NOT EXISTS (SELECT 1 FROM olay t WHERE t.oturum_k = e.oturum_k AND t.gun = e.gun"
         f" AND t.tur IN ({yer}))) FROM (SELECT DISTINCT kullanici_id, rol, oturum_k, gun FROM olay"
         f" WHERE tur = 'ana_sayfa' AND oturum_k != '') e WHERE e.gun BETWEEN ? AND ? AND {ks}",
-        [*TEMEL_ISLEMLER, f.bas, f.bit, *kp],
+        [*ANLAMLI_ISLEMLER, f.bas, f.bit, *kp],
     ).fetchone()
 
     def oran(n, bos):
