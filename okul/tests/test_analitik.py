@@ -185,6 +185,32 @@ def test_oturum_terk_orani(conn, yeni_kullanici, monkeypatch):
     assert az["giris"] == 1 and az["giris_oran"] is None  # 10'dan az oturum → oran verilmez
 
 
+def test_oturum_terk_anlamli_islem_ve_yonetici_haric(conn, yeni_kullanici, monkeypatch):
+    _saat(monkeypatch, SIMDI)
+    veli = yeni_kullanici(conn, "veli", "V1")
+    ogr = yeni_kullanici(conn, "ogrenci", "O1")
+    yon = yeni_kullanici(conn, "yonetici", "Y1")
+    # Veli giriş yapıp deneme sonucuna bakıyor → boş oturum sayılmamalı
+    analitik.kaydet(veli, "veli", "giris", token="tv")
+    analitik.kaydet(veli, "veli", "ana_sayfa", token="tv")
+    analitik.kaydet(veli, "veli", "deneme_goruntule", token="tv")
+    # Öğrenci yalnız ana sayfaya bakıyor → boş oturum
+    analitik.kaydet(ogr, "ogrenci", "giris", token="to")
+    analitik.kaydet(ogr, "ogrenci", "ana_sayfa", token="to")
+    # Yönetici paneli açıyor → terk hesabına hiç girmemeli
+    analitik.kaydet(yon, "yonetici", "giris", token="ty")
+    analitik.kaydet(yon, "yonetici", "ana_sayfa", token="ty")
+    analitik.bosalt()
+
+    assert "deneme_goruntule" not in analitik.TEMEL_ISLEMLER
+    t = analitik.oturum_terk(conn, _filtre(conn))
+    assert (t["giris"], t["giris_bos"], t["gun"], t["gun_bos"]) == (2, 1, 2, 1)
+    tv = analitik.oturum_terk(conn, _filtre(conn, rol="veli"))
+    assert (tv["giris"], tv["giris_bos"], tv["gun"], tv["gun_bos"]) == (1, 0, 1, 0)
+    ty = analitik.oturum_terk(conn, _filtre(conn, rol="yonetici"))
+    assert (ty["giris"], ty["giris_bos"], ty["gun"], ty["gun_bos"]) == (0, 0, 0, 0)
+
+
 def test_hassas_icerik_kaydedilmez(conn):
     sutunlar = {r[1] for r in conn.execute("PRAGMA table_info(olay)")}
     assert sutunlar == {"id", "kullanici_id", "rol", "tur", "nesne", "gun", "saat", "oturum_k"}
