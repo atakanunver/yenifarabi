@@ -2357,3 +2357,8 @@ Neden: Kullanıcı üst menüde ikon + yeni görsel kimlik istedi; 3 öneri (Ta�
 2026-12-10 | Atos araçsız cevap freni (/opt aibitat yaması): araç çağrılmamış turda sahte "Kaynak: …, N kayıt" veya tablo → gösterilmeden 1 kez geri çevrilir | P5'te 3/13 cevap hiç araç çağırmadan uyduruldu (sahte ad, telefon, kaynak); istem kuralı uygulanmıyordu
 2026-12-10 | Sık Atos soruları okul-liste hazır türleri (program, kisi, mevcut, anlik, bu_ay, osym, deneme); şema örnekleri bunlara yönlendirildi | SQL yazdırmak tur sayısını ve isim kaçırmayı artırıyordu; P5: 10/13·33 sn → 13/13·~15 sn
 2026-12-10 | Nova yönetici asistanı Dijital Okul'da (/yonetici/asistan): Atos API + yerel STT/TTS; sesli SMS yalnız taslak, gönderim mevcut onaylı akışla | Atos dışarıdan erişilemiyordu; veri buluta gitmesin diye tahtaların farabi-nova (CLIProxy) hattı kullanılmadı; Atos sms-gonder API'de onaysız çalışmaz
+
+## 2026-12-11 - "Şekil yok" soru bildirimlerinin kök nedeni: gösterilmeyen kaynak metin
+- Maraton/Arena "Şekil / grafik yok" bildirimlerinin ~%95'i şekil değil, PDF'ten üretilip kaynak paragrafı gösterilmeyen sorulardı ("metinde", "Kaynak A", "verilen verilere göre"). Öğrenci en yakın seçeneği seçiyor.
+- `okul/kaynaklar/soru.py` `_FILTRE`'ye `BAGLAM_DESEN` (Postgres `~*`) eklendi: görseli olmayan ve böyle atıf yapan sorular seçilmez (havuzun ~%2,1'i; Arena `_F` aynı koşulu türetir; öğretmen inceleme adaylarına da uygulanır). "Aşağıdakilerden hangisi" bilerek elenmez.
+- Analitik "girişten sonra işlem yapmayan oturum" metriği deneme/coğrafya/arena ekranlarını saymıyordu; `ANLAMLI_ISLEMLER` ile düzeltildi, yönetici hariç (%55 → %39).
