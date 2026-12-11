@@ -9,11 +9,16 @@ HEDEF=/opt/anythingllm/storage/plugins/agent-skills
 OKUL_JSON=/home/ata/farabi/tahtayoklama/dashboard/config/okul.json
 SMS_JSON=/home/ata/farabi/smssistemi/config/arac.json
 AJAN_JSON=/home/ata/farabi/tahtayoklama/dashboard/config/ajan.json
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-python3 - "$AD" "$TMP" "$OKUL_JSON" "$SMS_JSON" "$AJAN_JSON" <<'PY'
+TMP=$(mktemp -d); DIZIN=$(mktemp); trap 'rm -rf "$TMP" "$DIZIN"' EXIT
+# Otomatik tablo/alan dizini (2026-12-11): elle yazılan şemaya eklenir; yeni tablo/alan kendiliğinden görünür.
+DASH=/home/ata/farabi/tahtayoklama/dashboard
+"$DASH/venv/bin/python" "$DASH/scripts/tablo_dizini.py" >"$DIZIN"
+python3 - "$AD" "$TMP" "$OKUL_JSON" "$SMS_JSON" "$AJAN_JSON" "$DIZIN" <<'PY'
 import json, shutil, sys, pathlib
-ad, tmp, okul, sms, ajan = map(pathlib.Path, sys.argv[1:6])
+ad, tmp, okul, sms, ajan, dizin = map(pathlib.Path, sys.argv[1:7])
 sema = (ad / "sema_aciklamasi.txt").read_text(encoding="utf-8")
+sema += ("\n\nOTOMATİK TABLO DİZİNİ (tüm açık tablolar ve alanları; anlamı/ilişkisi için yukarıdaki notlar esastır):\n"
+         + dizin.read_text(encoding="utf-8").strip())
 anahtar = json.loads(okul.read_text(encoding="utf-8"))["anahtar"]
 sms_anahtar = json.loads(sms.read_text(encoding="utf-8"))["anahtar"]
 ajan_anahtar = json.loads(ajan.read_text(encoding="utf-8"))["anahtar"]

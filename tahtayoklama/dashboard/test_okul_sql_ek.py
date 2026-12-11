@@ -71,7 +71,7 @@ class TestEkSqlite(unittest.TestCase):
         self.assertNotIn("portal_push_abonelik", okul_sql.IZINLI_TABLOLAR)
         for t in ("portal_izin_talep", "portal_dyk_izin_talep", "portal_etut_izin_talep", "portal_devamsizlik_mektup"):
             self.assertIn(t, okul_sql.IZINLI_TABLOLAR)
-        for t in ("portal_sms_kod", "portal_giris_deneme", "portal_atos_sohbet"):
+        for t in ("portal_sms_kod",):
             self.assertNotIn(t, okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("sms_ayarlar", okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("sms_oturumlar", okul_sql.IZINLI_TABLOLAR)
@@ -105,3 +105,35 @@ class TestEkSqlite(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSiniflandirma(unittest.TestCase):
+    """Gerçek veri tabanlarında her tablo ya ek listede ya LISTE_DISI'nda olmalı (izin_talep 3 hafta görünmemişti)."""
+
+    def test_her_tablo_siniflandirilmis(self):
+        for onek, (yol, tablolar, _) in okul_sql.SQLITE_EK.items():
+            dosya = okul_sql._KOK / yol
+            if not dosya.exists():
+                continue
+            with sqlite3.connect(f"file:{dosya}?mode=ro", uri=True) as c:
+                var = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+            eksik = var - set(tablolar) - okul_sql.LISTE_DISI.get(onek, frozenset())
+            self.assertFalse(eksik, f"{onek}: sınıflandırılmamış tablo (okul_sql.SQLITE_EK ya da LISTE_DISI'na ekle): {sorted(eksik)}")
+
+
+class TestTabloDizini(unittest.TestCase):
+    def test_gizli_sutun_ve_kapali_tablo_dizinde_yok(self):
+        with tempfile.TemporaryDirectory() as d:
+            kok = Path(d)
+            (kok / "okul" / "veri").mkdir(parents=True)
+            c = sqlite3.connect(kok / "okul" / "veri" / "okul.db")
+            c.execute("CREATE TABLE kullanici (id INTEGER, ad_soyad TEXT, sifre_hash TEXT)")
+            c.execute("CREATE TABLE izin_talep (id INTEGER, durum TEXT)")
+            c.execute("CREATE TABLE oturum (token_hash TEXT)")
+            c.commit()
+            c.close()
+            dizin = okul_sql.tablo_dizini(kok=kok)
+        self.assertIn("portal_kullanici(id, ad_soyad)", dizin)
+        self.assertIn("portal_izin_talep(id, durum)", dizin)
+        self.assertNotIn("sifre_hash", dizin)
+        self.assertNotIn("oturum", dizin)

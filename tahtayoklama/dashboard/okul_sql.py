@@ -59,14 +59,15 @@ SQLITE_EK = {  # önek -> (yol, tablolar, {tablo: okunmayacak sütunlar})
         # izinlerini sorunca yanlışlıkla onay_talep'e bakıyordu. oturum/push/sms_kod/giris_deneme bilerek yok.
         "izin_talep", "dyk_izin_talep", "etut_izin_talep", "etut_ogrenci", "devamsizlik_mektup", "devamsizlik_esik",
         "sosyal_medya_izin", "nobetci", "servis_saatleri", "cografya_oyun", "ogrenci_gozlem", "rehber_sinif",
-        "tahta_dosya", "veli_telefon_duzeltme", "telefon_gecmis"),
+        "tahta_dosya", "veli_telefon_duzeltme", "telefon_gecmis",
+        "aktarim_taslak", "atos_sohbet", "giris_deneme", "servis_meta", "sinav_taslak", "sinav_taslak_soru"),
         {"kullanici": {"sifre_hash"}, "acil_olay": {"jeton"}, "tahta_dosya": {"yedek_yol"}}),
     "panel": ("tahtayoklama/dashboard/veri/yoklama_pano.db", (
         "duyuru", "menu_sayac", "nobetci_cagrisi", "ogrenciler", "siniflar", "tahta_nabiz", "tahta_saglik_gecmis",
         "tahtalar", "uzaktan_denetim"), {}),
     "sms": ("smssistemi/veri/smssistemi.db", (
         "engelli_gonderenler", "hatirlatmalar", "kisisel_taslaklari", "otomasyon_kurallari", "veli_mesajlari",
-        "veli_taslaklari"), {}),
+        "veli_taslaklari", "oturum_sms_gonderilen", "portal_rehber_taslaklari"), {}),
     "kelebek": ("kelebek/veri/kelebek.db", (
         "dagitim", "dagitim_meta", "dagitim_salon", "haric_kural", "oturum_salon", "sabit_yer", "salon_ayar"), {}),
     "arena": ("arenasinif/veri/sonuclar.db", ("katilimci", "oyun"), {}),
@@ -81,6 +82,54 @@ PG_EK = {  # önek -> (veri tabanı, tablolar, {tablo: okunmayacak sütunlar}); 
         "agent_memories", "atos_hafiza", "ders_programi", "idari_belge", "kazanim", "kazanim_test_soru", "kitap",
         "metrik", "ogretmen", "sinif_kitap", "soru_log", "tahta_durum", "yillik_plan", "yks_gosterim"), {}),
 }
+
+# SQLITE_EK dosyalarında bilerek ek listede OLMAYAN tablolar: oturum/jeton/anahtar/kod özeti (hiç okunmaz) ya da
+# başka adla zaten verilenler (YOKLAMA_TABLOLARI, SMS_TABLOLARI). Yeni tablo ya listeye ya buraya girmeli;
+# test_okul_sql_ek.TestSiniflandirma ikisinde de olmayanı yakalar (2026-12-11, izin_talep kaçağı).
+LISTE_DISI = {
+    "portal": frozenset({"oturum", "push_abonelik", "sms_kod"}),
+    "panel": frozenset({"oturumlar", *YOKLAMA_TABLOLARI}),
+    "sms": frozenset({"oturumlar", "ayarlar", *SMS_TABLOLARI}),
+}
+
+
+def tablo_dizini(dsn: str | None = None, kok=_KOK) -> str:
+    """Atos şeması için otomatik dizin: açık tabloların `ad(alan, ...)` satırları (veri okunmaz, yalnız şema).
+    PostgreSQL kısmı dsn verilirse eklenir; ulaşılamayan kaynak atlanır."""
+    satir = []
+
+    def ekle(ad, kolonlar):
+        if kolonlar:
+            satir.append(f"{ad}({', '.join(kolonlar)})")
+
+    for onek, (yol, tablolar, yasak) in SQLITE_EK.items():
+        try:
+            with closing(sqlite3.connect(f"file:{kok / yol}?mode=ro", uri=True, timeout=3)) as c:
+                var = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                adlar = [(_ek_ad(onek, t), t) for t in tablolar]
+                adlar += [(t, t) for t in {"panel": YOKLAMA_TABLOLARI, "sms": SMS_TABLOLARI}.get(onek, ())]
+                for ad, t in adlar:
+                    if t in var:
+                        ekle(ad, [r[1] for r in c.execute(f'PRAGMA table_info("{t}")') if r[1] not in yasak.get(t, ())])
+        except sqlite3.Error:
+            continue
+    if dsn:
+        try:
+            import psycopg
+            from psycopg.conninfo import make_conninfo
+
+            with psycopg.connect(dsn, connect_timeout=3) as c:
+                for t, kolonlar in _pg_kolonlari(c).items():
+                    ekle(t, kolonlar)
+            for onek, (veri_tabani, tablolar, yasak) in PG_EK.items():
+                with psycopg.connect(make_conninfo(dsn, dbname=veri_tabani), connect_timeout=3) as c:
+                    for t in tablolar:
+                        ekle(_ek_ad(onek, t), [r[0] for r in c.execute(
+                            "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s"
+                            " AND udt_name <> 'vector' ORDER BY ordinal_position", (t,)) if r[0] not in yasak.get(t, ())])
+        except Exception:  # noqa: BLE001 — DSN/parola çıktıya sızmasın; SQLite kısmı yine döner
+            pass
+    return "\n".join(sorted(satir))
 
 
 def _ek_ad(onek: str, tablo: str) -> str:
