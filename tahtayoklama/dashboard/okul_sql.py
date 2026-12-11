@@ -54,8 +54,13 @@ SQLITE_EK = {  # önek -> (yol, tablolar, {tablo: okunmayacak sütunlar})
         "odev_foto", "odev_hatirlatma", "odev_pdf", "odev_soru", "odev_teslim", "odev_uyari", "odul", "odul_hafta",
         "odunc", "ogrenci", "ogretmen_gorev", "ogretmen_not", "olay", "onay_talep", "onay_yanit", "sinav", "sinif_pdf",
         "sohbet_mesaj", "sohbet_okuma", "soru_bildirim", "soru_inceleme", "soru_katki", "soru_katki_karar", "sudoku_bot",
-        "sudoku_duello", "sudoku_oyun", "tesekkur", "veli_ogrenci", "yillik_plan"),
-        {"kullanici": {"sifre_hash"}, "acil_olay": {"jeton"}}),
+        "sudoku_duello", "sudoku_oyun", "tesekkur", "veli_ogrenci", "yillik_plan",
+        # 2026-12-11: V-göçleriyle sonradan gelen tablolar (veli/DYK/etüt izni vb.) listede yoktu; Atos veli
+        # izinlerini sorunca yanlışlıkla onay_talep'e bakıyordu. oturum/push/sms_kod/giris_deneme bilerek yok.
+        "izin_talep", "dyk_izin_talep", "etut_izin_talep", "etut_ogrenci", "devamsizlik_mektup", "devamsizlik_esik",
+        "sosyal_medya_izin", "nobetci", "servis_saatleri", "cografya_oyun", "ogrenci_gozlem", "rehber_sinif",
+        "tahta_dosya", "veli_telefon_duzeltme", "telefon_gecmis"),
+        {"kullanici": {"sifre_hash"}, "acil_olay": {"jeton"}, "tahta_dosya": {"yedek_yol"}}),
     "panel": ("tahtayoklama/dashboard/veri/yoklama_pano.db", (
         "duyuru", "menu_sayac", "nobetci_cagrisi", "ogrenciler", "siniflar", "tahta_nabiz", "tahta_saglik_gecmis",
         "tahtalar", "uzaktan_denetim"), {}),

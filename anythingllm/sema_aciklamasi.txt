@@ -63,6 +63,12 @@ portal_odunc(id, nusha_id, ogrenci_id, veren_id, verilis, son_tarih, iade, alan_
 portal_yillik_plan(id, ogretmen_id, sinif, ders, dosya_adi, depo_adi, tur, boyut, yukleme)
 portal_ders_defteri(kullanici_id, tarih, ders_no, sinif, ders, kazanim, islendi, notu, zaman)
 portal_olay(id, kullanici_id, rol, tur, nesne, gun, saat, oturum_k)  -- portal kullanım günlüğü
+portal_izin_talep(id, veli_id, ogrenci_id, baslangic, bitis, gun, neden_tur, neden_metin, durum, karar_veren, karar_zamani, olusturma)  -- VELİ İZİN TALEPLERİ (veli dilekçesi; "veli izni/izin talepleri" = bu tablo). durum: bekliyor/onaylandi/reddedildi; neden_tur: saglik/ailevi/resmi/diger; gun = izinli gün sayısı
+portal_dyk_izin_talep(...aynı kolonlar, ek_depo/pdf_depo yok)  -- DYK (kurs) veli izni;  portal_etut_izin_talep(...aynı)  -- etüt veli izni;  portal_etut_ogrenci(ogrenci_id)  -- etüde kayıtlı öğrenciler
+portal_onay_talep / portal_onay_yanit  -- İZİN DİLEKÇESİ DEĞİL: yönetici/öğretmenin velilere gönderdiği onay formu (gezi izni, toplantı katılımı); veli Evet/Hayır yanıtlar
+portal_devamsizlik_mektup(id, ogrenci_id, okul_no, uyari_kodu, uyari_baslik, belge_tarihi, ozursuz_gun, ozurlu_gun, gec_gun, ...)  -- e-Okul devamsızlık uyarı mektupları (uyari_kodu 5gun/15gun/25gun);  portal_devamsizlik_esik  -- otomatik eşik bildirimleri
+portal_sosyal_medya_izin(ogrenci_id, veli_id, izin, kaynak, guncelleme)  -- satır yoksa izin VAR; izin=0 → öğrenci sosyal medyada paylaşılamaz
+portal_nobetci(yer, gun, ad)  -- haftalık nöbetçi öğretmen çizelgesi;  portal_servis_saatleri(hat, gun_grubu, yon, kalkis_noktasi, saat, sefer_sira)  -- belediye servis saatleri
 Diğer veri tabanları ve portalın kalan tabloları (tablo adı sorguda geçince okunur; kolonlar için SELECT * FROM <tablo> LIMIT 1): portal_* (okul portalı: portal_kullanici,
 portal_ogrenci, portal_odev, portal_odev_teslim, portal_sinav, portal_deneme*, portal_kitap, portal_nusha, portal_odunc, portal_duyuru, portal_acil_*, portal_erisim_log, portal_olay ...),
 panel_* (yoklama panosu: panel_tahtalar, panel_tahta_nabiz, panel_tahta_saglik_gecmis, panel_uzaktan_denetim, panel_ogrenciler, panel_siniflar, panel_duyuru, panel_nobetci_cagrisi),

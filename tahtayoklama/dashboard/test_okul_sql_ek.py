@@ -69,6 +69,10 @@ class TestEkSqlite(unittest.TestCase):
     def test_oturum_tablosu_listede_yok(self):
         self.assertNotIn("portal_oturum", okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("portal_push_abonelik", okul_sql.IZINLI_TABLOLAR)
+        for t in ("portal_izin_talep", "portal_dyk_izin_talep", "portal_etut_izin_talep", "portal_devamsizlik_mektup"):
+            self.assertIn(t, okul_sql.IZINLI_TABLOLAR)
+        for t in ("portal_sms_kod", "portal_giris_deneme", "portal_atos_sohbet"):
+            self.assertNotIn(t, okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("sms_ayarlar", okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("sms_oturumlar", okul_sql.IZINLI_TABLOLAR)
         self.assertNotIn("panel_oturumlar", okul_sql.IZINLI_TABLOLAR)
