@@ -83,6 +83,53 @@ def sms_niyeti(komut: str) -> dict | None:
     return {"hedef": hedef, "sinif": sinif if hedef in ("veli", "ogrenci") else "", "metin": metin}
 
 
+_HEDEF_TON = {
+    "veli": "velilere yönelik saygılı, açık ve kurumsal",
+    "ogrenci": "öğrencilere yönelik anlaşılır, nazik ve teşvik edici",
+    "personel": "öğretmenlere ve personele yönelik kibar ve profesyonel",
+    "nobetci": "nöbetçi öğretmenlere yönelik kısa, kibar ve net",
+    "kisi": "tek bir kişiye yönelik doğal, kibar ve açık",
+}
+
+_GUZELLESTIR_ISTEM = """Okul yöneticisinin yazdığı SMS taslağını Türkçeye ve TDK yazım kurallarına uygun, akıcı, kibar ve net biçimde yeniden yaz.
+Kurallar:
+- Yalnızca düzenlenmiş SMS metnini yaz; giriş cümlesi, açıklama, tırnak işareti, madde işareti, markdown ya da emoji ekleme.
+- Özgün metindeki tüm bilgi, tarih, saat, sınıf, sayı ve anlamı aynen koru; yeni bilgi, isim, tarih, saat ya da okul adı UYDURMA.
+- TDK yazımına uy (yalın ve ünsüzle başlayan ekte "etüt", ünlüyle başlayan ekte yumuşama "etüde/etüdü").
+- En çok 300 karakter olsun; gereksiz uzatma."""
+
+
+def sms_guzellestir(metin: str, hedef: str = "") -> str:
+    """SMS taslağını yerel Ollama ile akıcı ve kibar Türkçeye düzenler; bilgi uydurmaz. Hata → KaynakHatasi."""
+    metin = (metin or "").strip()[:300]
+    if not metin:
+        raise KaynakHatasi("Güzelleştirilecek mesaj boş.")
+    ton = _HEDEF_TON.get(hedef, "kibar, açık ve resmî")
+    istem = f"{_GUZELLESTIR_ISTEM}\nTon: {ton}."
+    try:
+        r = httpx.post(
+            AYAR.ollama_url,
+            json={
+                "model": MODEL,
+                "stream": False,
+                "think": False,
+                "options": {"temperature": 0.3, "num_predict": 220},
+                "messages": [{"role": "system", "content": istem}, {"role": "user", "content": metin}],
+            },
+            timeout=60,
+            trust_env=False,
+        )
+        r.raise_for_status()
+        sonuc = str(r.json()["message"]["content"] or "").strip()
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        log.warning("sms güzelleştirilemedi: %s", type(e).__name__)
+        raise KaynakHatasi("Mesaj şu an güzelleştirilemedi; tekrar deneyin.") from e
+    sonuc = re.sub(r"\s+", " ", sonuc).strip(" \"'“”`")[:300].strip()
+    if not sonuc:
+        raise KaynakHatasi("Mesaj güzelleştirilemedi; tekrar deneyin.")
+    return sonuc
+
+
 def bugunku_nobetciler(conn: sqlite3.Connection) -> tuple[list[dict], list[str]]:
     """([{ad, yer, telefon}], telefonu bulunamayan adlar). Hafta sonu ([], [])."""
     gun = zaman.simdi().isoweekday()
@@ -136,7 +183,7 @@ def konusma_ipucu(conn: sqlite3.Connection, azami: int = 800) -> str:
     return metin[:azami]
 
 
-SESLER = ("ema", "edge")
+SESLER = ("ema", "edge", "evren-deniz", "evren-ece", "evren-emre", "evren-kaan")
 
 
 def ses_tercihi(conn: sqlite3.Connection, kullanici_id: int) -> str:

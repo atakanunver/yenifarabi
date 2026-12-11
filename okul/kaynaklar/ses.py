@@ -34,15 +34,41 @@ def _wav(ses: bytes) -> bytes:
     return r.stdout
 
 
-def yaziya_cevir(ses: bytes, ipucu: str | None = None) -> str:
-    """Kayıt → metin. ipucu: özel adlar/terimler (Whisper initial_prompt) + beam 5. Boş/anlaşılmaz kayıtta KaynakHatasi."""
-    params = {"ipucu": ipucu, "beam": 5} if ipucu else None
+EVREN_SESLER = ("deniz", "ece", "emre", "kaan")
+
+
+def _evren_basliklar() -> dict:
+    return {"Authorization": f"Bearer {AYAR.evren_anahtar}", "X-API-Key": AYAR.evren_anahtar}
+
+
+def _evren_stt(wav: bytes) -> str | None:
+    """Yedek STT (Bilgehan Whisper kapalıyken): EVREN qwen3-asr-1.7b. Ses okul dışına çıkar."""
+    if not AYAR.evren_anahtar:
+        return None
     try:
-        r = httpx.post(AYAR.stt_url, content=_wav(ses), params=params, headers={"Content-Type": "audio/wav"}, timeout=40, trust_env=False)
-        metin = (r.json().get("metin") or "").strip() if r.status_code == 200 else ""
+        r = httpx.post(f"{AYAR.evren_url}/audio/transcriptions", headers=_evren_basliklar(), timeout=60, trust_env=False,
+                       files={"file": ("kayit.wav", wav, "audio/wav")}, data={"model": "qwen3-asr-1.7b", "response_format": "json"})
+        return (r.json().get("text") or "").strip() if r.status_code == 200 else None
+    except (httpx.HTTPError, ValueError) as e:
+        log.warning("evren stt ulaşılamadı: %s", type(e).__name__)
+        return None
+
+
+def yaziya_cevir(ses: bytes, ipucu: str | None = None) -> str:
+    """Kayıt → metin. ipucu: özel adlar/terimler (Whisper initial_prompt) + beam 5. Whisper'a ulaşılamazsa EVREN yedeği.
+    Boş/anlaşılmaz kayıtta KaynakHatasi."""
+    params = {"ipucu": ipucu, "beam": 5} if ipucu else None
+    wav = _wav(ses)
+    try:
+        r = httpx.post(AYAR.stt_url, content=wav, params=params, headers={"Content-Type": "audio/wav"}, timeout=40, trust_env=False)
+        if r.status_code != 200:
+            raise httpx.HTTPError(f"stt HTTP {r.status_code}")
+        metin = (r.json().get("metin") or "").strip()
     except (httpx.HTTPError, ValueError) as e:
         log.warning("stt ulaşılamadı: %s", type(e).__name__)
-        raise KaynakHatasi("Konuşma tanıma servisine şu an ulaşılamıyor.") from e
+        metin = _evren_stt(wav)
+        if metin is None:
+            raise KaynakHatasi("Konuşma tanıma servisine şu an ulaşılamıyor.") from e
     if not metin:
         raise KaynakHatasi("Söylediğinizi anlayamadım; tekrar deneyin.")
     return metin
@@ -57,13 +83,32 @@ def _tts(url: str, metin: str) -> bytes | None:
     return r.content if r.status_code == 200 and r.content[:4] == b"RIFF" else None
 
 
+def _evren_tts(metin: str, ses_adi: str) -> bytes | None:
+    if not AYAR.evren_anahtar or ses_adi not in EVREN_SESLER:
+        return None
+    try:
+        r = httpx.post(f"{AYAR.evren_url}/audio/speech", headers=_evren_basliklar(), timeout=60, trust_env=False,
+                       json={"model": "voxcpm2", "input": metin[:AZAMI_KONUSMA], "voice": ses_adi, "response_format": "wav"})
+    except httpx.HTTPError as e:
+        log.warning("evren tts ulaşılamadı: %s", type(e).__name__)
+        return None
+    return r.content if r.status_code == 200 and r.content[:4] == b"RIFF" else None
+
+
 def seslendir(metin: str, motor: str = "ema") -> bytes:
-    """Metin → WAV. motor: ema (yerel, varsayılan) | edge (Microsoft bulutu; ulaşılamazsa EMA'ya düşer)."""
-    wav = _tts(AYAR.edge_tts_url, metin) if motor == "edge" else None
-    wav = wav or _tts(AYAR.tts_url, metin)
-    if wav is None:
-        raise KaynakHatasi("Seslendirme servisine şu an ulaşılamıyor.")
-    return wav
+    """Metin → WAV. motor: ema (yerel, varsayılan) | edge (Microsoft) | evren-<deniz|ece|emre|kaan> (EVREN).
+    Yedek zinciri: seçilen → EMA → EVREN Deniz (anahtar varsa; Bilgehan kapalıyken de Nova konuşsun)."""
+    sira = [motor, "ema", "evren-deniz"]
+    for m in dict.fromkeys(sira):
+        if m == "edge":
+            wav = _tts(AYAR.edge_tts_url, metin)
+        elif m.startswith("evren-"):
+            wav = _evren_tts(metin, m.removeprefix("evren-"))
+        else:
+            wav = _tts(AYAR.tts_url, metin)
+        if wav:
+            return wav
+    raise KaynakHatasi("Seslendirme servisine şu an ulaşılamıyor.")
 
 
 _AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]

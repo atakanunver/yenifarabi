@@ -1,4 +1,4 @@
-"""Etüd veli izin talebi: okul izninden (izin.py, izin_talep) ve DYK izninden (dyk_izin.py) AYRI tablo; yalnız etüd listesindeki (etut_ogrenci) öğrenci için.
+"""Etüt veli izin talebi: okul izninden (izin.py, izin_talep) ve DYK izninden (dyk_izin.py) AYRI tablo; yalnız etüt listesindeki (etut_ogrenci) öğrenci için.
 
 - Gün sayısı TAKVİM günüdür (hafta sonu dahil); tatil kontrolü ve 20 gün hakkı yoktur.
 - Ek/PDF yok. Bildirimler arka planda; hiçbiri talebi/onayı bozmaz. Push ve Telegram SABİT metin (ad/neden yok).
@@ -34,7 +34,7 @@ def uye_mi(conn: sqlite3.Connection, ogrenci_id: int) -> bool:
 
 
 def uyeler(conn: sqlite3.Connection) -> list[dict]:
-    """Etüd listesi: sınıf, okul no sırasıyla."""
+    """Etüt listesi: sınıf, okul no sırasıyla."""
     return [
         {"id": r["id"], "okul_no": r["okul_no"], "ad_soyad": r["ad_soyad"], "sinif": r["sinif"]}
         for r in conn.execute(
@@ -117,7 +117,7 @@ def yonetici_ekle(
     neden_tur: str,
     neden_metin: str,
 ) -> int:
-    """İdarenin elle girdiği etüd izni: doğrudan onaylı kayıt (bildirim yok, saat sınırı yok)."""
+    """İdarenin elle girdiği etüt izni: doğrudan onaylı kayıt (bildirim yok, saat sınırı yok)."""
     if not uye_mi(conn, ogrenci_id):
         raise IzinHatasi("Bulunamadı.", 404)
     bas, bit, metin, gun = _dogrula(baslangic, bitis, neden_tur, neden_metin)
@@ -200,7 +200,7 @@ def sil(conn: sqlite3.Connection, talep_id: int) -> dict:
 
 
 def onayli_numaralar(conn: sqlite3.Connection, tarih: str) -> list[str]:
-    """O gün onaylı etüd izinli öğrencilerin okul numaraları (sıralı, tekil)."""
+    """O gün onaylı etüt izinli öğrencilerin okul numaraları (sıralı, tekil)."""
     return [
         str(r[0])
         for r in conn.execute(
@@ -216,19 +216,19 @@ def onayli_numaralar(conn: sqlite3.Connection, tarih: str) -> list[str]:
 
 def talep_sms_metni(d: dict) -> str:
     return (
-        f"Etüd izin talebi: {d['veli_ad']}, {d['ogrenci_ad']} ({d['sinif']}), {d['baslangic_g']}-{d['bitis_g']}"
+        f"Etüt izin talebi: {d['veli_ad']}, {d['ogrenci_ad']} ({d['sinif']}), {d['baslangic_g']}-{d['bitis_g']}"
         f" {d['gun']} gün, neden: {d['mazeret']}"
     )[: sms.BILDIRIM_AZAMI]
 
 
 def telegram_metni(d: dict) -> str:
     """SABİT metin: yalnız sınıf (Telegram bulut; ad/neden gitmez)."""
-    return f"📋 Etüd izin talebi: yeni talep ({d['sinif']}). Ayrıntı: Dijital Okul > Etüd izin talepleri"
+    return f"📋 Etüt izin talebi: yeni talep ({d['sinif']}). Ayrıntı: Dijital Okul > Etüt İzin Talebi"
 
 
 def onay_sms_metni(d: dict) -> str:
     return (
-        f"Sayın veli, {d['ogrenci_ad']} için {d['baslangic_g']}-{d['bitis_g']} Etüd izin talebiniz onaylanmıştır."
+        f"Sayın veli, {d['ogrenci_ad']} için {d['baslangic_g']}-{d['bitis_g']} Etüt izin talebiniz onaylanmıştır."
         f" {AYAR.okul_adi}"
     ).strip()[: sms.BILDIRIM_AZAMI]
 
@@ -246,7 +246,7 @@ def talep_bildir(talep_id: int) -> None:
     try:
         d = _talep_oku(talep_id)
     except Exception as e:  # noqa: BLE001
-        log.warning("etüd izin talebi okunamadı: %s", type(e).__name__)
+        log.warning("etüt izin talebi okunamadı: %s", type(e).__name__)
         return
     if d is None:
         return
@@ -261,7 +261,7 @@ def sonuc_bildir(talep_id: int) -> None:
     try:
         d = _talep_oku(talep_id)
     except Exception as e:  # noqa: BLE001
-        log.warning("etüd izin talebi okunamadı: %s", type(e).__name__)
+        log.warning("etüt izin talebi okunamadı: %s", type(e).__name__)
         return
     if d is None:
         return

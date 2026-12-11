@@ -65,6 +65,9 @@ class Ayarlar:
     stt_url: str = "http://bilgehan.local:8060/stt"
     tts_url: str = "http://bilgehan.local:8122/konus"
     edge_tts_url: str = "http://bilgehan.local:8123/konus"  # Edge (Microsoft, bulut): metin dışarı gider; kullanıcı seçerse
+    # EVREN (SSYZ LLM API, bulut): 3. ses seçeneği + Bilgehan kapalıyken TTS/STT yedeği; anahtar gizli.json "evren_api_anahtar"
+    evren_url: str = "https://evren-llmapi.ssyz.org.tr/v1"
+    evren_anahtar: str = ""
     ollama_url: str = "http://127.0.0.1:11434/api/chat"
     tahta_dosya_dashboard_url: str = "http://127.0.0.1"
     tahta_dosya_yedek: Path = Path("/mnt/farabi-data/farabi/tahta_dosyalari")
@@ -93,6 +96,7 @@ def yukle() -> Ayarlar:
         a.telegram_sohbet = g.get("telegram_sohbet", "")
         a.devamsizlik_2gun_bildir = bool(g.get("devamsizlik_2gun_bildir", True))
         a.atos_anahtar = g.get("atos_api_anahtar", "")
+        a.evren_anahtar = g.get("evren_api_anahtar", "")
     return a
 
 

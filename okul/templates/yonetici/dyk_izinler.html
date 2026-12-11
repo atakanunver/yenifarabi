@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
-{% block baslik %}DYK izin bildirimleri — Dijital Okul{% endblock %}
+{% block baslik %}DYK İzin Talebi — Dijital Okul{% endblock %}
 {% block icerik %}
-<h1>DYK izin bildirimleri <a class="tus kucuk" href="/yonetici/dyk-izinler/ekle">{{ ikon('arti-sade', 'kucuk') }} Manuel ekle</a></h1>
+<h1>DYK İzin Talebi <a class="tus kucuk" href="/yonetici/dyk-izinler/ekle">{{ ikon('arti-sade', 'kucuk') }} Manuel ekle</a></h1>
 <p class="soluk">{{ bekleyen }} bekleyen bildirim. Bekleyenler önce listelenir.</p>
 {% for t in talepler %}
 <div class="kart satir">

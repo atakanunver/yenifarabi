@@ -144,7 +144,7 @@ def test_yonetici_liste_karar_sil(istemci, conn, ornek, bildirimler):
 
 def test_yonetici_ekle(istemci, conn, ornek):
     _oturum(istemci, conn, ornek["yonetici"])
-    assert "Manuel Etüd izni ekle" in istemci.get("/yonetici/etut-izinler/ekle").text
+    assert "Manuel Etüt izni ekle" in istemci.get("/yonetici/etut-izinler/ekle").text
     csrf = _csrf(istemci, "/yonetici/etut-izinler/ekle")
     veri = {"csrf": csrf, "ogrenci": str(ornek["ogr1"]), "baslangic": "2026-11-28", "bitis": "2026-11-28",
             "neden_tur": "saglik", "neden_metin": ""}
@@ -165,8 +165,8 @@ def test_menu_baglantilari(istemci, conn, ornek):
 
 def test_uye_olmayan_ogrenci_404_ve_menu(istemci, conn, ornek):
     _oturum(istemci, conn, ornek["veli1"])
-    assert "Etüd İzin Talep" in istemci.get(f"/veli?ogr={ornek['ogr1']}").text
+    assert "Etüt İzin Talebi" in istemci.get(f"/veli?ogr={ornek['ogr1']}").text
     conn.execute("DELETE FROM etut_ogrenci")
     conn.commit()
-    assert "Etüd İzin Talep" not in istemci.get(f"/veli?ogr={ornek['ogr1']}").text
+    assert "Etüt İzin Talebi" not in istemci.get(f"/veli?ogr={ornek['ogr1']}").text
     assert istemci.get(f"/veli/etut-izin?ogr={ornek['ogr1']}").status_code == 404

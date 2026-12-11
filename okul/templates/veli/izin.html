@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
-{% block baslik %}İzin talebi — Dijital Okul{% endblock %}
+{% block baslik %}Ders İzin Talebi — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>{{ ikon('not') }} İzin talebi</h1>
+<h1>{{ ikon('not') }} Ders İzin Talebi</h1>
 <p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için devamsızlık izin dilekçesi. Dilekçe sizin adınıza oluşturulur, okul yönetimine iletilir.</p>
 {% if gonderildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Talebiniz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
@@ -50,7 +50,7 @@
 {% else %}
 <div class="kart"><p class="veli-bos">Henüz izin talebiniz yok.</p></div>
 {% endfor %}
-<p><a class="tus ikincil veli-tus" href="/veli/dyk-izin?ogr={{ cocuk.id }}">DYK İzin Talep</a></p>
+<p><a class="tus ikincil veli-tus" href="/veli/dyk-izin?ogr={{ cocuk.id }}">DYK İzin Talebi</a></p>
 <p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
 <script src="/static/izin.js?v=1" defer></script>
 {% endblock %}

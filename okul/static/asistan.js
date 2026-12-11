@@ -155,6 +155,77 @@
 
   // ---- SMS kartları ----
   function gizli(ad, d) { return "<input type=\"hidden\" name=\"" + ad + "\" value=\"" + kac(d) + "\">"; }
+  function smsAlaniHtml(id, satir) {
+    return "<div class=\"nova-sms-etiket\"><label class=\"kucuk\" for=\"" + id + "\">Mesaj</label><span class=\"kucuk soluk nova-sayac\">0 / 300</span></div>" +
+      "<textarea id=\"" + id + "\" class=\"nova-nm\" rows=\"" + (satir || 4) + "\" maxlength=\"300\" placeholder=\"Mesajınızı yazın\"></textarea>" +
+      "<div class=\"nova-sms-arac\">" +
+      "<button type=\"button\" class=\"nova-guzel\" aria-label=\"Yapay zeka ile mesajı güzelleştir\">" +
+      "<svg class=\"ikon kucuk\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><use href=\"/static/ikonlar.svg?v=3#ik-yildiz\"></use></svg>" +
+      "<span>Yapay Zeka ile Güzelleştir</span></button>" +
+      "<button type=\"button\" class=\"nova-gerial\" hidden>Geri al</button>" +
+      "</div>";
+  }
+  function smsAracBagla(d, ta, hedef, sonucEl) {
+    var sayac = d.querySelector(".nova-sayac");
+    var guzel = d.querySelector(".nova-guzel");
+    var gerial = d.querySelector(".nova-gerial");
+    var onceki = null;
+    function guncelleSayac() {
+      var n = ta.value.length;
+      if (sayac) {
+        sayac.textContent = n + " / 300";
+        sayac.classList.toggle("nova-uyari", n >= 285);
+      }
+    }
+    ta.addEventListener("input", guncelleSayac);
+    guncelleSayac();
+    guzel.addEventListener("click", function () {
+      var metin = ta.value.trim();
+      if (!metin) {
+        sonucEl.textContent = "Önce bir mesaj yazın.";
+        ta.focus();
+        return;
+      }
+      onceki = ta.value;
+      guzel.disabled = true;
+      ta.disabled = true;
+      gerial.hidden = true;
+      var etiket = guzel.querySelector("span");
+      if (etiket) etiket.textContent = "Güzelleştiriliyor…";
+      sonucEl.textContent = "Yapay zekâ mesajı düzenliyor…";
+      istek("/yonetici/asistan/sms-guzellestir", alanlar({ metin: metin, hedef: hedef || "" }), null, 65000).then(function (j) {
+        if (j && j.metin) {
+          ta.value = j.metin;
+          guncelleSayac();
+          gerial.hidden = false;
+          sonucEl.textContent = "Mesaj güzelleştirildi. İsterseniz düzenleyip gönderin.";
+        }
+      }).catch(function (e) {
+        sonucEl.textContent = e.message;
+      }).then(function () {
+        guzel.disabled = false;
+        ta.disabled = false;
+        if (etiket) etiket.textContent = "Yapay Zeka ile Güzelleştir";
+      });
+    });
+    gerial.addEventListener("click", function () {
+      if (onceki !== null) {
+        ta.value = onceki;
+        onceki = null;
+        guncelleSayac();
+        gerial.hidden = true;
+        sonucEl.textContent = "Önceki metne dönüldü.";
+        ta.focus();
+      }
+    });
+    return {
+      kilitle: function () {
+        ta.disabled = true;
+        guzel.disabled = true;
+        gerial.hidden = true;
+      }
+    };
+  }
   function smsKart(s) {
     var d = balon("nova", "", "nova-sms");
     var baslik = kac(s.tur_ad || s.tur) + (s.sinif ? " · " + kac(s.sinif) : "") + " · " + kac(s.alici_sayisi != null ? s.alici_sayisi : (s.alicilar || []).length) + " alıcı";
@@ -165,11 +236,12 @@
       h += "<fieldset class=\"nova-adaylar\"><legend class=\"kucuk\">Alıcı</legend>" + adlar.map(function (a, i) {
         return "<label class=\"nova-aday\"><input type=\"radio\" name=\"nova-aday-" + kartNo + "\" value=\"" + kac(a.id) + "\"" + (i === 0 ? " checked" : "") + "> " + kac(a.etiket) + "</label>";
       }).join("") + "</fieldset>" +
-        "<label class=\"kucuk\" for=\"nova-km-" + kartNo + "\">Mesaj</label><textarea id=\"nova-km-" + kartNo + "\" class=\"nova-nm\" rows=\"3\" maxlength=\"300\" placeholder=\"Mesajınızı yazın\"></textarea>" +
+        smsAlaniHtml("nova-km-" + kartNo, 3) +
         "<div class=\"tuslar\"><button type=\"button\" class=\"tus nova-ng\">Gönder</button><button type=\"button\" class=\"tus ikincil nova-vg\">Vazgeç</button></div><p class=\"kucuk nova-sonuc\" role=\"status\"></p>";
       d.innerHTML = h;
       var km = d.querySelector(".nova-nm"); km.value = s.metin || "";
       var kg = d.querySelector(".nova-ng"), ksonuc = d.querySelector(".nova-sonuc");
+      var karac = smsAracBagla(d, km, "kisi", ksonuc);
       d.querySelector(".nova-vg").addEventListener("click", function () { d.remove(); });
       kg.addEventListener("click", function () {
         var secili = d.querySelector("input[type=radio]:checked");
@@ -178,38 +250,86 @@
         kg.disabled = true; ksonuc.textContent = "Gönderiliyor…";
         istek("/yonetici/asistan/kisi-gonder", alanlar({ kullanici_id: secili.value, metin: km.value })).then(function (j) {
           ksonuc.textContent = j.gonderildi ? "Gönderildi: " + j.ad : "Gönderilemedi (SMS servisi). Tekrar deneyin.";
-          if (j.gonderildi) km.disabled = true; else kg.disabled = false;
+          if (j.gonderildi) karac.kilitle(); else kg.disabled = false;
         }).catch(function (e) { ksonuc.textContent = e.message; kg.disabled = false; });
       });
       if (!km.value) km.focus();
       return;
     }
     if (s.tur === "nobetci") {
+      kartNo += 1;
       var al = s.alicilar || [];
       if (al.length) h += "<ul class=\"nova-alicilar\">" + al.map(function (a) { return "<li>" + kac(a) + "</li>"; }).join("") + "</ul>";
       if (s.eksik && s.eksik.length) h += "<p class=\"nova-uyari\">Telefonu bulunamadı: " + kac([].concat(s.eksik).join(", ")) + "</p>";
-      h += "<label class=\"kucuk\" for=\"nova-nm\">Mesaj</label><textarea id=\"nova-nm\" class=\"nova-nm\" rows=\"4\"></textarea>" +
+      h += smsAlaniHtml("nova-nm-" + kartNo, 4) +
         "<div class=\"tuslar\"><button type=\"button\" class=\"tus nova-ng\">Gönder</button><button type=\"button\" class=\"tus ikincil nova-vg\">Vazgeç</button></div><p class=\"kucuk nova-sonuc\" role=\"status\"></p>";
       d.innerHTML = h;
       var ta = d.querySelector(".nova-nm"); ta.value = s.metin || "";
       var ng = d.querySelector(".nova-ng"), sonuc = d.querySelector(".nova-sonuc");
+      var narac = smsAracBagla(d, ta, "nobetci", sonuc);
       d.querySelector(".nova-vg").addEventListener("click", function () { d.remove(); });
       ng.addEventListener("click", function () {
-        if (!ta.value.trim()) { sonuc.textContent = "Mesaj boş olamaz."; return; }
+        if (!ta.value.trim()) { sonuc.textContent = "Mesaj boş olamaz."; ta.focus(); return; }
         ng.disabled = true; sonuc.textContent = "Gönderiliyor…";
         istek("/yonetici/asistan/nobetci-gonder", alanlar({ metin: ta.value })).then(function (j) {
           sonuc.textContent = "Gönderildi: " + j.gonderilen + " / " + j.toplam;
-          ta.disabled = true;
+          narac.kilitle();
         }).catch(function (e) { sonuc.textContent = e.message; ng.disabled = false; });
       });
     } else {
-      h += "<blockquote class=\"nova-onizleme\">" + kac(s.onizleme || s.metin || "").replace(/\n/g, "<br>") + "</blockquote>" +
-        "<form method=\"post\" action=\"/yonetici/sms/gonder\">" + gizli("csrf", CSRF) + gizli("tur", s.tur) + gizli("taslak_id", s.taslak_id || "");
-      if (s.tum_okul) h += "<label class=\"kucuk\">Onay için alıcı sayısını yazın (" + kac(s.alici_sayisi) + ")<input name=\"alici_sayisi\" inputmode=\"numeric\" required autocomplete=\"off\"></label>";
-      h += "<div class=\"tuslar\"><button class=\"tus\">Gönder</button><button type=\"button\" class=\"tus ikincil nova-vg\">Vazgeç</button></div></form>";
+      kartNo += 1;
+      var baslangicMetin = s.onizleme || s.metin || "";
+      h += smsAlaniHtml("nova-tm-" + kartNo, 4) +
+        "<form method=\"post\" action=\"/yonetici/sms/gonder\" class=\"nova-toplu-form\">" +
+        gizli("csrf", CSRF) + gizli("tur", s.tur) + gizli("taslak_id", s.taslak_id || "");
+      if (s.tum_okul) h += "<label class=\"kucuk\">Onay için alıcı sayısını yazın (<span class=\"nova-alici-sayi\">" + kac(s.alici_sayisi) + "</span>)<input name=\"alici_sayisi\" inputmode=\"numeric\" required autocomplete=\"off\"></label>";
+      h += "<div class=\"tuslar\"><button type=\"submit\" class=\"tus nova-ng\">Gönder</button><button type=\"button\" class=\"tus ikincil nova-vg\">Vazgeç</button></div></form>" +
+        "<p class=\"kucuk nova-sonuc\" role=\"status\"></p>";
       if (s.gecerlilik_dk) h += "<p class=\"kucuk soluk\">Taslak " + kac(s.gecerlilik_dk) + " dk geçerli.</p>";
       d.innerHTML = h;
+      var tm = d.querySelector(".nova-nm"); tm.value = baslangicMetin;
+      var tsonuc = d.querySelector(".nova-sonuc");
+      smsAracBagla(d, tm, s.tur, tsonuc);
+      var tform = d.querySelector(".nova-toplu-form");
+      var tg = d.querySelector(".nova-ng");
+      var taslakInp = tform.querySelector("input[name=taslak_id]");
+      var sonTaslakMetin = baslangicMetin.trim();
+      var gonderHazir = false;
       d.querySelector(".nova-vg").addEventListener("click", function () { d.remove(); });
+      tform.addEventListener("submit", function (e) {
+        if (gonderHazir) return;
+        var guncel = tm.value.trim();
+        if (!guncel) {
+          e.preventDefault();
+          tsonuc.textContent = "Mesaj boş olamaz.";
+          tm.focus();
+          return;
+        }
+        if (guncel === sonTaslakMetin && taslakInp.value) return;
+        e.preventDefault();
+        tg.disabled = true;
+        tsonuc.textContent = "Düzenlenen mesaj hazırlanıyor…";
+        istek("/yonetici/asistan/sms-taslak", alanlar({ tur: s.tur, sinif: s.sinif || "", metin: guncel }), null, 30000).then(function (j) {
+          taslakInp.value = j.taslak_id || "";
+          sonTaslakMetin = guncel;
+          if (j.tum_okul) {
+            var onayInp = tform.querySelector("input[name=alici_sayisi]");
+            var sayiEl = tform.querySelector(".nova-alici-sayi");
+            if (sayiEl && j.alici_sayisi != null) sayiEl.textContent = String(j.alici_sayisi);
+            if (onayInp && String(onayInp.value).trim() !== String(j.alici_sayisi)) {
+              tsonuc.textContent = "Alıcı sayısı güncellendi (" + j.alici_sayisi + "); onay sayısını kontrol edip tekrar Gönder'e basın.";
+              tg.disabled = false;
+              onayInp.focus();
+              return;
+            }
+          }
+          gonderHazir = true;
+          tform.submit();
+        }).catch(function (err) {
+          tsonuc.textContent = err.message;
+          tg.disabled = false;
+        });
+      });
     }
   }
 

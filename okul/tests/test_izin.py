@@ -203,7 +203,7 @@ def test_onay_veliye_sms_ve_push(istemci, conn, ornek, bildirimler):
     t = _yeni_talep(istemci, conn, ornek)
     _oturum(istemci, conn, ornek["yonetici"])
     sayfa = istemci.get("/yonetici")
-    assert "Veli izin talepleri" in sayfa.text and "1 bekleyen" in sayfa.text
+    assert "Ders İzin Talebi" in sayfa.text and "1 bekleyen" in sayfa.text
     yol = f"/yonetici/izinler/{t['id']}"
     assert istemci.post(yol + "/karar", data={"karar": "onayla"}).status_code == 400  # CSRF yok
     r = istemci.post(yol + "/karar", data={"csrf": _csrf(istemci, yol), "karar": "onayla"}, follow_redirects=False)
@@ -389,5 +389,9 @@ def test_idare_izin_listeden_iptal_edilir(istemci, conn, ornek, bildirimler):
 def test_yonetici_ana_izin_bolumu(istemci, conn, ornek):
     _oturum(istemci, conn, ornek["yonetici"])
     h = istemci.get("/yonetici").text
-    assert "<h2>İZİN</h2>" in h and 'href="/yonetici/izinler/ekle"' in h and "Veli izin talepleri" in h
+    assert "<h2>İZİN</h2>" in h
+    assert "Ders İzin Talebi" in h and "DYK İzin Talebi" in h and "Etüt İzin Talebi" in h
+    assert "Etüd " not in h and "Etüde gelemeyecek öğrenciler" in h
+    assert 'href="/yonetici/izinler/ekle"' not in h  # manuel izin Ders İzin Talebi içinde
     assert h.count('href="/yonetici/izinler"') == 1
+    assert 'href="/yonetici/izinler/ekle"' in istemci.get("/yonetici/izinler").text

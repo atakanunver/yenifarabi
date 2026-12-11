@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
-{% block baslik %}Etüd İzin Talep — Dijital Okul{% endblock %}
+{% block baslik %}Etüt İzin Talebi — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>{{ ikon('not') }} Etüd İzin Talep</h1>
+<h1>{{ ikon('not') }} Etüt İzin Talebi</h1>
 <p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için etüde gelemeyeceği günler için bildirim; okul devamsızlık iznini etkilemez.</p>
 {% if gonderildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Bildiriminiz okul yönetimine iletildi. Sonuç bu sayfada görünür.</p>{% endif %}
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
@@ -31,7 +31,7 @@
   <p><b>{{ t.baslangic_g }} – {{ t.bitis_g }}</b> · {{ t.gun }} gün · {{ t.neden_ad }}{% if t.neden_metin %}: {{ t.neden_metin }}{% endif %}</p>
 </article>
 {% else %}
-<div class="kart"><p class="veli-bos">Henüz Etüd izin bildiriminiz yok.</p></div>
+<div class="kart"><p class="veli-bos">Henüz Etüt izin bildiriminiz yok.</p></div>
 {% endfor %}
 <p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
 {% endblock %}

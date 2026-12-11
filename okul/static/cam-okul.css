@@ -89,3 +89,16 @@ html[data-cam] .nova-logo { box-shadow: 0 4px 16px rgba(47, 107, 255, .55), 0 0 
 @media (prefers-reduced-motion: reduce) { .nova-logo::before, .nova-logo i { animation: none; } }
 .nova-adaylar { border: 1px solid var(--kenar); border-radius: 12px; padding: .4rem .6rem; margin: .4rem 0; }
 .nova-aday { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; font-size: .9rem; }
+.nova-sms-etiket { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: .45rem 0 .2rem; }
+.nova-sms-etiket label { margin: 0; }
+.nova-sayac { font-variant-numeric: tabular-nums; }
+.nova-sms-arac { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin: .35rem 0 .6rem; }
+.nova-guzel, .nova-gerial { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .35rem .75rem; border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+.nova-guzel { border: 1px solid var(--kenar2); background: var(--mavi-acik); color: var(--murekkep); }
+.nova-guzel:hover:not(:disabled) { border-color: var(--mavi); }
+.nova-guzel:active:not(:disabled), .nova-gerial:active:not(:disabled) { transform: scale(.98); }
+.nova-guzel:focus-visible, .nova-gerial:focus-visible { outline: 2px solid var(--mavi); outline-offset: 2px; }
+.nova-guzel:disabled { opacity: .55; cursor: progress; }
+.nova-gerial { border: 1px solid var(--kenar); background: transparent; color: var(--soluk); }
+.nova-gerial:hover { color: var(--murekkep); border-color: var(--kenar2); }
+.nova-sonuc:not(:empty) { margin-top: .5rem; }

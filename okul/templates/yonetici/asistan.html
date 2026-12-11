@@ -10,6 +10,9 @@
       <select id="nova-ses" aria-label="Nova ses karakteri">
         <option value="ema"{{ ' selected' if ses_tercihi == 'ema' }}>EMA (okul içi)</option>
         <option value="edge"{{ ' selected' if ses_tercihi == 'edge' }}>Edge (Microsoft)</option>
+        {% if evren_acik %}{% for v, ad in [('deniz','Deniz'),('ece','Ece'),('emre','Emre'),('kaan','Kaan')] %}
+        <option value="evren-{{ v }}"{{ ' selected' if ses_tercihi == 'evren-' ~ v }}>Evren — {{ ad }}</option>
+        {% endfor %}{% endif %}
       </select>
     </label>
     <button type="button" class="tus ikincil nova-yeni" id="nova-yeni" aria-label="Yeni sohbet başlat">Yeni sohbet</button>
@@ -33,5 +36,5 @@
     </form>
   </div>
 </div>
-<script src="/static/asistan.js?v=3" defer></script>
+<script src="/static/asistan.js?v=4" defer></script>
 {% endblock %}

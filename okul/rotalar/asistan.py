@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, Response
 import nova
 import yetki
 import zaman
+from ayarlar import AYAR
 from deps import db_conn, istemci_ip, render, rol
 from kaynaklar import KaynakHatasi, atos, ses, sms
 
@@ -58,7 +59,7 @@ def _konu(conn: sqlite3.Connection, k, yeni: bool = False) -> str:
 def sayfa(request: Request, k=_YON, conn: sqlite3.Connection = _DB):
     _acik()
     r = conn.execute("SELECT slug FROM atos_sohbet WHERE kullanici_id = ? ORDER BY id DESC LIMIT 1", (k["id"],)).fetchone()
-    return render(request, "yonetici/asistan.html", gecmis=atos.gecmis(r["slug"]) if r else [], ses_tercihi=nova.ses_tercihi(conn, k["id"]))
+    return render(request, "yonetici/asistan.html", gecmis=atos.gecmis(r["slug"]) if r else [], ses_tercihi=nova.ses_tercihi(conn, k["id"]), evren_acik=bool(AYAR.evren_anahtar))
 
 
 @router.post("/sor")
@@ -127,6 +128,44 @@ def kisi_gonder(request: Request, kullanici_id: int = Form(0), metin: str = Form
     return JSONResponse({"gonderildi": gonderildi, "ad": r["ad_soyad"]})
 
 
+@router.post("/sms-guzellestir")
+def sms_guzellestir(request: Request, metin: str = Form(""), hedef: str = Form(""), k=_YON_POST):
+    """SMS taslağını yerel yapay zekâ ile güzelleştirir (gönderim yapmaz, içerik loglanmaz)."""
+    _acik()
+    metin = metin.strip()[:300]
+    if not metin:
+        return _hata(KaynakHatasi("Güzelleştirilecek mesaj boş."), 422)
+    try:
+        guzel = nova.sms_guzellestir(metin, hedef if hedef in nova.HEDEFLER else "")
+    except KaynakHatasi as e:
+        return _hata(e)
+    return JSONResponse({"metin": guzel})
+
+
+@router.post("/sms-taslak")
+def sms_taslak_yenile(request: Request, tur: str = Form(""), sinif: str = Form(""), metin: str = Form(""), k=_YON_POST):
+    """Düzenlenen toplu SMS metni için yeni taslak oluşturur (gönderim yapmaz)."""
+    _acik()
+    if tur not in _SMS_AD:
+        return _hata(KaynakHatasi("Geçersiz alıcı grubu."), 422)
+    metin = metin.strip()[:300]
+    sinif = sinif.strip()
+    if not metin or (tur in ("veli", "ogrenci") and not sinif):
+        return _hata(KaynakHatasi("Alıcı grubu ya da mesaj boş."), 422)
+    try:
+        t = sms.taslak(tur, sinif, metin)
+    except KaynakHatasi as e:
+        return _hata(e)
+    return JSONResponse({
+        "taslak_id": t.get("taslak_id"),
+        "alici_sayisi": t.get("alici_sayisi"),
+        "sinif": t.get("sinif", sinif),
+        "tum_okul": t.get("sinif") == nova.TUM_OKUL,
+        "onizleme": t.get("metin") or metin,
+        "gecerlilik_dk": t.get("gecerlilik_dk"),
+    })
+
+
 @router.post("/yeni")
 def yeni(request: Request, k=_YON_POST, conn: sqlite3.Connection = _DB):
     _acik()
@@ -176,7 +215,7 @@ def konus(request: Request, metin: str = Form(""), k=_YON_POST, conn: sqlite3.Co
 def ses_sec(request: Request, ses_adi: str = Form("", alias="ses"), k=_YON_POST, conn: sqlite3.Connection = _DB):
     """Nova ses karakteri: ema (yerel) | edge (Microsoft; metin buluta gider). Kullanıcı başına saklanır."""
     _acik()
-    if ses_adi not in nova.SESLER:
+    if ses_adi not in nova.SESLER or (ses_adi.startswith("evren-") and not AYAR.evren_anahtar):
         return _hata(KaynakHatasi("Geçersiz ses."), 422)
     nova.ses_kaydet(conn, k["id"], ses_adi)
     return JSONResponse({"ses": ses_adi})

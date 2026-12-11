@@ -144,15 +144,15 @@ def test_bildirimler(conn, ornek, monkeypatch):
     monkeypatch.setattr(AYAR, "izin_sms_telefon", "05550000000")
     tid = _ekle(conn, ornek, metin="Maç")
     etut_izin.talep_bildir(tid)
-    assert kayit["sms"][0][0] == "05550000000" and kayit["sms"][0][1].startswith("Etüd izin talebi:")
+    assert kayit["sms"][0][0] == "05550000000" and kayit["sms"][0][1].startswith("Etüt izin talebi:")
     assert kayit["push"] == [1] and kayit["telegram"] == [
-        "📋 Etüd izin talebi: yeni talep (9-A). Ayrıntı: Dijital Okul > Etüd izin talepleri"
+        "📋 Etüt izin talebi: yeni talep (9-A). Ayrıntı: Dijital Okul > Etüt İzin Talebi"
     ]
     etut_izin.sonuc_bildir(tid)  # bekliyor: veli SMS'i yok
     assert len(kayit["sms"]) == 1
     etut_izin.karar_ver(conn, tid, ornek["yonetici"], True)
     etut_izin.sonuc_bildir(tid)
-    assert kayit["sms"][1][0] == "05321112233" and "Etüd izin talebiniz onaylanmıştır." in kayit["sms"][1][1]
+    assert kayit["sms"][1][0] == "05321112233" and "Etüt izin talebiniz onaylanmıştır." in kayit["sms"][1][1]
     assert kayit["push_sonuc"] == [ornek["veli1"], ornek["veli1"]]
 
 

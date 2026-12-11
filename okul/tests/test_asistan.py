@@ -307,3 +307,116 @@ def test_ses_tercihi_kullanici_basina_ve_edge_yedegi(istemci, conn, ornek, acik,
     r = istemci.post("/yonetici/asistan/konus", data={"csrf": csrf, "metin": "merhaba"})
     assert r.status_code == 200 and cagri[-2:] == ["http://edge-kopuk/konus", "http://ema/konus"]
     assert istemci.post("/yonetici/asistan/ses", data={"csrf": csrf, "ses": "baska"}).status_code == 422
+
+
+class _Yanit:
+    def __init__(self, kod=200, icerik=b"RIFF....WAVE", veri=None):
+        self.status_code, self.content, self._veri = kod, icerik, veri or {}
+        self.headers = {}
+
+    def json(self):
+        return self._veri
+
+
+def test_evren_tts_secimi_ve_yedek_zinciri(monkeypatch):
+    monkeypatch.setattr(AYAR, "tts_url", "http://ema/konus")
+    monkeypatch.setattr(AYAR, "edge_tts_url", "http://edge/konus")
+    monkeypatch.setattr(AYAR, "evren_url", "https://evren/v1")
+    monkeypatch.setattr(AYAR, "evren_anahtar", "test-evren")
+    cagri = []
+
+    def post(url, **k):
+        cagri.append((url, (k.get("json") or {}).get("voice")))
+        if "ema" in url and getattr(post, "ema_kapali", False):
+            raise ses.httpx.ConnectError("bilgehan kapalı")
+        return _Yanit()
+
+    monkeypatch.setattr(ses.httpx, "post", post)
+    assert ses.seslendir("merhaba", "evren-ece").startswith(b"RIFF")
+    assert cagri[-1] == ("https://evren/v1/audio/speech", "ece")
+    post.ema_kapali = True  # Bilgehan düştü: EMA seçili kullanıcıda Evren (deniz) yedeği
+    cagri.clear()
+    assert ses.seslendir("merhaba", "ema").startswith(b"RIFF")
+    assert [u for u, _ in cagri] == ["http://ema/konus", "https://evren/v1/audio/speech"]
+    monkeypatch.setattr(AYAR, "evren_anahtar", "")  # anahtar yoksa Evren hiç denenmez
+    cagri.clear()
+    with pytest.raises(KaynakHatasi):
+        ses.seslendir("merhaba", "ema")
+    assert [u for u, _ in cagri] == ["http://ema/konus"]
+
+
+def test_evren_stt_yedegi(monkeypatch):
+    monkeypatch.setattr(ses, "_wav", lambda b: b"RIFF-wav")
+    monkeypatch.setattr(AYAR, "evren_url", "https://evren/v1")
+    monkeypatch.setattr(AYAR, "evren_anahtar", "test-evren")
+    alinan = {}
+
+    def post(url, **k):
+        if "evren" in url:
+            alinan.update(url=url, data=k.get("data"), dosya=k.get("files", {}).get("file"))
+            return _Yanit(veri={"text": "Atakan Ünver"})
+        raise ses.httpx.ConnectError("whisper kapalı")
+
+    monkeypatch.setattr(ses.httpx, "post", post)
+    assert ses.yaziya_cevir(b"x", ipucu="Nova") == "Atakan Ünver"
+    assert alinan["url"] == "https://evren/v1/audio/transcriptions" and alinan["data"]["model"] == "qwen3-asr-1.7b"
+    assert alinan["dosya"][1] == b"RIFF-wav"
+
+
+def test_ses_secenekleri_evren_anahtariyla(istemci, conn, ornek, acik, monkeypatch):
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    assert "evren-deniz" not in istemci.get("/yonetici/asistan").text  # anahtar yok: seçenek gizli
+    assert istemci.post("/yonetici/asistan/ses", data={"csrf": csrf, "ses": "evren-kaan"}).status_code == 422
+    monkeypatch.setattr(AYAR, "evren_anahtar", "test-evren")
+    assert 'value="evren-kaan"' in istemci.get("/yonetici/asistan").text
+    assert istemci.post("/yonetici/asistan/ses", data={"csrf": csrf, "ses": "evren-kaan"}).json() == {"ses": "evren-kaan"}
+    assert nova.ses_tercihi(conn, ornek["yonetici"]) == "evren-kaan"
+
+
+def test_sms_guzellestir_is_mantigi(monkeypatch):
+    alinan = {}
+
+    class Yanit:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": '"Sayın velimiz, yarın dersler saat 09.00\'da başlayacaktır."'}}
+
+    def post(url, **k):
+        alinan.update(url=url, json=k.get("json"))
+        return Yanit()
+
+    monkeypatch.setattr(nova.httpx, "post", post)
+    assert nova.sms_guzellestir("yarin ders 9da baslayacak", "veli") == "Sayın velimiz, yarın dersler saat 09.00'da başlayacaktır."
+    assert alinan["json"]["model"] == nova.MODEL and alinan["json"]["think"] is False
+    assert "velilere yönelik" in alinan["json"]["messages"][0]["content"]
+    with pytest.raises(KaynakHatasi):
+        nova.sms_guzellestir("   ")
+
+
+def test_sms_guzellestir_ve_taslak_yenile_rotalari(istemci, ornek, acik, monkeypatch):
+    monkeypatch.setattr(nova, "sms_guzellestir", lambda m, hedef="": f"Düzenlendi ({hedef}): {m}")
+    taslak_cagri = []
+
+    def sahte_taslak(tur, sinif, metin, test_telefon=""):
+        taslak_cagri.append((tur, sinif, metin))
+        return {"taslak_id": "t-yeni", "sinif": sinif, "alici_sayisi": 14, "metin": metin, "gecerlilik_dk": 10}
+
+    monkeypatch.setattr(sms, "taslak", sahte_taslak)
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    g = istemci.post("/yonetici/asistan/sms-guzellestir", data={"csrf": csrf, "metin": "yarın tatil", "hedef": "veli"})
+    assert g.status_code == 200 and g.json() == {"metin": "Düzenlendi (veli): yarın tatil"}
+    assert istemci.post("/yonetici/asistan/sms-guzellestir", data={"csrf": csrf, "metin": "  "}).status_code == 422
+    assert istemci.post("/yonetici/asistan/sms-guzellestir", data={"csrf": "yanlis", "metin": "x"}).status_code == 400
+
+    t = istemci.post("/yonetici/asistan/sms-taslak", data={"csrf": csrf, "tur": "veli", "sinif": "9-B", "metin": "Yeni metin"})
+    assert t.status_code == 200 and t.json()["taslak_id"] == "t-yeni" and t.json()["alici_sayisi"] == 14
+    assert taslak_cagri == [("veli", "9-B", "Yeni metin")]
+    assert istemci.post("/yonetici/asistan/sms-taslak", data={"csrf": csrf, "tur": "gecersiz", "sinif": "9-B", "metin": "x"}).status_code == 422
+    assert istemci.post("/yonetici/asistan/sms-taslak", data={"csrf": csrf, "tur": "veli", "sinif": "", "metin": "x"}).status_code == 422
+    assert istemci.post("/yonetici/asistan/sms-taslak", data={"csrf": csrf, "tur": "veli", "sinif": "9-B", "metin": " "}).status_code == 422
+
+    giris(istemci, "hoca", "hoca-sifre")
+    assert istemci.post("/yonetici/asistan/sms-guzellestir", data={"csrf": csrf, "metin": "x"}).status_code == 404
+    assert istemci.post("/yonetici/asistan/sms-taslak", data={"csrf": csrf, "tur": "veli", "sinif": "9-B", "metin": "x"}).status_code == 404
