@@ -45,4 +45,8 @@
 - Konu eşlemesi `atos_sohbet` (içerik Atos'ta; konu adı "Okul · <ad> · tarih", Atos arayüzünde de görünür).
 - Veri buluta gitmez: Atos yerel, STT Bilgehan Whisper, TTS EMA, SMS niyeti yerel Ollama (`farabi`). Tahtalardaki `farabi-nova` hattından AYRIDIR (o LLM'i CLIProxy'ye götürür).
 - SMS akışı: ön süzgeç (`sms|mesaj` + eylem) yoksa doğrudan Atos; varsa niyet `{hedef: veli|ogrenci|personel|nobetci, sinif, metin}`; `niyet: soru` ise yine Atos. Taslak kartı → kullanıcı "Gönder"e basar; tüm okulda alıcı sayısı elle yazılır.
+- Tek kişiye SMS (2026-12-11): niyet `hedef: kisi` + `ad`; `nova.kisi_bul` (SequenceMatcher ≥0,8 ya da tüm sözcükler; ad ekleri atılır) telefonu kayıtlı aktif veli/öğretmen/yönetici/öğrenci arar, veliye çocuk+sınıf etiketi; kartta alıcı seçimi + düzenlenebilir metin; `/kisi-gonder` `kullanici_id`'den telefonu okur, `bildirim_gonder`, `erisim_kaydet('nova_kisi_sms:…')`. Metin söylenmediyse kart boş gelir; metne alıcı adı eklenmez.
+- Arayüz: yalnız "2"/"iki" yazılırsa son cevabın "Sonraki adım önerileri" listesindeki 2. öneri sorulur.
+- Seslendirme düzeni (`ses._seslendirme_duzeni`, 2026-12-11): parantez okunmaz (içi tarih/sayıysa atlanır), ISO ve gün.ay.yıl tarih → "9 Aralık", kısaltmalar açılır (Md. Yrd., örn., vb., No:), okul kısaltmaları harf adıyla (DYK → "de ye ke"), "10-B" → "10 B", eğik çizgi ve tire okunmaz ("3 bölü 5", "12 ile 15", "e-Okul" → "E okul"), emoji/sembol atılır. Hepsi EMA→Whisper geri dinlemesiyle doğrulandı.
+- Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
