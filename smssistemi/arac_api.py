@@ -29,6 +29,7 @@ import db
 import gonderim
 import otomasyon
 import sms_gonderici
+import yoklama_kaynak
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
@@ -44,10 +45,17 @@ GEC_KALMA_SINIRI = timedelta(
 )  # servis kapalıyken kaçan hatırlatma bundan geç gönderilmez
 TASLAK_OMRU = timedelta(minutes=30)
 TUM_OKUL = "TÜM OKUL"  # veli/öğrenci taslaklarında tüm sınıflar (Personel hariç); gönderimde alıcı sayısı onayı ister
+DYK_SINIF = "DYK Sınıfı"
+ETUT_SINIF = "Etüt Sınıfı"
 PERSONEL_SINIF = "Personel"  # rehberdeki personel (öğretmenler dahil) sınıfı
 PORTAL_REHBER_AZAMI = 120  # portal rehber SMS'inde tek gönderimdeki en çok benzersiz telefon
 TOPLU_GUNLUK_AZAMI = 500  # bir günde taslak yoluyla (veli/öğrenci/personel) gidebilecek toplam alıcı; test gönderimleri sayılmaz
 _TUM_OKUL_YAZIMLARI = {"tüm", "tum", "tüm okul", "tum okul", "tümü", "tumu", "okul", "hepsi", "herkes"}
+_DYK_YAZIMLARI = {"dyk", "dyk sınıfı", "dyk sinifi", "dyk kursu", "dyk öğrencileri", "dyk ogrencileri"}
+_ETUT_YAZIMLARI = {
+    "etüt", "etut", "etüt sınıfı", "etut sinifi", "etüd", "etud",
+    "etüd sınıfı", "etud sinifi", "etüt öğrencileri", "etut ogrencileri",
+}
 ZAMAN_BICIMI = "%Y-%m-%d %H:%M"
 
 SEMA = """
@@ -392,8 +400,13 @@ def hareket_uyari(istek: AcilIstek):
 
 
 def _sinif_normalize(ad: str) -> str:
-    if (ad or "").strip().casefold() in _TUM_OKUL_YAZIMLARI:
+    norm = db._tr_norm(ad)
+    if norm in _TUM_OKUL_YAZIMLARI:
         return TUM_OKUL
+    if norm in _DYK_YAZIMLARI:
+        return DYK_SINIF
+    if norm in _ETUT_YAZIMLARI:
+        return ETUT_SINIF
     m = re.fullmatch(
         r"\s*(\d{1,2})\s*[-/.\s]?\s*([a-zA-ZçÇğĞıIİiöÖşŞüÜ])\s*(?:sınıfı|sinifi)?\s*",
         ad or "",
@@ -408,6 +421,16 @@ _SINIF_AD = re.compile(r"\d{1,2}-[A-ZÇĞİÖŞÜ]")
 
 
 def _alicilar(conn, sinif_ad: str, tur: str) -> list[tuple[str, str]]:
+    if sinif_ad in (DYK_SINIF, ETUT_SINIF):
+        kod = "dyk" if sinif_ad == DYK_SINIF else "etut"
+        nolar = yoklama_kaynak.sanal_sinif_okul_nolari(kod) or []
+        goruldu, alicilar = set(), []
+        for k in db.kisiler_okul_nolari_ile(conn, nolar, tur=tur):
+            tel = gonderim.normalize_phone(k["telefon"] or "")
+            if gonderim.is_valid_phone(tel) and tel not in goruldu:
+                goruldu.add(tel)
+                alicilar.append((k["ad_soyad"], tel))
+        return alicilar
     tum = db.siniflar_listele(conn)
     if sinif_ad == TUM_OKUL:  # 9-A…12-B sınıfları; Personel/Bilinmeyen Sınıf sahte satırları HARİÇ
         hedefler = [s for s in tum if _SINIF_AD.fullmatch(s["ad"])]

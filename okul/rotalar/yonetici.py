@@ -593,9 +593,11 @@ SMS_TURLER = {
 
 
 def _sms_siniflar(conn: sqlite3.Connection) -> list[str]:
-    return ["TÜM OKUL"] + [
-        r[0] for r in conn.execute("SELECT DISTINCT sinif FROM ogrenci ORDER BY sinif")
-    ]
+    return (
+        ["TÜM OKUL"]
+        + [r[0] for r in conn.execute("SELECT DISTINCT sinif FROM ogrenci ORDER BY sinif")]
+        + ["DYK Sınıfı", "Etüt Sınıfı"]
+    )
 
 
 def _sms_form(request, conn, hata="", durum=200, **form):

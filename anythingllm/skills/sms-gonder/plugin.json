@@ -13,7 +13,7 @@
   "examples": [{"prompt":"9-A velilerine yarın toplantı olduğunu bildir", "call":"{\"tur\":\"veli\",\"sinif\":\"9-A\",\"metin\":\"Yarın toplantı vardır.\"}"}],
   "entrypoint": {"file":"handler.js", "params": {
     "tur":{"description":"veli, ogrenci veya personel", "type":"string"},
-    "sinif":{"description":"Sınıf adı; personel için boş", "type":"string"},
+    "sinif":{"description":"Sınıf adı (örn. 9-A, DYK Sınıfı, Etüt Sınıfı); personel için boş", "type":"string"},
     "metin":{"description":"Gönderilecek SMS metni", "type":"string"}
   }}
 }

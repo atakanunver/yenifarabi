@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import JSONResponse
 
 import db
+import yoklama_kaynak
 from arac_api import anahtar_dogrula
 
 log = logging.getLogger("smssistemi.rehber")
@@ -30,6 +31,10 @@ def _sade(metin: str | None) -> str:
     m = str(metin or "").replace("I", "ı").replace("İ", "i").lower().replace("ı", "i")
     m = unicodedata.normalize("NFKD", m)
     return "".join(c for c in m if not unicodedata.combining(c))
+
+
+_DYK_ANAHTARLARI = {"dyk", "dyksinifi", "dykkursu", "dykogrencileri"}
+_ETUT_ANAHTARLARI = {"etut", "etutsinifi", "etud", "etudsinifi", "etutogrencileri"}
 
 
 def _sinif_anahtari(ad: str | None) -> str:
@@ -61,6 +66,12 @@ def ogrenci_iletisim(ad: str = "", sinif: str = "", dogum_yili: str = "", limit:
             )
     parcalar = _sade(ad).split()
     veli_parcalar = _sade(veli_ad).split()
+    sinif_anahtar = _sinif_anahtari(sinif) if sinif else ""
+    sanal_nolar: set[int] | None = None
+    if sinif_anahtar in _DYK_ANAHTARLARI:
+        sanal_nolar = set(yoklama_kaynak.dyk_ogrenci_nolari())
+    elif sinif_anahtar in _ETUT_ANAHTARLARI:
+        sanal_nolar = set(yoklama_kaynak.etut_ogrenci_nolari())
     sonuc = []
     for r in satirlar:
         if r["tur"] != "ogrenci":
@@ -71,7 +82,10 @@ def ogrenci_iletisim(ad: str = "", sinif: str = "", dogum_yili: str = "", limit:
             all(p in _sade(v["ad_soyad"]) for p in veli_parcalar) for v in veliler.get(r["id"], [])
         ):
             continue
-        if sinif and _sinif_anahtari(r["sinif"]) != _sinif_anahtari(sinif):
+        if sanal_nolar is not None:
+            if r["okul_no"] not in sanal_nolar:
+                continue
+        elif sinif and _sinif_anahtari(r["sinif"]) != sinif_anahtar:
             continue
         if dogum_yili and not (r["dogum_tarihi"] or "").startswith(dogum_yili):
             continue

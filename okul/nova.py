@@ -22,6 +22,8 @@ log = logging.getLogger("okul.nova")
 MODEL = "farabi"  # takma ad; num_ctx gönderilmez (yeniden yükletir)
 HEDEFLER = ("veli", "ogrenci", "personel", "nobetci", "kisi")
 TUM_OKUL = "TÜM OKUL"
+DYK_SINIF = "DYK Sınıfı"
+ETUT_SINIF = "Etüt Sınıfı"
 
 _SMS_SOZ = re.compile(r"\b(sms|mesaj|kısa mesaj)", re.IGNORECASE)
 _EYLEM = re.compile(r"\b(at|atın|atar|gönder|yolla|ilet|kutla|bildir|hazırla|yaz)", re.IGNORECASE)
@@ -40,15 +42,22 @@ def _sade(s: str) -> str:
 
 
 def sinif_coz(metin: str) -> str:
-    """'9b', '9-B', '9 b' → '9-B'; bulunamazsa ''."""
+    """'9b', '9-B', '9 b' → '9-B'; DYK/etüt → 'DYK Sınıfı'/'Etüt Sınıfı'; bulunamazsa ''."""
     m = _SINIF.search(metin or "")
-    return f"{m.group(1)}-{m.group(2).upper()}" if m else ""
+    if m:
+        return f"{m.group(1)}-{m.group(2).upper()}"
+    s = _sade(metin or "")
+    if re.search(r"\bdyk\b", s):
+        return DYK_SINIF
+    if re.search(r"\betu[td]\w*\b", s):
+        return ETUT_SINIF
+    return ""
 
 
 _ISTEM = """Okul müdürünün sesli komutunu JSON'a çevir. Yalnız JSON yaz:
-{"niyet": "sms" ya da "soru", "hedef": "veli" | "ogrenci" | "personel" | "nobetci" | "kisi", "sinif": "9-B" gibi ya da "TÜM OKUL" ya da "", "ad": "kişi adı soyadı ya da ''", "metin": "gönderilecek SMS metni"}
+{"niyet": "sms" ya da "soru", "hedef": "veli" | "ogrenci" | "personel" | "nobetci" | "kisi", "sinif": "9-B" | "DYK Sınıfı" | "Etüt Sınıfı" | "TÜM OKUL" | "", "ad": "kişi adı soyadı ya da ''", "metin": "gönderilecek SMS metni"}
 Kurallar: Komut bir SMS GÖNDERME emri değilse (ör. "kaç SMS gitti") niyet "soru". "velilerine"→veli, "öğrencilere"→ogrenci,
-"öğretmenlere/personele"→personel, "nöbetçi öğretmen"→nobetci, TEK BİR KİŞİ adı geçiyorsa ("Ayşe Yılmaz'a", "Ahmet Bey'e") → kisi ve ad alanına o kişinin adı soyadı (ekleri at: "Atakan Ünver'e" → "Atakan Ünver"). "tüm veliler/herkes/bütün okul" → sinif "TÜM OKUL".
+"öğretmenlere/personele"→personel, "nöbetçi öğretmen"→nobetci, TEK BİR KİŞİ adı geçiyorsa ("Ayşe Yılmaz'a", "Ahmet Bey'e") → kisi ve ad alanına o kişinin adı soyadı (ekleri at: "Atakan Ünver'e" → "Atakan Ünver"). "tüm veliler/herkes/bütün okul" → sinif "TÜM OKUL". "DYK" → sinif "DYK Sınıfı", "etüt/etüd" → sinif "Etüt Sınıfı".
 metin: gidecek kısa, kibar, Türkçe SMS (en çok 300 karakter); kutlama isteniyorsa kutlama mesajını sen yaz; içerik söylenmemişse (ör. "SMS taslağı hazırla") metin "" olsun;
 kullanıcının söylediği içeriği koru, yeni bilgi (tarih, saat, isim) UYDURMA. Okul adı ekleme.
 Kişiye SMS'te metne alıcının adını EKLEME (ad yanlış duyulmuş olabilir); yalnız söylenen içeriği yaz ("nasılsın diye" → "Nasılsın?")."""
@@ -79,7 +88,7 @@ def sms_niyeti(komut: str) -> dict | None:
         raise KaynakHatasi("Gönderilecek mesaj metni anlaşılamadı.")
     sinif = TUM_OKUL if str(veri.get("sinif") or "").strip().upper() == TUM_OKUL else sinif_coz(str(veri.get("sinif") or "")) or sinif_coz(komut)
     if hedef in ("veli", "ogrenci") and not sinif:
-        raise KaynakHatasi("Hangi sınıfa gönderileceği anlaşılamadı (ör. '9-B velilerine' ya da 'tüm velilere').")
+        raise KaynakHatasi("Hangi sınıfa gönderileceği anlaşılamadı (ör. '9-B velilerine', 'DYK velilerine', 'etüt öğrencilerine' ya da 'tüm velilere').")
     return {"hedef": hedef, "sinif": sinif if hedef in ("veli", "ogrenci") else "", "metin": metin}
 
 

@@ -623,6 +623,39 @@ def kisiler_listele(
     return [dict(r) for r in satirlar]
 
 
+def kisiler_okul_nolari_ile(
+    conn: sqlite3.Connection, okul_nolari: list[int], tur: str | None = None
+) -> list[dict]:
+    """Verilen öğrenci okul numaralarına ait öğrencileri ve/veya bağlı velilerini döndürür
+    (DYK ve Etüt sanal sınıfları için). Personel bu gruplara dahil değildir."""
+    nolar = list(dict.fromkeys(okul_nolari))
+    if not nolar or tur == "personel":
+        return []
+    yer_tutucular = ",".join("?" for _ in nolar)
+    secim = (
+        "SELECT k.id, k.ad_soyad, k.telefon, k.tur, k.sinif_id, k.ogrenci_kisi_id, "
+        "k.dogum_tarihi, k.okul_no, k.veli_rol, s.ad AS sinif_ad, ogr.ad_soyad AS ogrenci_ad "
+        "FROM kisiler k "
+        "JOIN siniflar s ON s.id = k.sinif_id "
+        "LEFT JOIN kisiler ogr ON ogr.id = k.ogrenci_kisi_id "
+    )
+    if tur == "ogrenci":
+        where = f"WHERE k.tur = 'ogrenci' AND k.okul_no IN ({yer_tutucular})"
+        degerler: list = nolar
+    elif tur == "veli":
+        where = f"WHERE k.tur = 'veli' AND ogr.tur = 'ogrenci' AND ogr.okul_no IN ({yer_tutucular})"
+        degerler = nolar
+    else:
+        where = (
+            f"WHERE (k.tur = 'ogrenci' AND k.okul_no IN ({yer_tutucular})) "
+            f"OR (k.tur = 'veli' AND ogr.tur = 'ogrenci' AND ogr.okul_no IN ({yer_tutucular}))"
+        )
+        degerler = [*nolar, *nolar]
+    satirlar = [dict(r) for r in conn.execute(secim + where, degerler).fetchall()]
+    satirlar.sort(key=lambda r: (_sinif_sira_anahtari(r["sinif_ad"]), r["tur"], r["ad_soyad"]))
+    return satirlar
+
+
 def sinif_bazli_ogrenciler(conn: sqlite3.Connection) -> dict[int, list[dict]]:
     satirlar = conn.execute(
         "SELECT id, ad_soyad, sinif_id, okul_no FROM kisiler WHERE tur = 'ogrenci' ORDER BY ad_soyad"

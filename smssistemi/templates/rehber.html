@@ -49,8 +49,8 @@
     <label>Sınıf
       <select name="sinif_id">
         <option value="">Hepsi</option>
-        {% for s in siniflar %}
-        <option value="{{ s.id }}" {% if secili_sinif_id == s.id %}selected{% endif %}>{{ s.ad }}</option>
+        {% for s in filtre_siniflar %}
+        <option value="{{ s.id }}" {% if secili_sinif_id is not none and secili_sinif_id|string == s.id|string %}selected{% endif %}>{{ s.ad }}</option>
         {% endfor %}
       </select>
     </label>

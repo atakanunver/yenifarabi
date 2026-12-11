@@ -26,7 +26,7 @@ journalctl -u farabi-smssistemi.service -f                # canlı servis loglar
 | `veli_mesaj.py` | Velilerden modeme gelen SMS'leri 60 sn'de bir okur (`veli_mesajlari`), DB'de doğrulayıp modemden siler, çıkış talebini işaretler ve (açıksa) idareye özet SMS bildirir |
 | `gonderim.py` | Telefon numarası doğrulama, normalizasyon (`05...` / `+905...`), karakter kodlama (UCS2 / 7-bit) |
 | `yoklama_mantik.py` | Pano verisinden devamsız öğrencileri tespit etme ve veli SMS taslağı oluşturma |
-| `yoklama_kaynak.py` | `yoklama_pano.db` SQLite veritabanından günün devamsızlık kayıtlarını okuyan tek köprü |
+| `yoklama_kaynak.py` | `yoklama_pano.db` devamsızlık/oturum kayıtları ile `dyk.json` ve `okul.db` (`etut_ogrenci`) sanal sınıf öğrenci numaralarını salt-okunur okuyan tek köprü |
 | `otomasyon.py` | Hafta içi kural tabanlı (varsayılan 09:00/1. ders, 14:00/6. ders) devamsızlık SMS + 09:30 doğum günü SMS arka plan döngüsü |
 | `dogum_mantik.py` & `dogum_sms.py` | Doğum günü yaklaşan öğrenci ve personel tespiti, otomatik doğum günü kutlama SMS döngüsü |
 | `arac_api.py` | Atos (AnythingLLM) ve okul portalı için `X-Sms-Arac-Key` korumalı makine API'si (`/api/arac/*`) |
@@ -61,3 +61,4 @@ journalctl -u farabi-smssistemi.service -f                # canlı servis loglar
 4. **Gizli Bilgiler:** `config/{gizli,modem,arac,panel,sso}.json` ve `veri/` dizini git'e dahil edilmez; kişisel telefon numaraları testlere, loglara veya dokümantasyona yazılmaz.
 5. **Veli Mesajı Bildirimi:** `config/arac.json` içindeki `"veli_mesaj_bildirimi"` (bool, yoksa `true`) `false` ise poller velilerden gelen SMS'leri yine kaydeder/siler ama idareye özet SMS göndermez (modem kilidi alınmaz); bekleyen satırlar `bildirim_durum=2` olur.
 6. **Merkezi Veri (`okul_ana`):** Rehber kişi/sınıf ve doğum tarihi yazma uçları `410 Gone` döner; kaynak veri yalnızca Yoklama paneli `/admin/okul-verisi` üzerinden yönetilir.
+7. **Sanal Sınıflar (`DYK Sınıfı` / `Etüt Sınıfı`):** `siniflar` tablosuna sahte satır yazılmaz; `yoklama_kaynak.py` canlı `dyk.json` ve `okul.db` (`etut_ogrenci`) kayıtlarından öğrenci numaralarını salt-okunur okuyup `/`, `/rehber`, `/dogum-gunleri`, `/api/rehber/kisiler`, `arac_api.py` ve `rehber_api.py` filtrelerine bağlar.

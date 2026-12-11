@@ -198,12 +198,52 @@ async def cikis(request: Request):
     return yanit
 
 
+_SANAL_SINIFLAR = (
+    {"id": "dyk", "ad": "DYK Sınıfı"},
+    {"id": "etut", "ad": "Etüt Sınıfı"},
+)
+_SANAL_SINIF_KODLARI = {s["id"] for s in _SANAL_SINIFLAR}
+
+
+def _filtre_siniflari(conn) -> list[dict]:
+    """Gönder ve Rehber filtre listesi: normal şubeler + DYK/Etüt sanal sınıfları + diğerleri."""
+    siniflar = db.siniflar_listele(conn)
+    ilk_diger = next((i for i, s in enumerate(siniflar) if not db._SINIF_AD_RE.match(s["ad"])), len(siniflar))
+    return [*siniflar[:ilk_diger], *_SANAL_SINIFLAR, *siniflar[ilk_diger:]]
+
+
+def _sinif_filtre_degeri(deger: str | None) -> int | str | None:
+    temiz = (deger or "").strip()
+    if not temiz:
+        return None
+    kucuk = temiz.lower()
+    if kucuk in _SANAL_SINIF_KODLARI:
+        return kucuk
+    if temiz.isdigit():
+        return int(temiz)
+    return None
+
+
+def _kisiler_filtrele(conn, sinif_id: str | None, tur: str | None, *, strict: bool = False) -> list[dict]:
+    temiz = (sinif_id or "").strip()
+    if not temiz:
+        return db.kisiler_listele(conn, sinif_id=None, tur=tur)
+    kucuk = temiz.lower()
+    if kucuk in _SANAL_SINIF_KODLARI:
+        return db.kisiler_okul_nolari_ile(conn, yoklama_kaynak.sanal_sinif_okul_nolari(kucuk) or [], tur=tur)
+    if temiz.isdigit():
+        return db.kisiler_listele(conn, sinif_id=int(temiz), tur=tur)
+    if strict:
+        raise HTTPException(422, "Geçersiz sınıf seçimi.")
+    return db.kisiler_listele(conn, sinif_id=None, tur=tur)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def anasayfa(request: Request):
     conn = db.baglanti()
     try:
         yonlendirme = _oturum_yoksa_giris(request, conn)
-        siniflar = db.siniflar_listele(conn) if yonlendirme is None else None
+        siniflar = _filtre_siniflari(conn) if yonlendirme is None else None
     finally:
         conn.close()
     if yonlendirme is not None:
@@ -225,7 +265,7 @@ async def gonder(
     conn = db.baglanti()
     try:
         _oturum_sarti(request, conn)
-        siniflar = db.siniflar_listele(conn)
+        siniflar = _filtre_siniflari(conn)
 
         # JS panelinden gelen seçim öncelikli olur
         secilen_idler = list(dict.fromkeys(int(x) for x in secilen_kisi_ids.split(",") if x.strip().isdigit()))
@@ -426,14 +466,16 @@ async def kayitlar(
 
 @app.get("/rehber", response_class=HTMLResponse)
 async def rehber(request: Request, sinif_id: str | None = None, tur: str | None = None, mesaj: str | None = None):
-    sinif_id = _bos_int(sinif_id)
+    secili_sinif = _sinif_filtre_degeri(sinif_id)
+    tur = (tur or "").strip() or None
     conn = db.baglanti()
     try:
         yonlendirme = _oturum_yoksa_giris(request, conn)
         if yonlendirme is not None:
             return yonlendirme
         siniflar = db.siniflar_listele(conn)
-        kisiler = db.kisiler_listele(conn, sinif_id=sinif_id, tur=tur)
+        filtre_siniflar = _filtre_siniflari(conn)
+        kisiler = _kisiler_filtrele(conn, None if secili_sinif is None else str(secili_sinif), tur)
         sinif_ogrencileri = db.sinif_bazli_ogrenciler(conn)
     finally:
         conn.close()
@@ -442,8 +484,9 @@ async def rehber(request: Request, sinif_id: str | None = None, tur: str | None 
         "rehber.html",
         {
             "siniflar": siniflar,
+            "filtre_siniflar": filtre_siniflar,
             "kisiler": kisiler,
-            "secili_sinif_id": sinif_id,
+            "secili_sinif_id": secili_sinif,
             "secili_tur": tur,
             "mesaj": mesaj,
             "sinif_ogrencileri": sinif_ogrencileri,
@@ -509,11 +552,11 @@ async def rehber_yukle(
 
 @app.get("/api/rehber/telefonlar")
 @app.get("/api/rehber/kisiler")
-async def rehber_telefonlar(request: Request, sinif_id: int | None = None, tur: str | None = None):
+async def rehber_telefonlar(request: Request, sinif_id: str | None = None, tur: str | None = None):
     conn = db.baglanti()
     try:
         _oturum_sarti(request, conn)
-        kisiler = db.kisiler_listele(conn, sinif_id=sinif_id, tur=tur)
+        kisiler = _kisiler_filtrele(conn, sinif_id, tur, strict=True)
     finally:
         conn.close()
     return JSONResponse(
@@ -816,7 +859,7 @@ async def dogum_gunleri(
     durum: str | None = None,
     mesaj: str | None = None,
 ):
-    sinif_id = _bos_int(sinif_id)
+    secili_sinif = _sinif_filtre_degeri(sinif_id)
     # Veli doğum tarihi tutulmuyor: yalnızca öğrenci ve personel listelenir.
     tur = tur if tur in ("ogrenci", "personel") else None
     conn = db.baglanti()
@@ -825,9 +868,9 @@ async def dogum_gunleri(
         if yonlendirme is not None:
             return yonlendirme
         stats = dogum_mantik.dogum_gunu_istatistikleri(conn)
-        siniflar = db.siniflar_listele(conn)
+        siniflar = _filtre_siniflari(conn)
         kisiler = [
-            k for k in db.kisiler_listele(conn, sinif_id=sinif_id, tur=tur)
+            k for k in _kisiler_filtrele(conn, None if secili_sinif is None else str(secili_sinif), tur)
             if k["tur"] in ("ogrenci", "personel")
         ]
         if durum == "tanimli":
@@ -844,7 +887,7 @@ async def dogum_gunleri(
             "stats": stats,
             "siniflar": siniflar,
             "kisiler": kisiler,
-            "secili_sinif_id": sinif_id,
+            "secili_sinif_id": secili_sinif,
             "secili_tur": tur,
             "secili_durum": durum,
             "mesaj": mesaj,

@@ -193,3 +193,51 @@ def test_servis_hatasi_sayfayi_bozmaz(conn, yeni_kullanici, monkeypatch):
         r = c.get("/yonetici/sms")
         assert r.status_code == 200 and "ulaşılamıyor" in r.text
         assert c.get("/yonetici/sms/g1").status_code == 404
+
+
+def test_dyk_ve_etut_siniflari_panelde_ve_novada(conn, yeni_kullanici, sahte, monkeypatch):
+    import nova
+
+    with _istemci() as c:
+        _giris(c, conn, yeni_kullanici, "yonetici", "yon")
+        html = c.get("/yonetici/sms").text
+        assert "<option>DYK Sınıfı</option>" in html
+        assert "<option>Etüt Sınıfı</option>" in html
+        r = c.post(
+            "/yonetici/sms/taslak",
+            data={"csrf": _csrf(c), "tur": "veli", "sinif": "DYK Sınıfı", "metin": "DYK duyuru"},
+        )
+        assert r.status_code == 200 and "DYK Sınıfı" in r.text
+    assert ("POST", "/veli-taslak", {"sinif": "DYK Sınıfı", "metin": "DYK duyuru"}) in sahte
+
+    assert nova.sinif_coz("DYK velilerine yarın kurs yok") == "DYK Sınıfı"
+    assert nova.sinif_coz("etüt öğrencilerine sms at") == "Etüt Sınıfı"
+    assert nova.sinif_coz("etüde gidenlerin velilerine bildir") == "Etüt Sınıfı"
+
+    class _Yanit:
+        def __init__(self, icerik):
+            self._i = icerik
+
+        def json(self):
+            return {"message": {"content": self._i}}
+
+    monkeypatch.setattr(
+        nova.httpx,
+        "post",
+        lambda *a, **k: _Yanit('{"niyet":"sms","hedef":"veli","sinif":"","ad":"","metin":"Yarın DYK yok."}'),
+    )
+    assert nova.sms_niyeti("DYK velilerine yarın DYK yok diye sms at") == {
+        "hedef": "veli",
+        "sinif": "DYK Sınıfı",
+        "metin": "Yarın DYK yok.",
+    }
+    monkeypatch.setattr(
+        nova.httpx,
+        "post",
+        lambda *a, **k: _Yanit('{"niyet":"sms","hedef":"ogrenci","sinif":"Etüt Sınıfı","ad":"","metin":"Etüt 18.00."}'),
+    )
+    assert nova.sms_niyeti("etüt öğrencilerine sms at") == {
+        "hedef": "ogrenci",
+        "sinif": "Etüt Sınıfı",
+        "metin": "Etüt 18.00.",
+    }
