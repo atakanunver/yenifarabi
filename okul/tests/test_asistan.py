@@ -184,3 +184,14 @@ def test_okunacak_metinde_emoji_ve_sembol_yok():
     assert m == "Yoklama alındı tamam. Dikkat: 9-A, 10-A, iki kişi"
     assert ses.okunabilir_metin("Saat 08:30–09:10, %20 arttı.") == "Saat 08:30–09:10, %20 arttı."
     assert ses.okunabilir_metin("Devamsızlık 10,5 gün oldu.") == "Devamsızlık 10,5 gün oldu."
+
+
+def test_yonetici_alt_cubukta_nova_gorevler_ozette(istemci, ornek):
+    giris(istemci, "mudur", "mudur-sifre")
+    sayfa = istemci.get("/yonetici").text
+    nav = sayfa.split('<nav class="sekmeler"', 1)[1].split("</nav>", 1)[0]
+    assert 'class="sekme-nova' in nav and 'href="/yonetici/asistan"' in nav and "nova-logo" in nav
+    assert "/yonetici/gorevler" not in nav and 'href="/ogretmen/duyuru"' in nav
+    assert 'href="/yonetici/gorevler"' in sayfa  # Özet sayfasındaki satır
+    giris(istemci, "hoca", "hoca-sifre")
+    assert "sekme-nova" not in istemci.get("/ogretmen").text

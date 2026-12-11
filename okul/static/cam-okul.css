@@ -76,3 +76,14 @@ html[data-cam][data-tema] .kart { border-color: var(--kenar); }
 @keyframes nova-nabiz { 50% { box-shadow: 0 0 0 10px rgba(217, 58, 74, .25); } }
 .nova-kayit-bilgi { margin: 0 auto .3rem; color: var(--kirmizi); font-weight: 600; }
 .nova-not { text-align: center; margin: 0 auto .3rem; }
+/* Nova alt çubuk logosu (yönetici, sağ alt): ses dalgası + dönen halka; hareket azaltma tercihine uyar */
+.sekmeler a.sekme-nova { color: var(--mavi); }
+.sekmeler a.sekme-nova.aktif { background: none; }
+.nova-logo { position: relative; width: 44px; height: 44px; margin-top: -20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: radial-gradient(circle at 35% 30%, #4f7cff, #1b38a8 62%, #0d1f66); box-shadow: 0 4px 14px rgba(36, 70, 199, .45), 0 0 0 3px var(--sekme-bg, #fff); }
+html[data-cam] .nova-logo { box-shadow: 0 4px 16px rgba(47, 107, 255, .55), 0 0 0 3px rgba(24, 27, 43, .95); }
+.nova-logo::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent; border-top-color: #22d3ee; border-right-color: rgba(34, 211, 238, .35); animation: nova-don 2.4s linear infinite; }
+.nova-logo i { width: 3px; height: 12px; border-radius: 2px; background: #fff; animation: nova-dalga 1.1s ease-in-out infinite; }
+.nova-logo i:nth-child(2) { animation-delay: .15s; } .nova-logo i:nth-child(3) { animation-delay: .3s; } .nova-logo i:nth-child(4) { animation-delay: .45s; }
+@keyframes nova-dalga { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1.3); } }
+@keyframes nova-don { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .nova-logo::before, .nova-logo i { animation: none; } }

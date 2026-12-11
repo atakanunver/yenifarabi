@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/static/okul.css?v=39">
 <link rel="stylesheet" href="/static/temalar.css?v=3">
 {% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=2">{% endif %}
-<link rel="stylesheet" href="/static/cam-okul.css?v=20261210">
+<link rel="stylesheet" href="/static/cam-okul.css?v=20261210b">
 <link rel="stylesheet" href="/static/tasarim-sistemi.css?v=4">
 {% if request.url.path in ('/ogrenci', '/veli', '/ogretmen', '/yonetici', '/servis-saatleri') %}<link rel="stylesheet" href="/static/servis.css?v=1">{% endif %}
 {% block stil %}{% endblock %}
@@ -151,7 +151,7 @@
 {% elif k.rol == 'ogretmen' %}
   {% set sekmeler = [('/ogretmen','Bugün','ev'),('/ogretmen?sekme=siniflar#siniflar','Sınıflarım','kisi'),('/ogretmen/islem','Hızlı işlem','arti'),('/ogretmen/defter','Defter','defter'),('/ogretmen/daha','Daha','daha')] %}
 {% else %}
-  {% set sekmeler = [('/yonetici','Özet','ev'),('/yonetici/aktarim','Aktarım','yukle'),('/yonetici/kullanicilar','Kullanıcılar','kisi'),('/yonetici/gorevler','Görevler','gorev'),('/ogretmen/duyuru','Duyuru','duyuru')] %}
+  {% set sekmeler = [('/yonetici','Özet','ev'),('/yonetici/aktarim','Aktarım','yukle'),('/yonetici/kullanicilar','Kullanıcılar','kisi'),('/ogretmen/duyuru','Duyuru','duyuru'),('/yonetici/asistan','Nova','nova')] %}
 {% endif %}
 <nav class="sekmeler" aria-label="Ana menü">
   {# etkin sekme: yolu eşleşenlerin en uzunu (örn. /ogrenci/arena/liderlik açıkken yalnızca Liderlik) #}
@@ -162,7 +162,11 @@
   {% for yol, ad, ik in sekmeler %}
   {% set temel = yol if k.rol == 'ogretmen' else yol.split('?')[0] %}
   {% set is_ekle = k.rol == 'ogretmen' and yol == '/ogretmen/islem' %}
+  {% if ik == 'nova' %}
+  <a href="{{ yol }}" class="sekme-nova{{ ' aktif' if temel == en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }} aria-label="Nova asistan"><span class="nova-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ ad }}</a>
+  {% else %}
   <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}{{ ' sekme-ekle' if is_ekle and temel != en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }}{% if is_ekle and request.url.path != '/ogretmen/islem' %} data-sheet-ac="hizli-islem-sheet"{% endif %}>{{ ikon(ik) }}{{ ad }}</a>
+  {% endif %}
   {% endfor %}
 </nav>
 

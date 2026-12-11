@@ -83,7 +83,7 @@ def test_diger_rollerin_menusu_degismedi(istemci, monkeypatch):
     giris(istemci, "101", "ali-sifre")
     assert _nav(istemci.get("/ogrenci").text)[0] == ["/ogrenci", "/ogrenci/deneme", "/ogrenci/arena/liderlik", "/ogrenci/odevler", "/duyurular"]
     giris(istemci, "mudur", "mudur-sifre")
-    assert _nav(istemci.get("/yonetici").text)[0] == ["/yonetici", "/yonetici/aktarim", "/yonetici/kullanicilar", "/yonetici/gorevler", "/ogretmen/duyuru"]
+    assert _nav(istemci.get("/yonetici").text)[0] == ["/yonetici", "/yonetici/aktarim", "/yonetici/kullanicilar", "/ogretmen/duyuru", "/yonetici/asistan"]
     from test_web import _veli_girisi
 
     istemci.cookies.clear()
