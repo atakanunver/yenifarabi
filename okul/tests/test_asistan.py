@@ -220,3 +220,39 @@ def test_okunacak_metinde_egik_cizgi_ve_tire_okunmaz(monkeypatch):
     assert o("Ali - Veli geldi — sonra çıktı.") == "Ali, Veli geldi, sonra çıktı."
     assert "/" not in o("veli/öğrenci 9-A/9-B 1/2") and "-" not in o("Sayfa 12-15, 08:30–09:10 arası")
     assert o("Sayfa 12-15 arası.") == "Sayfa 12 ile 15 arası."
+
+
+def test_kisi_bul_bulanik_ve_veli_cocugu(conn, ornek):
+    conn.execute("UPDATE kullanici SET ad_soyad = 'Atakan Ünver' WHERE id = ?", (ornek["veli1"],))
+    conn.execute("INSERT OR IGNORE INTO veli_ogrenci (veli_id, ogrenci_id) VALUES (?, ?)", (ornek["veli1"], ornek["ogr1"]))
+    conn.commit()
+    for ad in ("Atakan Ünver", "atakan unver", "Patakan ünveri"):  # sonuncusu konuşma tanıma hatası
+        a = nova.kisi_bul(conn, ad)
+        assert a and a[0]["id"] == ornek["veli1"] and "Ali Veli (9-A) velisi" in a[0]["etiket"], ad
+    assert nova.kisi_bul(conn, "Zeynep Yokyok") == []
+    assert nova.sms_komutu_mu("Atakan Ünver'e SMS taslağı hazırla")
+
+
+def test_kisiye_sms_yalniz_onayla_ve_sunucudaki_telefona(istemci, conn, ornek, acik, monkeypatch):
+    monkeypatch.setattr(nova, "sms_niyeti", lambda m: {"hedef": "kisi", "ad": "Veli Bey", "sinif": "", "metin": "Selam, nasılsınız?"})
+    giden = []
+    monkeypatch.setattr(sms, "bildirim_gonder", lambda tel, metin: giden.append((tel, metin)) or True)
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    t = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "Veli Bey'e sms at selam"}).json()["sms"]
+    assert t["tur"] == "kisi" and t["adaylar"][0]["id"] == ornek["veli1"] and giden == [] and acik["sor"] == []
+    assert "05321112233" not in json.dumps(t)  # telefon istemciye gitmez
+    r = istemci.post("/yonetici/asistan/kisi-gonder", data={"csrf": csrf, "kullanici_id": ornek["veli1"], "metin": "Selam!"}).json()
+    assert r["gonderildi"] is True and giden == [("05321112233", "Selam!")]
+    assert istemci.post("/yonetici/asistan/kisi-gonder", data={"csrf": csrf, "kullanici_id": ornek["veli1"], "metin": " "}).status_code == 422
+    assert istemci.post("/yonetici/asistan/kisi-gonder", data={"csrf": csrf, "kullanici_id": 99999, "metin": "x"}).status_code == 422
+    giris(istemci, "hoca", "hoca-sifre")
+    assert istemci.post("/yonetici/asistan/kisi-gonder", data={"csrf": csrf, "kullanici_id": ornek["veli1"], "metin": "x"}).status_code == 404
+    assert len(giden) == 1
+
+
+def test_sms_niyeti_kisi(monkeypatch):
+    _ollama(monkeypatch, {"niyet": "sms", "hedef": "kisi", "ad": "Atakan Ünver", "sinif": "", "metin": ""})
+    assert nova.sms_niyeti("Atakan Ünver'e SMS taslağı hazırla") == {"hedef": "kisi", "ad": "Atakan Ünver", "sinif": "", "metin": ""}
+    _ollama(monkeypatch, {"niyet": "sms", "hedef": "kisi", "ad": "", "metin": "x"})
+    with pytest.raises(KaynakHatasi):
+        nova.sms_niyeti("birine sms at")

@@ -87,3 +87,5 @@ html[data-cam] .nova-logo { box-shadow: 0 4px 16px rgba(47, 107, 255, .55), 0 0 
 @keyframes nova-dalga { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1.3); } }
 @keyframes nova-don { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .nova-logo::before, .nova-logo i { animation: none; } }
+.nova-adaylar { border: 1px solid var(--kenar); border-radius: 12px; padding: .4rem .6rem; margin: .4rem 0; }
+.nova-aday { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; font-size: .9rem; }

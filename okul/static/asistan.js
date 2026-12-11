@@ -17,6 +17,9 @@
   var sonSesle = false;
   var calan = null;
   var ses = new Audio();
+  var sonOneriler = [];
+  var kartNo = 0;
+  var SAYI_SOZ = { bir: 1, iki: 2, "üç": 3, uc: 3, "dört": 4, dort: 4, "beş": 5, bes: 5 };
 
   function kac(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -156,6 +159,31 @@
     var d = balon("nova", "", "nova-sms");
     var baslik = kac(s.tur_ad || s.tur) + (s.sinif ? " · " + kac(s.sinif) : "") + " · " + kac(s.alici_sayisi != null ? s.alici_sayisi : (s.alicilar || []).length) + " alıcı";
     var h = "<p><strong>SMS taslağı</strong></p><p class=\"kucuk soluk\">" + baslik + "</p>";
+    if (s.tur === "kisi") {
+      kartNo += 1;
+      var adlar = s.adaylar || [];
+      h += "<fieldset class=\"nova-adaylar\"><legend class=\"kucuk\">Alıcı</legend>" + adlar.map(function (a, i) {
+        return "<label class=\"nova-aday\"><input type=\"radio\" name=\"nova-aday-" + kartNo + "\" value=\"" + kac(a.id) + "\"" + (i === 0 ? " checked" : "") + "> " + kac(a.etiket) + "</label>";
+      }).join("") + "</fieldset>" +
+        "<label class=\"kucuk\" for=\"nova-km-" + kartNo + "\">Mesaj</label><textarea id=\"nova-km-" + kartNo + "\" class=\"nova-nm\" rows=\"3\" maxlength=\"300\" placeholder=\"Mesajınızı yazın\"></textarea>" +
+        "<div class=\"tuslar\"><button type=\"button\" class=\"tus nova-ng\">Gönder</button><button type=\"button\" class=\"tus ikincil nova-vg\">Vazgeç</button></div><p class=\"kucuk nova-sonuc\" role=\"status\"></p>";
+      d.innerHTML = h;
+      var km = d.querySelector(".nova-nm"); km.value = s.metin || "";
+      var kg = d.querySelector(".nova-ng"), ksonuc = d.querySelector(".nova-sonuc");
+      d.querySelector(".nova-vg").addEventListener("click", function () { d.remove(); });
+      kg.addEventListener("click", function () {
+        var secili = d.querySelector("input[type=radio]:checked");
+        if (!secili) { ksonuc.textContent = "Alıcı seçin."; return; }
+        if (!km.value.trim()) { ksonuc.textContent = "Mesaj boş olamaz."; km.focus(); return; }
+        kg.disabled = true; ksonuc.textContent = "Gönderiliyor…";
+        istek("/yonetici/asistan/kisi-gonder", alanlar({ kullanici_id: secili.value, metin: km.value })).then(function (j) {
+          ksonuc.textContent = j.gonderildi ? "Gönderildi: " + j.ad : "Gönderilemedi (SMS servisi). Tekrar deneyin.";
+          if (j.gonderildi) km.disabled = true; else kg.disabled = false;
+        }).catch(function (e) { ksonuc.textContent = e.message; kg.disabled = false; });
+      });
+      if (!km.value) km.focus();
+      return;
+    }
     if (s.tur === "nobetci") {
       var al = s.alicilar || [];
       if (al.length) h += "<ul class=\"nova-alicilar\">" + al.map(function (a) { return "<li>" + kac(a) + "</li>"; }).join("") + "</ul>";
@@ -192,8 +220,20 @@
       return "<a class=\"tus ikincil\" href=\"/yonetici/asistan/dosya/" + encodeURIComponent(f.depo_adi) + "\" download>" + kac(f.ad) + "</a>";
     }).join(" ") + "</p>";
   }
+  function oneriSec(metin) {
+    // Yalnız "2" / "iki" yazılırsa son cevabın o numaralı önerisi sorulur (bağlam kopmasın)
+    var t = metin.toLocaleLowerCase("tr").replace(/[.!?,\s]/g, "");
+    var n = /^\d$/.test(t) ? parseInt(t, 10) : SAYI_SOZ[t];
+    return n && sonOneriler[n - 1] ? sonOneriler[n - 1] : metin;
+  }
+  function onerileriAl(metin) {
+    var i = String(metin || "").search(/sonraki adım önerileri/i);
+    if (i < 0) return [];
+    return String(metin).slice(i).split("\n").map(function (x) { var m = /^\s*\d+[.)]\s+(.+)$/.exec(x); return m ? m[1].replace(/\*\*/g, "").trim() : null; })
+      .filter(Boolean).slice(0, 5);
+  }
   function sor(metin, sesle) {
-    metin = (metin || "").trim();
+    metin = oneriSec((metin || "").trim());
     if (!metin || meşgul) return;
     sonSesle = !!sesle;
     kilit(true);
@@ -202,6 +242,7 @@
     istek("/yonetici/asistan/sor", alanlar({ metin: metin })).then(function (j) {
       dus.remove();
       if (j.sms) { smsKart(j.sms); return; }
+      sonOneriler = onerileriAl(j.metin);
       var b = balon("nova", md(j.metin || "") + dosyaBagla(j.dosyalar));
       if ((sonSesle || sesliAnahtar.checked) && (j.okunacak || j.metin)) oku(b, j.okunacak || j.metin);
     }).catch(function (e) {

@@ -9,20 +9,22 @@ import logging
 import re
 import sqlite3
 import unicodedata
+from difflib import SequenceMatcher
 
 import httpx
 
+import yetki
 import zaman
 from ayarlar import AYAR
 from kaynaklar import KaynakHatasi
 
 log = logging.getLogger("okul.nova")
 MODEL = "farabi"  # takma ad; num_ctx gönderilmez (yeniden yükletir)
-HEDEFLER = ("veli", "ogrenci", "personel", "nobetci")
+HEDEFLER = ("veli", "ogrenci", "personel", "nobetci", "kisi")
 TUM_OKUL = "TÜM OKUL"
 
 _SMS_SOZ = re.compile(r"\b(sms|mesaj|kısa mesaj)", re.IGNORECASE)
-_EYLEM = re.compile(r"\b(at|atın|atar|gönder|yolla|ilet|kutla|bildir)", re.IGNORECASE)
+_EYLEM = re.compile(r"\b(at|atın|atar|gönder|yolla|ilet|kutla|bildir|hazırla|yaz)", re.IGNORECASE)
 _SINIF = re.compile(r"\b(9|10|11|12)\s*[-/ ]?\s*([a-hA-HçÇ])\b")
 
 
@@ -44,11 +46,12 @@ def sinif_coz(metin: str) -> str:
 
 
 _ISTEM = """Okul müdürünün sesli komutunu JSON'a çevir. Yalnız JSON yaz:
-{"niyet": "sms" ya da "soru", "hedef": "veli" | "ogrenci" | "personel" | "nobetci", "sinif": "9-B" gibi ya da "TÜM OKUL" ya da "", "metin": "gönderilecek SMS metni"}
+{"niyet": "sms" ya da "soru", "hedef": "veli" | "ogrenci" | "personel" | "nobetci" | "kisi", "sinif": "9-B" gibi ya da "TÜM OKUL" ya da "", "ad": "kişi adı soyadı ya da ''", "metin": "gönderilecek SMS metni"}
 Kurallar: Komut bir SMS GÖNDERME emri değilse (ör. "kaç SMS gitti") niyet "soru". "velilerine"→veli, "öğrencilere"→ogrenci,
-"öğretmenlere/personele"→personel, "nöbetçi öğretmen"→nobetci. "tüm veliler/herkes/bütün okul" → sinif "TÜM OKUL".
-metin: veliye/öğrenciye gidecek kısa, kibar, Türkçe SMS (en çok 300 karakter); kutlama isteniyorsa kutlama mesajını sen yaz;
-kullanıcının söylediği içeriği koru, yeni bilgi (tarih, saat, isim) UYDURMA. Okul adı ekleme."""
+"öğretmenlere/personele"→personel, "nöbetçi öğretmen"→nobetci, TEK BİR KİŞİ adı geçiyorsa ("Ayşe Yılmaz'a", "Ahmet Bey'e") → kisi ve ad alanına o kişinin adı soyadı (ekleri at: "Atakan Ünver'e" → "Atakan Ünver"). "tüm veliler/herkes/bütün okul" → sinif "TÜM OKUL".
+metin: gidecek kısa, kibar, Türkçe SMS (en çok 300 karakter); kutlama isteniyorsa kutlama mesajını sen yaz; içerik söylenmemişse (ör. "SMS taslağı hazırla") metin "" olsun;
+kullanıcının söylediği içeriği koru, yeni bilgi (tarih, saat, isim) UYDURMA. Okul adı ekleme.
+Kişiye SMS'te metne alıcının adını EKLEME (ad yanlış duyulmuş olabilir); yalnız söylenen içeriği yaz ("nasılsın diye" → "Nasılsın?")."""
 
 
 def sms_niyeti(komut: str) -> dict | None:
@@ -67,6 +70,11 @@ def sms_niyeti(komut: str) -> dict | None:
         return None
     hedef = veri.get("hedef") if veri.get("hedef") in HEDEFLER else "veli"
     metin = str(veri.get("metin") or "").strip()[:300]
+    if hedef == "kisi":
+        ad = str(veri.get("ad") or "").strip()
+        if not ad:
+            raise KaynakHatasi("Kime gönderileceği anlaşılamadı (ör. 'Ayşe Yılmaz'a SMS at: …').")
+        return {"hedef": "kisi", "ad": ad, "sinif": "", "metin": metin}  # metin boşsa kartta yazılır
     if not metin:
         raise KaynakHatasi("Gönderilecek mesaj metni anlaşılamadı.")
     sinif = TUM_OKUL if str(veri.get("sinif") or "").strip().upper() == TUM_OKUL else sinif_coz(str(veri.get("sinif") or "")) or sinif_coz(komut)
@@ -87,3 +95,29 @@ def bugunku_nobetciler(conn: sqlite3.Connection) -> tuple[list[dict], list[str]]
         tel = kisiler.get(_sade(r["ad"]))
         (bulunan.append({"ad": r["ad"], "yer": r["yer"], "telefon": tel}) if tel else eksik.append(r["ad"]))
     return bulunan, eksik
+
+
+_ROL_AD = {"veli": "veli", "ogretmen": "öğretmen", "yonetici": "yönetici", "ogrenci": "öğrenci"}
+
+
+def kisi_bul(conn: sqlite3.Connection, ad: str, en_cok: int = 5) -> list[dict]:
+    """Telefonu kayıtlı aktif kişiler arasında ada göre (konuşma tanıma hatalarına dayanıklı) arar.
+    [{id, etiket}] döner; telefon istemciye gitmez, gönderimde sunucuda id'den okunur."""
+    aranan = _sade(re.sub(r"['’](y?[ae]|n[ae]|[ıiuü]n?[ae]?)\b", "", ad or ""))  # "Atakan Ünver'e" → "atakan unver"
+    if not aranan:
+        return []
+    adaylar = []
+    for r in conn.execute("SELECT id, rol, ad_soyad FROM kullanici WHERE aktif = 1 AND telefon IS NOT NULL AND telefon <> ''"
+                          " AND rol IN ('veli', 'ogretmen', 'yonetici', 'ogrenci')"):
+        isim = _sade(r["ad_soyad"])
+        puan = 1.0 if aranan == isim else SequenceMatcher(None, aranan, isim).ratio()
+        if puan >= 0.8 or all(p in isim.split() for p in aranan.split()):
+            adaylar.append((puan, r))
+    sonuc = []
+    for puan, r in sorted(adaylar, key=lambda x: -x[0])[:en_cok]:
+        ek = _ROL_AD.get(r["rol"], r["rol"])
+        if r["rol"] == "veli":
+            cocuk = ", ".join(f"{c['ad_soyad']} ({c['sinif']})" for c in yetki.veli_cocuklari(conn, r["id"]))
+            ek = f"{cocuk} velisi" if cocuk else "veli"
+        sonuc.append({"id": r["id"], "etiket": f"{r['ad_soyad']} — {ek}"})
+    return sonuc

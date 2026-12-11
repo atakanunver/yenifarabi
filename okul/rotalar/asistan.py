@@ -83,6 +83,11 @@ def sor(request: Request, metin: str = Form(""), k=_YON_POST, conn: sqlite3.Conn
 
 def _sms_taslagi(conn: sqlite3.Connection, niyet: dict) -> dict:
     """Gönderilmez: önizleme kartı verisi. Gönderim ayrı onay isteğiyle."""
+    if niyet["hedef"] == "kisi":
+        adaylar = nova.kisi_bul(conn, niyet["ad"])
+        if not adaylar:
+            raise KaynakHatasi(f"'{niyet['ad']}' adında telefonu kayıtlı kişi bulunamadı.")
+        return {"tur": "kisi", "tur_ad": "Kişiye SMS", "metin": niyet["metin"], "alici_sayisi": 1, "adaylar": adaylar}
     if niyet["hedef"] == "nobetci":
         alicilar, eksik = nova.bugunku_nobetciler(conn)
         if not alicilar:
@@ -106,6 +111,20 @@ def nobetci_gonder(request: Request, metin: str = Form(""), k=_YON_POST, conn: s
     gonderilen = sum(sms.bildirim_gonder(a["telefon"], metin) for a in alicilar)
     yetki.erisim_kaydet(conn, k, f"nova_nobetci_sms:{gonderilen}/{len(alicilar)}", None, istemci_ip(request))
     return JSONResponse({"gonderilen": gonderilen, "toplam": len(alicilar)})
+
+
+@router.post("/kisi-gonder")
+def kisi_gonder(request: Request, kullanici_id: int = Form(0), metin: str = Form(""), k=_YON_POST, conn: sqlite3.Connection = _DB):
+    """Tek kişiye SMS: telefon sunucuda id'den okunur (istemciden alınmaz), yönetici onayıyla gider."""
+    _acik()
+    metin = metin.strip()[:300]
+    r = conn.execute("SELECT ad_soyad, telefon FROM kullanici WHERE id = ? AND aktif = 1 AND telefon IS NOT NULL AND telefon <> ''",
+                     (kullanici_id,)).fetchone()
+    if not metin or r is None:
+        return _hata(KaynakHatasi("Alıcı ya da mesaj geçersiz."), 422)
+    gonderildi = sms.bildirim_gonder(r["telefon"], metin)
+    yetki.erisim_kaydet(conn, k, f"nova_kisi_sms:{kullanici_id}:{int(gonderildi)}", None, istemci_ip(request))
+    return JSONResponse({"gonderildi": gonderildi, "ad": r["ad_soyad"]})
 
 
 @router.post("/yeni")
