@@ -182,7 +182,7 @@ def test_okunacak_metinde_emoji_ve_sembol_yok():
     # EMA emojiyi "Unikod U2705", "·"yi "nokta işareti", "→"yu "sağ ok" diye okuyordu (2026-12-10)
     m = ses.okunabilir_metin("Yoklama alındı ✅ tamam. ⚠️ Dikkat: 9-A · 10-A → iki kişi 👍")
     assert m == "Yoklama alındı tamam. Dikkat: 9 A, 10 A, iki kişi"
-    assert ses.okunabilir_metin("Saat 08:30–09:10, %20 arttı.") == "Saat 08:30–09:10, %20 arttı."
+    assert ses.okunabilir_metin("Saat 08:30–09:10, %20 arttı.") == "Saat 08:30 ile 09:10, %20 arttı."
     assert ses.okunabilir_metin("Devamsızlık 10,5 gün oldu.") == "Devamsızlık 10,5 gün oldu."
 
 
@@ -208,3 +208,15 @@ def test_okunacak_metin_noktalama_tarih_kisaltma(monkeypatch):
     assert o("Sınıflar: 9-A/9-B ... ve diğerleri.") == "Sınıflar: 9 A ve 9 B ve diğerleri."
     assert o("Not (öğretmenler odasında toplanılacak) önemlidir.") == "Not, öğretmenler odasında toplanılacak, önemlidir."
     assert o("Saat 08:30'da, %20 oranında.") == "Saat 08:30'da, %20 oranında."
+
+
+def test_okunacak_metinde_egik_cizgi_ve_tire_okunmaz(monkeypatch):
+    monkeypatch.setattr(zaman, "simdi", lambda: datetime(2026, 12, 11, 10, 0))  # noqa: DTZ001 — zaman.simdi() naive
+    o = ses.okunabilir_metin
+    assert o("Oran 3/5 oldu.") == "Oran 3 bölü 5 oldu."
+    assert o("Kayıt 2026/45 sayılı.") == "Kayıt 2026 45 sayılı."
+    assert o("Tarih 10/12/2026 ve 05.01.2027.") == "Tarih 10 Aralık ve 5 Ocak 2027."
+    assert o("2025-2026 eğitim yılı, TYT-1 ve e-Okul.") == "2025 2026 eğitim yılı, te ye te 1 ve E okul."
+    assert o("Ali - Veli geldi — sonra çıktı.") == "Ali, Veli geldi, sonra çıktı."
+    assert "/" not in o("veli/öğrenci 9-A/9-B 1/2") and "-" not in o("Sayfa 12-15, 08:30–09:10 arası")
+    assert o("Sayfa 12-15 arası.") == "Sayfa 12 ile 15 arası."

@@ -77,24 +77,37 @@ def _parantez(m: re.Match) -> str:
     return f", {ic},"
 
 
-def _tarih(m: re.Match) -> str:
-    yil, ay, gun = (int(x) for x in m.groups())
-    if not 1 <= ay <= 12:
-        return m.group(0)
+def _tarih_sozu(yil: int, ay: int, gun: int, ham: str) -> str:
+    if not (1 <= ay <= 12 and 1 <= gun <= 31):
+        return ham
     return f"{gun} {_AYLAR[ay - 1]}" + ("" if yil == zaman.simdi().year else f" {yil}")
+
+
+def _egik(m: re.Match) -> str:
+    sol, sag = m.group(1), m.group(2)
+    return f"{sol} {sag}" if len(sol) >= 4 else f"{sol} bölü {sag}"  # "2026/45" evrak no; "3/5" oran
 
 
 def _seslendirme_duzeni(metin: str) -> str:
     """EMA'nın kötü okuduğu biçimleri düzeltir: parantez, ISO tarih, kısaltma, sınıf kodu, eğik çizgi, üç nokta."""
     metin = re.sub(r"\s*\(([^()]*)\)", _parantez, metin)
     metin = re.sub(r"\s*\[([^\[\]]*)\]", _parantez, metin)
-    metin = re.sub(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)", _tarih, metin)
+    metin = re.sub(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", lambda m: _tarih_sozu(int(m[1]), int(m[2]), int(m[3]), m[0]), metin)
+    metin = re.sub(r"(?<!\d)(\d{1,2})[./](\d{1,2})[./](\d{4})(?!\d)", lambda m: _tarih_sozu(int(m[3]), int(m[2]), int(m[1]), m[0]), metin)
     for desen, acik in _KISALTMALAR:
         metin = re.sub(desen, lambda m, a=acik: a[0].upper() + a[1:] if m.group(0)[0].isupper() else a, metin, flags=re.IGNORECASE)
     for k, v in _HARFLI.items():
         metin = re.sub(rf"(?<!\w){k}(?!\w)", v, metin)
     metin = re.sub(r"(?<!\w)(9|10|11|12)\s*-\s*([A-HÇ])(?!\w)", r"\1 \2", metin)  # "10-B" → "1-0-B" okunuyordu
     metin = re.sub(r"(?<=[^\W\d])\s*/\s*(?=\w)", " ve ", metin)  # "9 A/9 B" → "9 A ve 9 B"
+    # EMA "eğik çizgi" ve "tire" demesin (2026-12-11)
+    metin = re.sub(r"(?<!\w)e\s*[-–]?\s*okul(?!\w)", "E okul", metin, flags=re.IGNORECASE)  # "e Okul" → "Ökul" okunuyordu
+    metin = re.sub(r"(\d+)\s*/\s*(\d+)", _egik, metin)
+    metin = metin.replace("/", " ")
+    metin = re.sub(r"\s+[-–—]+\s+|\s*—\s*", ", ", metin)  # "Ali - Veli", "yok — liste" → virgül
+    metin = re.sub(r"(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})", r"\1 ile \2", metin)  # saat aralığı
+    metin = re.sub(r"(?<!\d)(\d{1,3})\s*[-–]\s*(\d{1,3})(?!\d)", r"\1 ile \2", metin)  # "12-15 arası"
+    metin = re.sub(r"[-–]", " ", metin)  # "2025-2026", "TYT-1", "e-Okul"
     return re.sub(r"\s*(\.\.\.|…)\s*", " ", metin)
 
 
