@@ -58,7 +58,7 @@ def _konu(conn: sqlite3.Connection, k, yeni: bool = False) -> str:
 def sayfa(request: Request, k=_YON, conn: sqlite3.Connection = _DB):
     _acik()
     r = conn.execute("SELECT slug FROM atos_sohbet WHERE kullanici_id = ? ORDER BY id DESC LIMIT 1", (k["id"],)).fetchone()
-    return render(request, "yonetici/asistan.html", gecmis=atos.gecmis(r["slug"]) if r else [])
+    return render(request, "yonetici/asistan.html", gecmis=atos.gecmis(r["slug"]) if r else [], ses_tercihi=nova.ses_tercihi(conn, k["id"]))
 
 
 @router.post("/sor")
@@ -150,23 +150,33 @@ def dosya(depo_adi: str, k=_YON):
 
 
 @router.post("/dinle")
-async def dinle(request: Request, ses_kaydi: UploadFile = _SES_DOSYASI, k=_YON_POST):
+async def dinle(request: Request, ses_kaydi: UploadFile = _SES_DOSYASI, k=_YON_POST, conn: sqlite3.Connection = _DB):
     """Bas-konuş kaydı → metin (Bilgehan Whisper)."""
     _acik()
     veri = await ses_kaydi.read(_AZAMI_SES + 1)
     if not veri or len(veri) > _AZAMI_SES:
         return _hata(KaynakHatasi("Ses kaydı boş ya da çok uzun."), 422)
     try:
-        return JSONResponse({"metin": await asyncio.to_thread(ses.yaziya_cevir, veri)})
+        return JSONResponse({"metin": await asyncio.to_thread(ses.yaziya_cevir, veri, nova.konusma_ipucu(conn))})
     except KaynakHatasi as e:
         return _hata(e, 422)
 
 
 @router.post("/konus")
-def konus(request: Request, metin: str = Form(""), k=_YON_POST):
-    """Cevabın okunacak kısmı → WAV (EMA)."""
+def konus(request: Request, metin: str = Form(""), k=_YON_POST, conn: sqlite3.Connection = _DB):
+    """Cevabın okunacak kısmı → WAV (kullanıcının seçtiği motor: EMA yerel / Edge bulut)."""
     _acik()
     try:
-        return Response(ses.seslendir(metin.strip() or "Cevap ekranda."), media_type="audio/wav")
+        return Response(ses.seslendir(metin.strip() or "Cevap ekranda.", nova.ses_tercihi(conn, k["id"])), media_type="audio/wav")
     except KaynakHatasi as e:
         return _hata(e)
+
+
+@router.post("/ses")
+def ses_sec(request: Request, ses_adi: str = Form("", alias="ses"), k=_YON_POST, conn: sqlite3.Connection = _DB):
+    """Nova ses karakteri: ema (yerel) | edge (Microsoft; metin buluta gider). Kullanıcı başına saklanır."""
+    _acik()
+    if ses_adi not in nova.SESLER:
+        return _hata(KaynakHatasi("Geçersiz ses."), 422)
+    nova.ses_kaydet(conn, k["id"], ses_adi)
+    return JSONResponse({"ses": ses_adi})

@@ -34,10 +34,11 @@ def _wav(ses: bytes) -> bytes:
     return r.stdout
 
 
-def yaziya_cevir(ses: bytes) -> str:
-    """Kayıt → metin. Boş/anlaşılmaz kayıtta KaynakHatasi."""
+def yaziya_cevir(ses: bytes, ipucu: str | None = None) -> str:
+    """Kayıt → metin. ipucu: özel adlar/terimler (Whisper initial_prompt) + beam 5. Boş/anlaşılmaz kayıtta KaynakHatasi."""
+    params = {"ipucu": ipucu, "beam": 5} if ipucu else None
     try:
-        r = httpx.post(AYAR.stt_url, content=_wav(ses), headers={"Content-Type": "audio/wav"}, timeout=40, trust_env=False)
+        r = httpx.post(AYAR.stt_url, content=_wav(ses), params=params, headers={"Content-Type": "audio/wav"}, timeout=40, trust_env=False)
         metin = (r.json().get("metin") or "").strip() if r.status_code == 200 else ""
     except (httpx.HTTPError, ValueError) as e:
         log.warning("stt ulaşılamadı: %s", type(e).__name__)
@@ -47,16 +48,22 @@ def yaziya_cevir(ses: bytes) -> str:
     return metin
 
 
-def seslendir(metin: str) -> bytes:
-    """Metin → WAV (EMA, Türkçe)."""
+def _tts(url: str, metin: str) -> bytes | None:
     try:
-        r = httpx.post(AYAR.tts_url, json={"text": metin[:AZAMI_KONUSMA], "dil": "tr"}, timeout=30, trust_env=False)
+        r = httpx.post(url, json={"text": metin[:AZAMI_KONUSMA], "dil": "tr"}, timeout=30, trust_env=False)
     except httpx.HTTPError as e:
-        log.warning("tts ulaşılamadı: %s", type(e).__name__)
-        raise KaynakHatasi("Seslendirme servisine şu an ulaşılamıyor.") from e
-    if r.status_code != 200 or r.content[:4] != b"RIFF":
+        log.warning("tts ulaşılamadı (%s): %s", "edge" if url == AYAR.edge_tts_url else "ema", type(e).__name__)
+        return None
+    return r.content if r.status_code == 200 and r.content[:4] == b"RIFF" else None
+
+
+def seslendir(metin: str, motor: str = "ema") -> bytes:
+    """Metin → WAV. motor: ema (yerel, varsayılan) | edge (Microsoft bulutu; ulaşılamazsa EMA'ya düşer)."""
+    wav = _tts(AYAR.edge_tts_url, metin) if motor == "edge" else None
+    wav = wav or _tts(AYAR.tts_url, metin)
+    if wav is None:
         raise KaynakHatasi("Seslendirme servisine şu an ulaşılamıyor.")
-    return r.content
+    return wav
 
 
 _AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]

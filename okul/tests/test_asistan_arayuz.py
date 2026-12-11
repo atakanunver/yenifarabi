@@ -28,7 +28,7 @@ def test_asistan_sayfasi_yonetici(istemci, conn, yeni_kullanici):
     _giris(istemci, conn, yeni_kullanici, "yonetici", "yon1")
     r = istemci.get("/yonetici/asistan")
     assert r.status_code == 200
-    assert "Nova — Dijital Okul" in r.text and "/static/asistan.js?v=2" in r.text
+    assert "Nova — Dijital Okul" in r.text and "/static/asistan.js?v=3" in r.text
     assert 'data-csrf="' in r.text
 
 

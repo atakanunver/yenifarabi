@@ -270,6 +270,11 @@
     try { localStorage.setItem("nova_sesli", sesliAnahtar.checked ? "1" : "0"); } catch (_) {}
     if (!sesliAnahtar.checked) sesDurdur();
   });
+  var sesSec = document.getElementById("nova-ses");
+  if (sesSec) sesSec.addEventListener("change", function () {
+    sesDurdur();
+    istek("/yonetici/asistan/ses", alanlar({ ses: sesSec.value })).catch(function (e) { hataBalon(e.message); });
+  });
   document.getElementById("nova-yeni").addEventListener("click", function () {
     if (meşgul) return;
     sesDurdur();

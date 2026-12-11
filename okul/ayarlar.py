@@ -64,6 +64,7 @@ class Ayarlar:
     atos_calisma_alani: str = "atos"
     stt_url: str = "http://bilgehan.local:8060/stt"
     tts_url: str = "http://bilgehan.local:8122/konus"
+    edge_tts_url: str = "http://bilgehan.local:8123/konus"  # Edge (Microsoft, bulut): metin dışarı gider; kullanıcı seçerse
     ollama_url: str = "http://127.0.0.1:11434/api/chat"
     tahta_dosya_dashboard_url: str = "http://127.0.0.1"
     tahta_dosya_yedek: Path = Path("/mnt/farabi-data/farabi/tahta_dosyalari")

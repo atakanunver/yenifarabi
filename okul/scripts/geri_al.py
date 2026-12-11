@@ -20,6 +20,7 @@ from pathlib import Path
 
 # user_version N'den N-1'e inmek için çalışan betik. Yeni göç eklenince buraya da eklenir.
 GERI = {
+    57: "DROP TABLE IF EXISTS nova_ayar;",
     56: "DROP TABLE IF EXISTS atos_sohbet;",
     55: "DROP TABLE IF EXISTS servis_saatleri; DROP TABLE IF EXISTS servis_meta;",
     54: "DROP TABLE IF EXISTS devamsizlik_esik;",

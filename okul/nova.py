@@ -121,3 +121,32 @@ def kisi_bul(conn: sqlite3.Connection, ad: str, en_cok: int = 5) -> list[dict]:
             ek = f"{cocuk} velisi" if cocuk else "veli"
         sonuc.append({"id": r["id"], "etiket": f"{r['ad_soyad']} — {ek}"})
     return sonuc
+
+
+_TERIMLER = "etüt, DYK, yoklama, devamsızlık, nöbetçi, veli, öğrenci, öğretmen, izin, SMS, e-Okul, ÖSYM, TYT, AYT, deneme, Excel, ders programı"
+
+
+def konusma_ipucu(conn: sqlite3.Connection, azami: int = 800) -> str:
+    """Whisper'a kelime ipucu: öğretmen/yönetici adları, sınıflar, okul terimleri (öğrenci/veli adları sığmaz).
+    Ad yanlış duyulmasın diye ("Atakan Ünver" → "Atakan ünivers")."""
+    adlar = list(dict.fromkeys(r["ad_soyad"] for r in conn.execute(
+        "SELECT ad_soyad FROM kullanici WHERE aktif = 1 AND rol IN ('yonetici', 'ogretmen') ORDER BY rol DESC, ad_soyad")))
+    siniflar = [r["sinif"] for r in conn.execute("SELECT DISTINCT sinif FROM ogrenci WHERE sinif <> '' ORDER BY length(sinif), sinif")]
+    metin = f"Nova. Öğretmenler: {', '.join(adlar)}. Sınıflar: {', '.join(siniflar)}. {_TERIMLER}."
+    return metin[:azami]
+
+
+SESLER = ("ema", "edge")
+
+
+def ses_tercihi(conn: sqlite3.Connection, kullanici_id: int) -> str:
+    r = conn.execute("SELECT ses FROM nova_ayar WHERE kullanici_id = ?", (kullanici_id,)).fetchone()
+    return r["ses"] if r else "ema"
+
+
+def ses_kaydet(conn: sqlite3.Connection, kullanici_id: int, ses: str) -> None:
+    if ses not in SESLER:
+        raise ValueError(ses)
+    conn.execute("INSERT INTO nova_ayar (kullanici_id, ses) VALUES (?, ?) ON CONFLICT(kullanici_id) DO UPDATE SET ses = excluded.ses",
+                  (kullanici_id, ses))
+    conn.commit()

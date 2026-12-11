@@ -6,6 +6,12 @@
   <header class="nova-ust">
     <h1>Nova</h1>
     <label class="nova-anahtar"><input type="checkbox" id="nova-sesli" checked> Sesli yanıt</label>
+    <label class="nova-anahtar">Ses
+      <select id="nova-ses" aria-label="Nova ses karakteri">
+        <option value="ema"{{ ' selected' if ses_tercihi == 'ema' }}>EMA (okul içi)</option>
+        <option value="edge"{{ ' selected' if ses_tercihi == 'edge' }}>Edge (Microsoft)</option>
+      </select>
+    </label>
     <button type="button" class="tus ikincil nova-yeni" id="nova-yeni" aria-label="Yeni sohbet başlat">Yeni sohbet</button>
   </header>
   <div class="nova-akis" id="nova-akis" role="log" aria-live="polite">
@@ -27,5 +33,5 @@
     </form>
   </div>
 </div>
-<script src="/static/asistan.js?v=2" defer></script>
+<script src="/static/asistan.js?v=3" defer></script>
 {% endblock %}

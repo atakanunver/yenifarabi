@@ -124,8 +124,8 @@ def test_nobetci_sms_onayla_gider_alicilar_sunucuda(istemci, conn, ornek, acik, 
 
 
 def test_ses_uclari(istemci, ornek, acik, monkeypatch):
-    monkeypatch.setattr(ses, "yaziya_cevir", lambda veri: "bugün kimler gelmedi")
-    monkeypatch.setattr(ses, "seslendir", lambda metin: b"RIFF....WAVE")
+    monkeypatch.setattr(ses, "yaziya_cevir", lambda veri, ipucu=None: "bugün kimler gelmedi")
+    monkeypatch.setattr(ses, "seslendir", lambda metin, motor="ema": b"RIFF....WAVE")
     csrf = giris(istemci, "mudur", "mudur-sifre")
     r = istemci.post("/yonetici/asistan/dinle", data={"csrf": csrf}, files={"ses_kaydi": ("k.webm", b"\x1a" * 2000, "audio/webm")})
     assert r.json() == {"metin": "bugün kimler gelmedi"}
@@ -256,3 +256,54 @@ def test_sms_niyeti_kisi(monkeypatch):
     _ollama(monkeypatch, {"niyet": "sms", "hedef": "kisi", "ad": "", "metin": "x"})
     with pytest.raises(KaynakHatasi):
         nova.sms_niyeti("birine sms at")
+
+
+def test_konusma_ipucu_ve_stt_parametreleri(conn, ornek, monkeypatch):
+    ipucu = nova.konusma_ipucu(conn)
+    assert "Hoca Hanım" in ipucu and "Müdür Bey" in ipucu and "etüt" in ipucu and "9-A" in ipucu
+    assert "Ali Veli" not in ipucu and len(ipucu) <= 800  # öğrenci/veli adları sığmaz, girmez
+    giden = {}
+
+    class Yanit:
+        status_code = 200
+
+        def json(self):
+            return {"metin": "Atakan Ünver"}
+
+    monkeypatch.setattr(ses, "_wav", lambda b: b"RIFF")
+    monkeypatch.setattr(ses.httpx, "post", lambda url, **k: giden.update(k) or Yanit())
+    assert ses.yaziya_cevir(b"x", ipucu="Atakan Ünver, Nova") == "Atakan Ünver"
+    assert giden["params"] == {"ipucu": "Atakan Ünver, Nova", "beam": 5}
+    ses.yaziya_cevir(b"x")
+    assert "params" not in giden or giden["params"] is None or giden["params"] == {}
+
+
+def test_ses_tercihi_kullanici_basina_ve_edge_yedegi(istemci, conn, ornek, acik, monkeypatch):
+    cagri = []
+
+    class Yanit:
+        status_code = 200
+        content = b"RIFF....WAVE"
+
+    def post(url, **k):
+        cagri.append(url)
+        if "edge" in url and "kopuk" in url:
+            raise ses.httpx.ConnectError("yok")
+        return Yanit()
+
+    monkeypatch.setattr(ses.httpx, "post", post)
+    monkeypatch.setattr(AYAR, "tts_url", "http://ema/konus")
+    monkeypatch.setattr(AYAR, "edge_tts_url", "http://edge/konus")
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    assert nova.ses_tercihi(conn, ornek["yonetici"]) == "ema"  # varsayılan
+    istemci.post("/yonetici/asistan/konus", data={"csrf": csrf, "metin": "merhaba"})
+    assert cagri[-1] == "http://ema/konus"
+    assert istemci.post("/yonetici/asistan/ses", data={"csrf": csrf, "ses": "edge"}).json() == {"ses": "edge"}
+    assert nova.ses_tercihi(conn, ornek["yonetici"]) == "edge"
+    assert 'value="edge" selected' in istemci.get("/yonetici/asistan").text
+    istemci.post("/yonetici/asistan/konus", data={"csrf": csrf, "metin": "merhaba"})
+    assert cagri[-1] == "http://edge/konus"
+    monkeypatch.setattr(AYAR, "edge_tts_url", "http://edge-kopuk/konus")  # internet yok → EMA yedeği
+    r = istemci.post("/yonetici/asistan/konus", data={"csrf": csrf, "metin": "merhaba"})
+    assert r.status_code == 200 and cagri[-2:] == ["http://edge-kopuk/konus", "http://ema/konus"]
+    assert istemci.post("/yonetici/asistan/ses", data={"csrf": csrf, "ses": "baska"}).status_code == 422
