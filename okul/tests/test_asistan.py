@@ -181,7 +181,7 @@ def test_gecmis_ve_kaynak_hatasi_sayfayi_bozmaz(monkeypatch):
 def test_okunacak_metinde_emoji_ve_sembol_yok():
     # EMA emojiyi "Unikod U2705", "·"yi "nokta işareti", "→"yu "sağ ok" diye okuyordu (2026-12-10)
     m = ses.okunabilir_metin("Yoklama alındı ✅ tamam. ⚠️ Dikkat: 9-A · 10-A → iki kişi 👍")
-    assert m == "Yoklama alındı tamam. Dikkat: 9-A, 10-A, iki kişi"
+    assert m == "Yoklama alındı tamam. Dikkat: 9 A, 10 A, iki kişi"
     assert ses.okunabilir_metin("Saat 08:30–09:10, %20 arttı.") == "Saat 08:30–09:10, %20 arttı."
     assert ses.okunabilir_metin("Devamsızlık 10,5 gün oldu.") == "Devamsızlık 10,5 gün oldu."
 
@@ -195,3 +195,16 @@ def test_yonetici_alt_cubukta_nova_gorevler_ozette(istemci, ornek):
     assert 'href="/yonetici/gorevler"' in sayfa  # Özet sayfasındaki satır
     giris(istemci, "hoca", "hoca-sifre")
     assert "sekme-nova" not in istemci.get("/ogretmen").text
+
+
+def test_okunacak_metin_noktalama_tarih_kisaltma(monkeypatch):
+    # EMA "aç parantez", "1-0-B", "Dik", "İrt" gibi okuyordu (2026-12-11)
+    monkeypatch.setattr(zaman, "simdi", lambda: datetime(2026, 12, 11, 10, 0))  # noqa: DTZ001 — zaman.simdi() naive
+    o = ses.okunabilir_metin
+    assert o("Dün (2026-12-09 Çarşamba) etüt yoklaması alınmamış.") == "Dün etüt yoklaması alınmamış."
+    assert o("Toplantı 2026-12-15 tarihinde.") == "Toplantı 15 Aralık tarihinde."
+    assert o("Örn. 10-B vb. sınıflar; Md. Yrd. onayı.") == "Örneğin 10 B ve benzeri sınıflar; Müdür yardımcısı onayı."
+    assert o("DYK, ÖSYM ve TYT işleri.") == "de ye ke, ö se ye me ve te ye te işleri."
+    assert o("Sınıflar: 9-A/9-B ... ve diğerleri.") == "Sınıflar: 9 A ve 9 B ve diğerleri."
+    assert o("Not (öğretmenler odasında toplanılacak) önemlidir.") == "Not, öğretmenler odasında toplanılacak, önemlidir."
+    assert o("Saat 08:30'da, %20 oranında.") == "Saat 08:30'da, %20 oranında."

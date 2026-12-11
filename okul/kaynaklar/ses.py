@@ -11,6 +11,7 @@ import unicodedata
 
 import httpx
 
+import zaman
 from ayarlar import AYAR
 from kaynaklar import KaynakHatasi
 
@@ -58,6 +59,45 @@ def seslendir(metin: str) -> bytes:
     return r.content
 
 
+_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+# EMA kısaltmaları yanlış okur ("Md. Yrd." → "İrt", "Örn." → "Örn"): açılır. Uzun olan önce.
+_KISALTMALAR = [(r"(?<!\w)(Md|Müd)\.\s*Yrd\.", "müdür yardımcısı"), (r"(?<!\w)örn\.", "örneğin"), (r"(?<!\w)vb\.", "ve benzeri"),
+                (r"(?<!\w)vs\.", "vesaire"), (r"(?<!\w)(Md|Müd)\.", "müdür"), (r"(?<!\w)Yrd\.", "yardımcısı"),
+                (r"(?<!\w)Öğr\.", "öğretmen"), (r"(?<!\w)Sn\.", "sayın"), (r"(?<!\w)bkz\.", "bakınız"),
+                (r"(?<!\w)No\s*:", "numara"), (r"(?<!\w)Tel\s*[:.]", "telefon")]
+# Okul kısaltmaları harf adlarıyla ("DYK" → "Dik", "TYT" → "tit" okunuyordu).
+_HARFLI = {"DYK": "de ye ke", "ÖSYM": "ö se ye me", "TYT": "te ye te", "AYT": "a ye te", "YKS": "ye ka se", "YDT": "ye de te",
+           "LGS": "le ge se", "OBP": "o be pe", "SMS": "esemes", "MEB": "meb"}
+
+
+def _parantez(m: re.Match) -> str:
+    ic = m.group(1).strip()
+    if not ic or (re.search(r"\d", ic) and len(ic) <= 30):  # tarih/sayı/kod açıklaması okunmaz
+        return ""
+    return f", {ic},"
+
+
+def _tarih(m: re.Match) -> str:
+    yil, ay, gun = (int(x) for x in m.groups())
+    if not 1 <= ay <= 12:
+        return m.group(0)
+    return f"{gun} {_AYLAR[ay - 1]}" + ("" if yil == zaman.simdi().year else f" {yil}")
+
+
+def _seslendirme_duzeni(metin: str) -> str:
+    """EMA'nın kötü okuduğu biçimleri düzeltir: parantez, ISO tarih, kısaltma, sınıf kodu, eğik çizgi, üç nokta."""
+    metin = re.sub(r"\s*\(([^()]*)\)", _parantez, metin)
+    metin = re.sub(r"\s*\[([^\[\]]*)\]", _parantez, metin)
+    metin = re.sub(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)", _tarih, metin)
+    for desen, acik in _KISALTMALAR:
+        metin = re.sub(desen, lambda m, a=acik: a[0].upper() + a[1:] if m.group(0)[0].isupper() else a, metin, flags=re.IGNORECASE)
+    for k, v in _HARFLI.items():
+        metin = re.sub(rf"(?<!\w){k}(?!\w)", v, metin)
+    metin = re.sub(r"(?<!\w)(9|10|11|12)\s*-\s*([A-HÇ])(?!\w)", r"\1 \2", metin)  # "10-B" → "1-0-B" okunuyordu
+    metin = re.sub(r"(?<=[^\W\d])\s*/\s*(?=\w)", " ve ", metin)  # "9 A/9 B" → "9 A ve 9 B"
+    return re.sub(r"\s*(\.\.\.|…)\s*", " ", metin)
+
+
 _AYRAC = set("·•→←⇒⇨➜➔▶►")
 
 
@@ -91,7 +131,7 @@ def okunabilir_metin(cevap: str) -> str:
             continue
         kalan.append(d)
     metin = re.sub(r"[*_#`>]+", "", " ".join(x for x in kalan if x))
-    metin = _konusmaya_uygun(metin)
+    metin = _konusmaya_uygun(_seslendirme_duzeni(metin))
     if veri_satiri:
         metin = f"{metin} {veri_satiri} satırlık liste ekranda.".strip()
     if len(metin) > AZAMI_KONUSMA:
