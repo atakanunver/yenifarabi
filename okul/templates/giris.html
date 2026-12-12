@@ -17,6 +17,11 @@
       <input id="kullanici_adi" name="kullanici_adi" type="text" autocomplete="username" autocapitalize="none" required value="{{ kullanici_adi or '' }}" placeholder="Öğrenciler: okul numarası">
       <label for="sifre">Şifre</label>
       <input id="sifre" name="sifre" type="password" autocomplete="current-password" required>
+      {% if toplama %}
+      <input type="hidden" name="toplama_jeton" value="{{ toplama.jeton }}">
+      <label for="toplama_yanit">Güvenlik sorusu: <b>{{ toplama.soru }}</b></label>
+      <input id="toplama_yanit" name="toplama_yanit" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="3" autocomplete="off" required placeholder="Sonucu yazın">
+      {% endif %}
       <div class="tuslar"><button class="tus tam">Giriş yap</button></div>
     </form>
     <p class="soluk kucuk">İlk şifren adının küçük harfle yazılışı ve sonuna 123 (örnek: Ayşe → <b>ayse123</b>). Girişten sonra kendi şifreni belirlersin.</p>

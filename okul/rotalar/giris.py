@@ -46,7 +46,12 @@ def kok(request: Request, conn: sqlite3.Connection = Depends(db_conn)):
 def giris_sayfasi(request: Request, conn: sqlite3.Connection = Depends(db_conn)):
     if auth.oturum_kullanici(conn, request.cookies.get(auth.COOKIE_ADI)):
         return RedirectResponse("/", status_code=303)
-    return render(request, "giris.html")
+    toplama = (
+        auth.toplama_uret()
+        if auth.toplama_gerekli_mi(conn, f"ip:{istemci_ip(request)}")
+        else None
+    )
+    return render(request, "giris.html", toplama=toplama)
 
 
 @router.post("/giris")
@@ -54,12 +59,27 @@ def giris(
     request: Request,
     kullanici_adi: str = Form(""),
     sifre: str = Form(""),
+    toplama_jeton: str = Form(""),
+    toplama_yanit: str = Form(""),
     conn: sqlite3.Connection = Depends(db_conn),
 ):
     kadi = kullanici_adi.strip().lower()
     anahtarlar = (f"u:{kadi}", f"ip:{istemci_ip(request)}")
     if any(auth.engelli_mi(conn, a) for a in anahtarlar):
         return render(request, "giris.html", 429, hata=COK_DENEME, kullanici_adi=kadi)
+    if auth.toplama_gerekli_mi(conn, *anahtarlar) and not auth.toplama_dogrula(
+        toplama_jeton, toplama_yanit
+    ):
+        for a in anahtarlar:
+            auth.hata_kaydet(conn, a)
+        return render(
+            request,
+            "giris.html",
+            401,
+            hata="Güvenlik sorusu yanıtı hatalı. Tekrar deneyin.",
+            kullanici_adi=kadi,
+            toplama=auth.toplama_uret(),
+        )
     k = conn.execute(
         "SELECT * FROM kullanici WHERE kullanici_adi = ? AND rol != 'veli' AND aktif = 1",
         (kadi,),
@@ -67,12 +87,18 @@ def giris(
     if k is None or not auth.sifre_dogrula(sifre, k["sifre_hash"]):
         for a in anahtarlar:
             auth.hata_kaydet(conn, a)
+        toplama = (
+            auth.toplama_uret()
+            if auth.toplama_gerekli_mi(conn, *anahtarlar)
+            else None
+        )
         return render(
             request,
             "giris.html",
             401,
             hata="Kullanıcı adı ya da şifre hatalı.",
             kullanici_adi=kadi,
+            toplama=toplama,
         )
     auth.hatalari_temizle(conn, anahtarlar[0])
     return _oturumla_yonlendir(request, conn, k["id"])
@@ -114,17 +140,40 @@ def veli_giris(
             hata="Bu numara okulumuzda kayıtlı bir veli numarası değil. Numaranızı güncellemek için okulla iletişime geçin.",
             telefon=telefon,
         )
+    kalan = auth.sms_bekleme_sn(conn, tel)
+    if kalan > 0:
+        mesaj = (
+            "Bu numaraya son 1 saatte çok fazla kod gönderildi. Daha sonra tekrar deneyin."
+            if kalan > int(auth.SMS_BEKLEME.total_seconds())
+            else f"Yeni kod istemek için {kalan} saniye bekleyin."
+        )
+        return render(request, "veli_giris.html", 429, hata=mesaj, telefon=telefon)
     kod = auth.kod_uret(conn, tel)
     try:
         sms.kod_gonder(tel, f"Dijital Okul giris kodunuz: {kod} (5 dakika gecerli)")
     except sms.SmsHatasi as e:
         return render(request, "veli_giris.html", 503, hata=str(e), telefon=telefon)
+    auth.sms_gonderim_kaydet(conn, tel)
     return RedirectResponse(f"/veli-kod?telefon={tel}", status_code=303)
 
 
 @router.get("/veli-kod")
-def veli_kod_sayfasi(request: Request, telefon: str = ""):
-    return render(request, "veli_kod.html", telefon=normalize_telefon(telefon) or "")
+def veli_kod_sayfasi(
+    request: Request,
+    telefon: str = "",
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    toplama = (
+        auth.toplama_uret()
+        if auth.toplama_gerekli_mi(conn, f"ip:{istemci_ip(request)}")
+        else None
+    )
+    return render(
+        request,
+        "veli_kod.html",
+        telefon=normalize_telefon(telefon) or "",
+        toplama=toplama,
+    )
 
 
 @router.post("/veli-kod")
@@ -132,20 +181,36 @@ def veli_kod(
     request: Request,
     telefon: str = Form(""),
     kod: str = Form(""),
+    toplama_jeton: str = Form(""),
+    toplama_yanit: str = Form(""),
     conn: sqlite3.Connection = Depends(db_conn),
 ):
     tel = normalize_telefon(telefon) or ""
     ip = f"ip:{istemci_ip(request)}"
     if auth.engelli_mi(conn, ip):
         return render(request, "veli_kod.html", 429, hata=COK_DENEME, telefon=tel)
+    if auth.toplama_gerekli_mi(conn, ip) and not auth.toplama_dogrula(
+        toplama_jeton, toplama_yanit
+    ):
+        auth.hata_kaydet(conn, ip)
+        return render(
+            request,
+            "veli_kod.html",
+            401,
+            hata="Güvenlik sorusu yanıtı hatalı. Tekrar deneyin.",
+            telefon=tel,
+            toplama=auth.toplama_uret(),
+        )
     if not auth.kod_dogrula(conn, tel, kod):
         auth.hata_kaydet(conn, ip)
+        toplama = auth.toplama_uret() if auth.toplama_gerekli_mi(conn, ip) else None
         return render(
             request,
             "veli_kod.html",
             401,
             hata="Kod hatalı ya da süresi dolmuş. Yeni kod isteyebilirsiniz.",
             telefon=tel,
+            toplama=toplama,
         )
     veli = conn.execute(
         "SELECT id FROM kullanici WHERE rol = 'veli' AND aktif = 1 AND telefon = ?",

@@ -10,6 +10,11 @@
       <input type="hidden" name="telefon" value="{{ telefon }}">
       <label for="kod">Giriş kodu</label>
       <input id="kod" name="kod" class="kod-girdi" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus>
+      {% if toplama %}
+      <input type="hidden" name="toplama_jeton" value="{{ toplama.jeton }}">
+      <label for="toplama_yanit">Güvenlik sorusu: <b>{{ toplama.soru }}</b></label>
+      <input id="toplama_yanit" name="toplama_yanit" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="3" autocomplete="off" required placeholder="Sonucu yazın">
+      {% endif %}
       <div class="tuslar"><button class="tus tam">Giriş yap</button></div>
     </form>
     <p class="kucuk"><a href="/veli-giris">Kod gelmedi mi? Yeni kod isteyin</a></p>

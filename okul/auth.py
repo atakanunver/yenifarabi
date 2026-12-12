@@ -19,6 +19,14 @@ DENEME_BEKLEME = timedelta(seconds=60)
 KOD_OMRU = timedelta(minutes=5)
 KOD_AZAMI_DENEME = 5
 
+SMS_BEKLEME = timedelta(seconds=60)
+SMS_PENCERE = timedelta(hours=1)
+SMS_SAATLIK_SINIR = 5
+
+TOPLAMA_ESIK = 2  # 2 hatalı denemeden sonra (3. denemede) yerel mini toplama gerekir
+TOPLAMA_OMRU = timedelta(minutes=5)
+_TOPLAMA_ANAHTAR = secrets.token_bytes(32)
+
 
 def sifre_hashle(sifre: str, tuz: bytes | None = None) -> str:
     tuz = tuz or secrets.token_bytes(16)
@@ -177,3 +185,84 @@ def kod_dogrula(conn: sqlite3.Connection, telefon: str, kod: str) -> bool:
     conn.execute("UPDATE sms_kod SET deneme = deneme + 1 WHERE telefon = ?", (telefon,))
     conn.commit()
     return False
+
+
+# --- veli SMS gönderim süre/saatlik sınırı ---
+
+
+def sms_bekleme_sn(conn: sqlite3.Connection, telefon: str) -> int:
+    """Aynı numaraya tekrar SMS göndermek için kalan bekleme süresi (sn); 0 ise gönderilebilir."""
+    r = conn.execute(
+        "SELECT * FROM giris_deneme WHERE anahtar = ?", (f"sms:{telefon}",)
+    ).fetchone()
+    if r is None:
+        return 0
+    gecen = zaman.simdi() - _zaman(r["son_hata"])
+    if gecen >= SMS_PENCERE:
+        return 0
+    if r["sayac"] >= SMS_SAATLIK_SINIR:
+        return max(1, int((SMS_PENCERE - gecen).total_seconds()))
+    if gecen < SMS_BEKLEME:
+        return max(1, int((SMS_BEKLEME - gecen).total_seconds()) + 1)
+    return 0
+
+
+def sms_gonderim_kaydet(conn: sqlite3.Connection, telefon: str) -> None:
+    anahtar = f"sms:{telefon}"
+    r = conn.execute(
+        "SELECT * FROM giris_deneme WHERE anahtar = ?", (anahtar,)
+    ).fetchone()
+    if r is None or zaman.simdi() - _zaman(r["son_hata"]) >= SMS_PENCERE:
+        sayac = 1
+    else:
+        sayac = r["sayac"] + 1
+    conn.execute(
+        "INSERT INTO giris_deneme (anahtar, sayac, son_hata) VALUES (?, ?, ?)"
+        " ON CONFLICT(anahtar) DO UPDATE SET sayac = excluded.sayac, son_hata = excluded.son_hata",
+        (anahtar, sayac, zaman.simdi_str()),
+    )
+    conn.commit()
+
+
+# --- 3. hatada yerel mini toplama (sıfır dış bağımlılık) ---
+
+
+def hata_sayisi(conn: sqlite3.Connection, *anahtarlar: str) -> int:
+    en_cok = 0
+    simdi = zaman.simdi()
+    for anahtar in anahtarlar:
+        r = conn.execute(
+            "SELECT sayac, son_hata FROM giris_deneme WHERE anahtar = ?", (anahtar,)
+        ).fetchone()
+        if r and simdi - _zaman(r["son_hata"]) <= DENEME_PENCERE:
+            en_cok = max(en_cok, r["sayac"])
+    return en_cok
+
+
+def toplama_gerekli_mi(conn: sqlite3.Connection, *anahtarlar: str) -> bool:
+    return hata_sayisi(conn, *anahtarlar) >= TOPLAMA_ESIK
+
+
+def _toplama_imza(son_ts: int, cevap: int) -> str:
+    return hmac.new(
+        _TOPLAMA_ANAHTAR, f"{son_ts}:{cevap}".encode("utf-8"), hashlib.sha256
+    ).hexdigest()[:24]
+
+
+def toplama_uret() -> dict[str, str]:
+    a = secrets.randbelow(9) + 1
+    b = secrets.randbelow(9) + 1
+    son_ts = int(zaman.simdi().timestamp()) + int(TOPLAMA_OMRU.total_seconds())
+    return {"soru": f"{a} + {b} = ?", "jeton": f"{son_ts}.{_toplama_imza(son_ts, a + b)}"}
+
+
+def toplama_dogrula(jeton: str, yanit: str) -> bool:
+    try:
+        son_ts_str, imza = (jeton or "").split(".", 1)
+        son_ts = int(son_ts_str)
+        cevap = int((yanit or "").strip())
+    except ValueError:
+        return False
+    if int(zaman.simdi().timestamp()) > son_ts:
+        return False
+    return hmac.compare_digest(imza, _toplama_imza(son_ts, cevap))

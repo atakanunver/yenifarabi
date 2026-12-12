@@ -89,3 +89,77 @@ def test_sms_kodu_suresi_ve_deneme_siniri(conn, saat):
     for _ in range(5):
         auth.kod_dogrula(conn, "05321112233", yanlis)
     assert not auth.kod_dogrula(conn, "05321112233", kod)
+def test_sms_sure_ve_saatlik_sinir(conn, saat):
+    tel = "05321112233"
+    assert auth.sms_bekleme_sn(conn, tel) == 0
+    auth.sms_gonderim_kaydet(conn, tel)
+    assert 0 < auth.sms_bekleme_sn(conn, tel) <= 61
+    saat["an"] += timedelta(seconds=61)
+    assert auth.sms_bekleme_sn(conn, tel) == 0
+    for _ in range(4):
+        auth.sms_gonderim_kaydet(conn, tel)
+        saat["an"] += timedelta(seconds=61)
+    # 5. gönderimden sonra 1 saatlik sınır devreye girer
+    assert auth.sms_bekleme_sn(conn, tel) > 60
+    saat["an"] += timedelta(hours=1)
+    assert auth.sms_bekleme_sn(conn, tel) == 0
+
+
+def test_yerel_mini_toplama(conn, saat):
+    assert not auth.toplama_gerekli_mi(conn, "u:a", "ip:1")
+    auth.hata_kaydet(conn, "u:a")
+    assert not auth.toplama_gerekli_mi(conn, "u:a", "ip:1")
+    auth.hata_kaydet(conn, "u:a")
+    assert auth.toplama_gerekli_mi(conn, "u:a", "ip:1")
+
+    t = auth.toplama_uret()
+    a, b = [int(x) for x in t["soru"].replace("= ?", "").split("+")]
+    assert auth.toplama_dogrula(t["jeton"], str(a + b))
+    assert not auth.toplama_dogrula(t["jeton"], str(a + b + 1))
+    assert not auth.toplama_dogrula(t["jeton"] + "x", str(a + b))
+    saat["an"] += timedelta(minutes=6)
+    assert not auth.toplama_dogrula(t["jeton"], str(a + b))
+
+
+def test_giris_3_hatada_toplama_ve_veli_sms_bekleme(ornek, monkeypatch):
+    import re
+
+    from fastapi.testclient import TestClient
+    from kaynaklar import sms
+
+    import app
+
+    istemci = TestClient(app.app)
+
+    # 1. ve 2. hatalı girişte toplama sorusu yok; 2. hatanın yanıtında çıkar
+    r1 = istemci.post("/giris", data={"kullanici_adi": "hoca", "sifre": "yanlis"})
+    assert r1.status_code == 401 and "toplama_yanit" not in r1.text
+    r2 = istemci.post("/giris", data={"kullanici_adi": "hoca", "sifre": "yanlis"})
+    assert r2.status_code == 401 and "toplama_yanit" in r2.text
+
+    # 3. denemede doğru şifreyle bile toplama cevabı yoksa reddedilir
+    r3 = istemci.post("/giris", data={"kullanici_adi": "hoca", "sifre": "hoca-sifre"})
+    assert r3.status_code == 401 and "Güvenlik sorusu" in r3.text
+
+    # Doğru toplama cevabı + doğru şifre ile giriş başarılı
+    jeton = re.search(r'name="toplama_jeton" value="([^"]+)"', r3.text).group(1)
+    a, b = re.search(r"<b>(\d+) \+ (\d+) = \?</b>", r3.text).groups()
+    r4 = istemci.post(
+        "/giris",
+        data={
+            "kullanici_adi": "hoca",
+            "sifre": "hoca-sifre",
+            "toplama_jeton": jeton,
+            "toplama_yanit": str(int(a) + int(b)),
+        },
+        follow_redirects=False,
+    )
+    assert r4.status_code == 303
+
+    # Veli SMS süre sınırı: 1. istek gönderir, hemen arkasından 2. istek 429 döner
+    giden = []
+    monkeypatch.setattr(sms, "kod_gonder", lambda tel, m: giden.append((tel, m)))
+    v1 = istemci.post("/veli-giris", data={"telefon": "05321112233"}, follow_redirects=False)
+    assert v1.status_code == 303 and len(giden) == 1
+    v2 = istemci.post("/veli-giris", data={"telefon": "05321112233"}, follow_redirects=False)
+    assert v2.status_code == 429 and len(giden) == 1
