@@ -43,6 +43,7 @@ BIP_URL = "https://web.bip.com"
 
 SMUAL_URL = "http://farabi.local:9090"  # 2026-12-02: okul içi LAN'da mDNS ile Dijital Okul (:9090); smual.app okul filtresinde TLS resetleniyor
 SMUAL_YONETIM_URL = SMUAL_URL + "/yonetici"  # şifresiz giriş (SSO) sonraki aşamada
+KIWIX_URL = "http://farabi.local:8088"  # 2026-12-12: çevrimdışı Bilgi Kütüphanesi (Vikipedi, PhET, Tıp, iFixit)
 
 # 2026-10-30: panel yeniden tasarımı: üst ALAN menüsü (6 alan) → alanın sayfaları. Alan dışı sabitler:
 # ACIL (kırmızı düğme), ATOS (dipte vurgulu), AYARLAR (menü), TEMALAR (tema seçici).
@@ -90,6 +91,7 @@ ALANLAR: list[dict] = [
         "ad": "İletişim", "anahtar": "iletisim", "kisayol": "i", "ikon": "log",
         "sayfalar": [
             {"ad": "Veli mesajları", "href": "/veli-mesajlari", "ikon": "log", "sayac": "veli"},
+            {"ad": "Geri bildirimler", "href": "/geri-bildirim", "ikon": "yildiz", "sayac": "geri_bildirim"},
             {"ad": "SMS gönder", "href": "/sms-git", "ikon": "log", "yeni_sekme": True},
             {"ad": "Yoklama SMS", "href": "/yoklama-sms-git", "ikon": "log", "yeni_sekme": True},
             {"ad": "SMS otomasyonu", "href": "/otomasyon-git", "ikon": "kaydirici", "yeni_sekme": True},
@@ -109,6 +111,7 @@ ALANLAR: list[dict] = [
             {"ad": "smual.app", "href": SMUAL_URL, "ikon": "yildiz", "yeni_sekme": True},
             {"ad": "smual.app yönetim", "href": SMUAL_YONETIM_URL, "ikon": "kaydirici", "yeni_sekme": True},
             {"ad": "Çek Çöz", "href": "/cekcoz-rapor", "ikon": "grafik"},
+            {"ad": "Bilgi Kütüphanesi", "href": KIWIX_URL, "ikon": "hedef", "yeni_sekme": True},
         ],
     },
     {

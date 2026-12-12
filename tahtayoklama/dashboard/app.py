@@ -47,6 +47,7 @@ import tahta_dosya
 import acil
 import aylik_ozet
 import cekcoz_rapor
+import geri_bildirim
 import bugun
 import guvenlik
 import kameralar
@@ -186,6 +187,7 @@ app.include_router(kazanim_rapor.router)
 app.include_router(servis_yonetimi.router)
 app.include_router(zamanlanmis_gorevler.router)
 app.include_router(veli_mesajlari.router)
+app.include_router(geri_bildirim.router)
 app.include_router(kameralar.router)
 app.include_router(kulup_yoklama.router)
 app.include_router(dyk_yoklama.router)

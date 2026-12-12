@@ -1,0 +1,195 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Geri bildirimler — Yoklama ve Yönetim Paneli{% endblock %}
+{% block baslik %}Geri bildirim merkezi{% endblock %}
+
+{% block ust_sag %}
+<a class="cip{{ ' secili' if durum == 'acik' else '' }}"
+   href="{{ '/geri-bildirim?sekme=' ~ sekme if durum == 'acik' else '/geri-bildirim?sekme=' ~ sekme ~ '&durum=acik' }}"
+   aria-pressed="{{ 'true' if durum == 'acik' else 'false' }}">
+  <svg class="ikon"><use href="#ik-{{ 'onay' if durum == 'acik' else 'uyari' }}"/></svg>
+  {{ 'Tüm kayıtlar' if durum == 'acik' else 'Yalnızca açıklar' }}
+</a>
+<a class="cip" href="/cekcoz-rapor">
+  <svg class="ikon"><use href="#ik-grafik"/></svg>Çek-çöz haftalık raporu
+</a>
+{% endblock %}
+
+{% block icerik %}
+{% if not okul_bagli or not cekcoz_bagli or havuz_hata %}
+<div class="gb-uyarilar" role="status">
+  {% if not okul_bagli %}
+  <p class="bildirim gb-uyari">
+    <svg class="ikon"><use href="#ik-uyari"/></svg>
+    <span>smual.app geri bildirim bağlantısına ulaşılamıyor (dilek kutusu ve soru bildirimleri geçici olarak görünmüyor).</span>
+  </p>
+  {% elif havuz_hata %}
+  <p class="bildirim gb-uyari">
+    <svg class="ikon"><use href="#ik-uyari"/></svg>
+    <span>Soru havuzuna ulaşılamadı; soru bildirimleri metinsiz listeleniyor.</span>
+  </p>
+  {% endif %}
+  {% if not cekcoz_bagli %}
+  <p class="bildirim gb-uyari">
+    <svg class="ikon"><use href="#ik-uyari"/></svg>
+    <span>Çek-çöz servisine ulaşılamıyor; çözüm videosu geri bildirimleri geçici olarak görünmüyor.</span>
+  </p>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="ozet-serit alt-bosluk" id="gb-ozet" aria-label="Geri bildirim özeti">
+  <div class="ozet-kutu">
+    <span class="ozet-etiket">Bekleyen toplam</span>
+    <strong id="gb-sayac-toplam">{{ toplam_bekleyen }}</strong>
+    <span class="ozet-etiket">Yeni kutu, açık soru ve uygulama bildirimi</span>
+  </div>
+  <div class="ozet-kutu">
+    <span class="ozet-etiket">Dilek · İstek · Şikayet</span>
+    <strong id="gb-sayac-kutu">{{ kutu_yeni if kutu_yeni is not none else '—' }}</strong>
+    <span class="ozet-etiket">Yeni kayıt · toplam {{ sekme_sayilari.kutu }}</span>
+  </div>
+  <div class="ozet-kutu">
+    <span class="ozet-etiket">Soru bildirimleri</span>
+    <strong id="gb-sayac-soru">{{ soru_acik if soru_acik is not none else '—' }}</strong>
+    <span class="ozet-etiket">
+      {% if soru_gizli is not none %}{{ soru_gizli }} gizli (eşik {{ soru_esik }}){% else %}Bağlantı yok{% endif %}
+      {% if inceleme_ozet and inceleme_ozet.soru %} · Bugün {{ inceleme_ozet.ogretmen }} öğretmen, {{ inceleme_ozet.soru }} inceleme{% endif %}
+    </span>
+  </div>
+  <div class="ozet-kutu">
+    <span class="ozet-etiket">Çek-çöz{% if cekcoz_hafta %} · {{ cekcoz_hafta }}{% endif %}</span>
+    <strong>{% if cekcoz_toplam and cekcoz_toplam.begeni_orani is not none %}%{{ yuzde(cekcoz_toplam.begeni_orani) }}{% else %}—{% endif %}</strong>
+    <span class="ozet-etiket">
+      {% if cekcoz_toplam %}{{ cekcoz_toplam.begen }} beğeni · {{ cekcoz_toplam.begenme }} beğenmeme{% else %}Bağlantı yok{% endif %}
+    </span>
+  </div>
+</section>
+
+<nav class="gb-sekmeler" aria-label="Geri bildirim kaynakları">
+  {% set sekme_tanim = [
+    ('tumu', 'Tümü', sekme_sayilari.tumu),
+    ('kutu', 'Dilek · İstek · Şikayet', sekme_sayilari.kutu),
+    ('soru', 'Soru bildirimleri', sekme_sayilari.soru),
+    ('cekcoz', 'Çek-çöz beğenmeme', sekme_sayilari.cekcoz),
+    ('yerel', 'Uygulama bildirimleri', sekme_sayilari.yerel),
+  ] %}
+  {% for kod, ad, adet in sekme_tanim %}
+  <a class="cip{{ ' secili' if sekme == kod else '' }}"
+     href="/geri-bildirim?sekme={{ kod }}{% if durum %}&durum={{ durum }}{% endif %}{% if rol %}&rol={{ rol }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}"
+     aria-current="{{ 'page' if sekme == kod else 'false' }}">
+    <span>{{ ad }}</span>
+    <span class="gb-sekme-sayi">{{ adet }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+<form class="gb-filtre" method="get" action="/geri-bildirim" role="search">
+  <input type="hidden" name="sekme" value="{{ sekme }}">
+  <div class="form-alan gb-filtre-alan">
+    <label for="gb-rol">Gönderen rolü</label>
+    <select id="gb-rol" name="rol">
+      <option value="">Tüm roller</option>
+      {% for rkod, rad in roller.items() %}
+      <option value="{{ rkod }}"{% if rol == rkod %} selected{% endif %}>{{ rad }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-alan gb-filtre-alan">
+    <label for="gb-durum">Durum</label>
+    <select id="gb-durum" name="durum">
+      <option value="">Tüm durumlar</option>
+      <option value="acik"{% if durum == 'acik' %} selected{% endif %}>Yalnızca açıklar</option>
+      <option value="yeni"{% if durum == 'yeni' %} selected{% endif %}>Yeni</option>
+      <option value="okundu"{% if durum == 'okundu' %} selected{% endif %}>Okundu</option>
+      <option value="cozuldu"{% if durum == 'cozuldu' %} selected{% endif %}>Çözüldü</option>
+      <option value="gizli"{% if durum == 'gizli' %} selected{% endif %}>Gizlendi (soru)</option>
+    </select>
+  </div>
+  <div class="form-alan gb-filtre-ara">
+    <label for="gb-q">Ara</label>
+    <input id="gb-q" name="q" type="search" value="{{ q }}" placeholder="Metin, kişi, ders veya tahta ara…">
+  </div>
+  <div class="gb-filtre-dugmeler">
+    <button type="submit" class="dugme">Filtrele</button>
+    {% if rol or durum or q or tur %}
+    <a class="dugme dugme-ikincil" href="/geri-bildirim?sekme={{ sekme }}">Temizle</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if not kayitlar %}
+<section class="bos-durum" id="gb-bos">
+  <svg class="ikon ikon-buyuk"><use href="#ik-onay"/></svg>
+  <p class="bos-durum-baslik">Gösterilecek geri bildirim yok</p>
+  <p>
+    {% if rol or durum or q %}Seçili filtrelere uyan kayıt bulunamadı. Filtreleri temizleyip tekrar deneyin.
+    {% elif sekme == 'cekcoz' %}Bu hafta beğenilmeyen Çek-çöz çözümü bulunmuyor.
+    {% elif sekme == 'yerel' %}Standart alıcıya henüz ek uygulama bildirimi düşmedi.
+    {% else %}Öğrenci, veli, öğretmen ve tahta uygulamalarından gelen geri bildirimler burada toplanır.{% endif %}
+  </p>
+</section>
+{% else %}
+<ul class="gb-liste" id="gb-liste">
+  {% for k in kayitlar %}
+  <li class="gb-kart gb-grup-{{ k.grup }}{{ ' gb-acik' if k.durum in ('yeni', 'gizli') else '' }}{{ ' gb-kritik' if k.tur in ('sikayet', 'begenme', 'ariza') or k.gizli else '' }}"
+      data-grup="{{ k.grup }}" data-id="{{ k.id }}" data-durum="{{ k.durum }}">
+    <div class="gb-ust">
+      <div class="gb-kim">
+        <strong>{{ k.gonderen }}</strong>
+        {% if k.gonderen_alt %}<span class="gb-alt">{{ k.gonderen_alt }}</span>{% endif %}
+      </div>
+      <div class="gb-etiketler">
+        <span class="rozet rozet-mavi">{{ k.kaynak_ad }}</span>
+        <span class="rozet {{ 'rozet-kirmizi' if k.tur in ('sikayet', 'begenme', 'ariza') else ('rozet-yesil' if k.tur == 'begen' else 'rozet-gri') }}">{{ k.tur_ad }}</span>
+        {% if k.durum_ad and k.durum_ad != k.tur_ad %}<span class="rozet gb-durum-rozet {{ 'rozet-kirmizi' if k.durum in ('gizli', 'begenme') else ('rozet-amber' if k.durum == 'yeni' else ('rozet-yesil' if k.durum == 'cozuldu' else 'rozet-gri')) }}">{{ k.durum_ad }}</span>{% endif %}
+        {% if k.zaman %}<time class="gb-zaman">{{ k.zaman }}</time>{% endif %}
+      </div>
+    </div>
+
+    {% if k.baslik %}<p class="gb-baslik">{{ k.baslik }}</p>{% endif %}
+    {% if k.metin %}<p class="gb-metin">{{ k.metin }}</p>{% endif %}
+
+    {% if k.gorsel %}
+    <div class="gb-medya">
+      <a class="gb-gorsel-bag" href="{{ k.gorsel }}" target="_blank" rel="noopener">
+        <img class="gb-gorsel" src="{{ k.gorsel }}" alt="Soru görseli" loading="lazy" onerror="this.parentElement.hidden=true">
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="gb-eylem">
+      {% if k.grup in ('kutu', 'yerel') %}
+        {% for dkod, dad in durumlar.items() %}
+        <button type="button"
+                class="dugme dugme-kucuk{{ '' if dkod == 'cozuldu' else ' dugme-ikincil' }}"
+                data-eylem="durum" data-hedef="{{ dkod }}"
+                {% if k.durum == dkod %}hidden{% endif %}>
+          {% if dkod == 'cozuldu' %}<svg class="ikon"><use href="#ik-onay"/></svg>{% endif %}{{ dad }} yap
+        </button>
+        {% endfor %}
+      {% elif k.grup == 'soru' %}
+        <span class="gb-meta">{{ k.rol_ad }} · ağırlık {{ k.agirlik }}</span>
+        <button type="button" class="dugme dugme-kucuk dugme-ikincil" data-eylem="soru-iptal-sor">Sorun yok · yeniden aç</button>
+        <span class="gb-onay" hidden>
+          <span>Bu sorunun bildirimleri iptal edilip yeniden açılsın mı?</span>
+          <button type="button" class="dugme dugme-kucuk" data-eylem="soru-iptal">Evet, yeniden aç</button>
+          <button type="button" class="dugme dugme-kucuk dugme-ikincil" data-eylem="vazgec">Vazgeç</button>
+        </span>
+      {% elif k.grup == 'cekcoz' %}
+        {% if k.video %}
+        <a class="dugme dugme-kucuk dugme-ikincil" href="{{ k.video }}" target="_blank" rel="noopener">
+          <svg class="ikon"><use href="#ik-oynat"/></svg>Çözüm videosunu izle
+        </a>
+        {% endif %}
+        <a class="dugme dugme-kucuk dugme-ikincil" href="/cekcoz-rapor">Haftalık raporda aç</a>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+<script src="/static/geri_bildirim.js?v={{ agac.surum }}"></script>
+{% endblock %}

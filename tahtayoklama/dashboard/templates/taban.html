@@ -56,7 +56,8 @@ window.FARABI_DUVAR = {{ agac.duvar_kagitlari | tojson }};
       <a class="alan-sekme" href="{{ baglanti(ilk) }}" data-menu="{{ ilk.href }}" data-kisayol="{{ alan.kisayol }}" title="{{ alan.ad }}"
          {% if alan.aktif %}aria-current="true"{% endif %}{% if ilk.yeni_sekme %} target="_blank" rel="noopener"{% endif %}>
         <svg class="ikon"><use href="#ik-{{ alan.ikon }}"/></svg><span class="alan-ad">{{ alan.ad }}</span>
-        {%- for s in alan.sayfalar if s.sayac %}<span class="menu-sayac" data-sayac="{{ s.sayac }}" hidden></span>{% endfor %}</a>
+        {%- set sayaclar = alan.sayfalar | selectattr('sayac', 'defined') | map(attribute='sayac') | list -%}
+        {%- if sayaclar %}<span class="menu-sayac" data-sayac="{{ sayaclar[0] }}"{% if sayaclar|length > 1 %} data-sayac-grup="{{ sayaclar | join(',') }}"{% endif %} hidden></span>{% endif %}</a>
       {% endif %}
       {% endfor %}
     </nav>

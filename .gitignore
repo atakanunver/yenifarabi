@@ -217,3 +217,4 @@ tahtayoklama/dashboard/config/izin.json
 # Muhasebe servisi: kendi özel (private) git deposu var; kaynak evrak/DB public repoya girmez
 muhasebe/
 tahtayoklama/dashboard/config/muhasebe_proxy.json
+tahtayoklama/dashboard/config/geri_bildirim.json

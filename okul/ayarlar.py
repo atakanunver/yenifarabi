@@ -52,6 +52,7 @@ class Ayarlar:
     # Veli izin talebi (izin.py): dashboard → /api/izinler anahtarı, talep SMS'inin gideceği personel telefonu,
     # Telegram bildirimi (bot jetonu + virgüllü sohbet id). Hepsi config/gizli.json; boşsa ilgili özellik sessizce kapalı
     izin_anahtar: str = ""
+    geri_bildirim_anahtar: str = ""
     izin_sms_telefon: str = ""
     telegram_token: str = ""
     telegram_sohbet: str = ""
@@ -91,6 +92,7 @@ def yukle() -> Ayarlar:
         a.devamsizlik_anahtar = g.get("devamsizlik_anahtar", "")
         a.tahta_dosya_anahtar = g.get("tahta_dosya_anahtar", "")
         a.izin_anahtar = g.get("izin_anahtar", "")
+        a.geri_bildirim_anahtar = g.get("geri_bildirim_anahtar", "")
         a.izin_sms_telefon = g.get("izin_sms_telefon", "")
         a.telegram_token = g.get("telegram_token", "")
         a.telegram_sohbet = g.get("telegram_sohbet", "")

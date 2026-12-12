@@ -193,24 +193,49 @@
   }
   saatYaz(); setInterval(saatYaz, 20000);
 
-  // ---- Veli mesajları okunmamış sayacı (alan sekmesi + sol menü rozeti): hata → gizli, 30 sn'de bir ----
-  var rozetler = hepsi('[data-sayac="veli"]');
-  function sayacYaz(n) {
-    rozetler.forEach(function (r) {
-      r.hidden = !n;
-      r.textContent = n > 99 ? '99+' : String(n);
-      r.setAttribute('aria-label', n + ' okunmamış mesaj');
+  // ---- Canlı menü sayaçları (veli mesajları + geri bildirimler; 30 sn'de bir, hata → gizli) ----
+  var sayacDeger = { veli: 0, geri_bildirim: 0 };
+  var sayacEtiket = { veli: 'okunmamış mesaj', geri_bildirim: 'yeni geri bildirim' };
+  function rozetBoya(r, n, etiket) {
+    r.hidden = !n;
+    r.textContent = n > 99 ? '99+' : String(n);
+    r.setAttribute('aria-label', n + ' ' + etiket);
+  }
+  function sayacYenileGorunum() {
+    hepsi('[data-sayac]').forEach(function (r) {
+      var grup = r.getAttribute('data-sayac-grup');
+      if (grup) {
+        var toplam = grup.split(',').reduce(function (t, k) { return t + (sayacDeger[k] || 0); }, 0);
+        rozetBoya(r, toplam, 'okunmamış bildirim');
+      } else {
+        var ad = r.getAttribute('data-sayac');
+        if (ad in sayacDeger) rozetBoya(r, sayacDeger[ad] || 0, sayacEtiket[ad] || 'bildirim');
+      }
     });
   }
-  function sayacGuncelle() {
-    if (document.hidden) return;
-    fetch('/api/veli-mesajlari/sayac').then(function (r) {
+  function sayacCek(ad, url, alan) {
+    fetch(url).then(function (r) {
       if (!r.ok) throw new Error('sayaç yok');
       return r.json();
-    }).then(function (v) { sayacYaz(v && typeof v.okunmamis === 'number' ? v.okunmamis : 0); })
-      .catch(function () { sayacYaz(0); });
+    }).then(function (v) {
+      sayacDeger[ad] = (v && typeof v[alan] === 'number') ? v[alan] : 0;
+      sayacYenileGorunum();
+    }).catch(function () {
+      sayacDeger[ad] = 0;
+      sayacYenileGorunum();
+    });
   }
-  if (rozetler.length) { sayacGuncelle(); setInterval(sayacGuncelle, 30000); }
+  function sayaclariGuncelle() {
+    if (document.hidden) return;
+    if (hepsi('[data-sayac="veli"], [data-sayac-grup*="veli"]').length) {
+      sayacCek('veli', '/api/veli-mesajlari/sayac', 'okunmamis');
+    }
+    if (hepsi('[data-sayac="geri_bildirim"], [data-sayac-grup*="geri_bildirim"]').length) {
+      sayacCek('geri_bildirim', '/api/geri-bildirim/sayac', 'yeni');
+    }
+  }
+  window.farabiSayacGuncelle = sayaclariGuncelle;
+  if (hepsi('[data-sayac]').length) { sayaclariGuncelle(); setInterval(sayaclariGuncelle, 30000); }
 
   // ---- Mini sunucu durumu (ayar menüsünde) ----
   // İlk açılışta sunucu durumu ÇEKİLMEZ (ana sayfa yalnızca yoklamayı yüklesin — 2026-10-03

@@ -63,7 +63,7 @@ SQLITE_EK = {  # önek -> (yol, tablolar, {tablo: okunmayacak sütunlar})
         "aktarim_taslak", "atos_sohbet", "giris_deneme", "servis_meta", "sinav_taslak", "sinav_taslak_soru"),
         {"kullanici": {"sifre_hash"}, "acil_olay": {"jeton"}, "tahta_dosya": {"yedek_yol"}}),
     "panel": ("tahtayoklama/dashboard/veri/yoklama_pano.db", (
-        "duyuru", "menu_sayac", "nobetci_cagrisi", "ogrenciler", "siniflar", "tahta_nabiz", "tahta_saglik_gecmis",
+        "duyuru", "geri_bildirim", "menu_sayac", "nobetci_cagrisi", "ogrenciler", "siniflar", "tahta_nabiz", "tahta_saglik_gecmis",
         "tahtalar", "uzaktan_denetim"), {}),
     "sms": ("smssistemi/veri/smssistemi.db", (
         "engelli_gonderenler", "hatirlatmalar", "kisisel_taslaklari", "otomasyon_kurallari", "veli_mesajlari",

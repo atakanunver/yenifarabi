@@ -7,7 +7,7 @@ import menu
 from app import app
 
 DAHILI = {"/", "/admin/siniflar", "/admin/rapor",
-          "/admin/uzaktan", "/servisler", "/sistem-durumu", "/sunucular", "/veli-mesajlari",
+          "/admin/uzaktan", "/servisler", "/sistem-durumu", "/sunucular", "/veli-mesajlari", "/geri-bildirim",
           "/acil", "/kulup-yoklama", "/dyk-yoklama", "/etut-yoklama", "/admin/kulupler", "/admin/dyk", "/kameralar", "/kameralar-ip", "/zamanlanmis-gorevler", "/cekcoz-rapor"}
 
 
@@ -100,7 +100,7 @@ class TestMenu(unittest.TestCase):
 
     def test_taban_tum_sablon_ortamlarinda_menu_var(self):
         import importlib
-        for ad in ("app", "sunucular", "kazanim_rapor", "admin", "uzaktan_yonetim", "servis_yonetimi", "zamanlanmis_gorevler", "yakinda", "veli_mesajlari"):
+        for ad in ("app", "sunucular", "kazanim_rapor", "admin", "uzaktan_yonetim", "servis_yonetimi", "zamanlanmis_gorevler", "yakinda", "veli_mesajlari", "geri_bildirim"):
             mod = importlib.import_module(ad)
             tpl = getattr(mod, "templates", None)
             if tpl is not None:
@@ -222,7 +222,7 @@ class TestMenu(unittest.TestCase):
         # Eğitim: Çek Çöz raporu dışında dış bağlantı; Güvenlik: sayfalar taban.html'siz → sol menü hiç çıkmaz (2026-10-30).
         html = self._render("/")
         beklenen = {
-            "egitim": {menu.SMUAL_URL, menu.SMUAL_YONETIM_URL, "/kelebek-git", "/cekcoz-rapor"},
+            "egitim": {menu.SMUAL_URL, menu.SMUAL_YONETIM_URL, menu.KIWIX_URL, "/kelebek-git", "/cekcoz-rapor"},
             "guvenlik": {"/kameralar", "/kameralar-ip", "/kameralar-kayit", "/guvenlik", menu.KIOSK_YUZ_PANELI},
             "favoriler": {menu.MEBBIS_URL, menu.EBYS_URL, menu.WHATSAPP_URL, menu.BIP_URL},
         }

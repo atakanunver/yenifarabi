@@ -196,6 +196,25 @@ CREATE TABLE IF NOT EXISTS duyuru (
     bitis      TEXT NOT NULL,
     iptal      INTEGER NOT NULL DEFAULT 0
 );
+
+-- Merkezi geri bildirim alıcısı (2026-12-12, geri_bildirim.py): tahta ve web uygulamaları
+-- tek standart JSON şemasıyla beğen/beğenme/hata/soru/arıza/dilek kaydı gönderebilir.
+CREATE TABLE IF NOT EXISTS geri_bildirim (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    kaynak       TEXT NOT NULL,
+    tur          TEXT NOT NULL,
+    gonderen_rol TEXT NOT NULL DEFAULT 'tahta',
+    gonderen_ad  TEXT NOT NULL DEFAULT '',
+    sinif_tahta  TEXT NOT NULL DEFAULT '',
+    baslik       TEXT NOT NULL DEFAULT '',
+    metin        TEXT NOT NULL DEFAULT '',
+    baglam_json  TEXT,
+    durum        TEXT NOT NULL DEFAULT 'yeni',
+    olusturma    TEXT NOT NULL DEFAULT (datetime('now')),
+    guncelleme   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_geri_bildirim_durum_id
+    ON geri_bildirim (durum, id DESC);
 """
 
 
