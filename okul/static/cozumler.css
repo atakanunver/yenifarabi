@@ -1,0 +1,782 @@
+/* Tahta Çözümleri (/cozumler ve /cozumler/{id}) — mobil öncelikli liste ve Sokratik izleme ekranı.
+   tasarim-sistemi.css açık/koyu tokenlarına uyar; WCAG 2.2 AA kontrast, 44px+ dokunma hedefleri. */
+
+.cozum-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Liste başlığı --- */
+
+.cozum-ust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: .9rem;
+}
+
+.cozum-ust-sol {
+  min-width: 0;
+}
+
+.cozum-ust h1 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+
+.cozum-alt-yazi {
+  margin: .25rem 0 0;
+  font-size: .9rem;
+  color: var(--text-2, var(--soluk));
+  line-height: 1.4;
+}
+
+.cozum-toplam-rozet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: .25rem .7rem;
+  border-radius: var(--r-pill, 999px);
+  background: var(--surface-2, var(--kagit));
+  border: 1px solid var(--border, var(--cizgi));
+  color: var(--text-2, var(--soluk));
+  font-size: .82rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Hata bandı --- */
+
+.cozum-hata {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .65rem;
+  border-left: 4px solid var(--err, var(--kirmizi));
+}
+
+.cozum-hata-ust {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--err, var(--kirmizi));
+  font-weight: 700;
+  font-size: .96rem;
+}
+
+.cozum-hata p {
+  margin: 0;
+  font-size: .92rem;
+  color: var(--text-2, var(--soluk));
+  line-height: 1.45;
+}
+
+/* --- Arama çubuğu --- */
+
+.cozum-arama-form {
+  display: flex;
+  align-items: stretch;
+  gap: .5rem;
+  margin-bottom: .7rem;
+}
+
+.cozum-arama-kap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.cozum-arama-ikon {
+  position: absolute;
+  left: .8rem;
+  color: var(--text-3, var(--soluk));
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+html[data-cam] .cozum-arama-kap input[type="search"],
+.cozum-arama-kap input[type="search"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: .55rem 2.6rem .55rem 2.55rem;
+  font-size: 16px;
+  border: 1px solid var(--border-strong, var(--kenar));
+  border-radius: var(--r-sm, 10px);
+  background: var(--surface, var(--kart));
+  color: var(--text, var(--murekkep));
+  box-sizing: border-box;
+}
+
+.cozum-arama-temizle {
+  position: absolute;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2, var(--soluk));
+  text-decoration: none;
+}
+
+.cozum-arama-temizle:hover {
+  background: var(--surface-2, var(--kagit));
+  color: var(--text, var(--murekkep));
+}
+
+.cozum-arama-temizle:focus-visible {
+  outline: 2px solid var(--accent, var(--mavi));
+  outline-offset: 2px;
+}
+
+.cozum-arama-form .tus {
+  flex: none;
+  min-height: 44px;
+  padding: .55rem 1.05rem;
+}
+
+/* --- Kategori çipleri (mobilde yatay kaydırmalı) --- */
+
+.cozum-cipler {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  overflow-x: auto;
+  padding: .1rem 0 .55rem;
+  margin: 0 0 .55rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.cozum-cipler::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .cozum-cipler {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: .25rem;
+  }
+}
+
+.cozum-cip {
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .45rem .9rem;
+  border-radius: var(--r-pill, 999px);
+  border: 1px solid var(--border, var(--cizgi));
+  background: var(--surface, var(--kart));
+  color: var(--text-2, var(--soluk));
+  font-size: .88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s var(--ease-ui, ease), background-color .15s var(--ease-ui, ease), color .15s var(--ease-ui, ease);
+}
+
+.cozum-cip:hover {
+  border-color: var(--border-strong, var(--kenar));
+  color: var(--text, var(--murekkep));
+  background: var(--surface-2, var(--kagit));
+}
+
+.cozum-cip.aktif {
+  background: var(--accent-soft, rgba(36, 71, 178, .12));
+  border-color: var(--accent, var(--mavi));
+  color: var(--accent-text, var(--mavi));
+  font-weight: 700;
+}
+
+.cozum-cip:focus-visible {
+  outline: 2px solid var(--accent, var(--mavi));
+  outline-offset: 2px;
+}
+
+.cozum-filtre-ozet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  font-size: .85rem;
+  color: var(--text-2, var(--soluk));
+  font-variant-numeric: tabular-nums;
+}
+
+.cozum-filtre-ozet a {
+  font-weight: 600;
+  color: var(--accent-text, var(--mavi));
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cozum-filtre-ozet a:hover {
+  text-decoration: underline;
+}
+
+/* --- Video kart ızgarası --- */
+
+.cozum-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 600px) {
+  .cozum-izgara {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .cozum-izgara {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.cozum-kart {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface, var(--kart));
+  border: 1px solid var(--border, var(--cizgi));
+  border-radius: var(--r-md, 14px);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .16s var(--ease-ui, ease), transform .16s var(--ease-ui, ease), box-shadow .16s var(--ease-ui, ease);
+}
+
+.cozum-kart:hover {
+  border-color: var(--accent, var(--mavi));
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.cozum-kart:active {
+  transform: scale(.99);
+}
+
+.cozum-kart:focus-visible {
+  outline: 2px solid var(--accent, var(--mavi));
+  outline-offset: 2px;
+}
+
+.cozum-kapak {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--surface-2, var(--kagit));
+  border-bottom: 1px solid var(--border, var(--cizgi));
+  overflow: hidden;
+}
+
+.cozum-kapak img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cozum-kapak-bos {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  color: var(--text-3, var(--soluk));
+  padding: 1rem;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.cozum-kapak-bos .ikon {
+  width: 30px;
+  height: 30px;
+}
+
+.cozum-kapak-bos span {
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.cozum-oynat-rozet {
+  position: absolute;
+  left: .65rem;
+  bottom: .6rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(13, 16, 23, .8);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+
+.cozum-oynat-rozet svg {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.cozum-sure-rozet {
+  position: absolute;
+  right: .65rem;
+  bottom: .6rem;
+  padding: .18rem .5rem;
+  border-radius: 6px;
+  background: rgba(13, 16, 23, .84);
+  color: #ffffff;
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.cozum-govde {
+  padding: .8rem .9rem .9rem;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  flex: 1 1 auto;
+}
+
+.cozum-kart-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.cozum-tarih {
+  font-size: .78rem;
+  color: var(--text-3, var(--soluk));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cozum-baslik {
+  margin: 0;
+  font-size: .98rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--text, var(--murekkep));
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cozum-kart-alt {
+  margin-top: auto;
+  padding-top: .25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .8rem;
+  color: var(--text-2, var(--soluk));
+}
+
+.cozum-ipucu-var {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  color: var(--text-2, var(--soluk));
+}
+
+.cozum-kart-izle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+  font-weight: 600;
+  color: var(--accent-text, var(--mavi));
+}
+
+/* --- Detay ekranı (/cozumler/{id}) --- */
+
+.cozum-detay-ust {
+  margin-bottom: .85rem;
+}
+
+.cozum-detay-ust h1 {
+  margin: .3rem 0 .45rem;
+  line-height: 1.25;
+}
+
+.cozum-meta-satir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+}
+
+.cozum-ders-bag {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cozum-ders-bag:hover {
+  text-decoration: underline;
+}
+
+.cozum-meta-oge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .84rem;
+  color: var(--text-2, var(--soluk));
+  font-variant-numeric: tabular-nums;
+}
+
+.cozum-detay-duzen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  align-items: start;
+}
+
+.cozum-detay-duzen > * {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .cozum-detay-duzen {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1rem 1.15rem;
+  }
+  .cozum-oynatici-kap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .cozum-adimlar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .cozum-detay-yan {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+.cozum-detay-yan {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+}
+
+.cozum-oynatici-kap {
+  background: #0b0e14;
+  border: 1px solid var(--border, var(--cizgi));
+  border-radius: var(--r-md, 14px);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.cozum-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  background: #0b0e14;
+}
+
+/* --- Sokratik açılır bloklar (İpucu ve Cevap — varsayılan kapalı) --- */
+
+.cozum-sokratik {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+
+.cozum-ipucu,
+.cozum-cevap {
+  background: var(--surface, var(--kart));
+  border: 1px solid var(--border, var(--cizgi));
+  border-radius: var(--r-md, 14px);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.cozum-ipucu > summary,
+.cozum-cevap > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 56px;
+  padding: .7rem .9rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color .15s var(--ease-ui, ease);
+}
+
+.cozum-ipucu > summary::-webkit-details-marker,
+.cozum-cevap > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cozum-ipucu > summary:hover,
+.cozum-cevap > summary:hover {
+  background: var(--surface-2, var(--kagit));
+}
+
+.cozum-ipucu > summary:focus-visible,
+.cozum-cevap > summary:focus-visible {
+  outline: 2px solid var(--accent, var(--mavi));
+  outline-offset: -2px;
+}
+
+.cozum-detay-ikon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cozum-detay-ikon.ipucu {
+  background: var(--warn-soft, #fef3c7);
+  color: var(--warn, #92400e);
+}
+
+.cozum-detay-ikon.cevap {
+  background: var(--ok-soft, #e7f7ed);
+  color: var(--ok, #15803d);
+}
+
+.cozum-detay-etiket {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+}
+
+.cozum-detay-etiket b {
+  font-size: .95rem;
+  font-weight: 650;
+  color: var(--text, var(--murekkep));
+  line-height: 1.25;
+}
+
+.cozum-ok {
+  color: var(--text-3, var(--soluk));
+  display: inline-flex;
+  align-items: center;
+  transition: transform .18s var(--ease-ui, ease);
+}
+
+.cozum-ipucu[open] > summary .cozum-ok,
+.cozum-cevap[open] > summary .cozum-ok {
+  transform: rotate(90deg);
+}
+
+.cozum-detay-govde {
+  padding: .8rem .95rem .95rem;
+  border-top: 1px solid var(--border, var(--cizgi));
+  font-size: .95rem;
+  line-height: 1.55;
+  color: var(--text, var(--murekkep));
+}
+
+.cozum-detay-govde p {
+  margin: 0;
+}
+
+.cozum-sonuc-deger {
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--ok, #15803d);
+}
+
+/* --- Çözüm adımları --- */
+
+.cozum-adimlar {
+  margin-bottom: 0;
+}
+
+.cozum-adim-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: adim;
+}
+
+.cozum-adim-liste li {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  padding: .65rem 0;
+  border-top: 1px solid var(--border, var(--cizgi));
+}
+
+.cozum-adim-liste li:first-child {
+  border-top: 0;
+  padding-top: .15rem;
+}
+
+.cozum-adim-liste li:last-child {
+  padding-bottom: .1rem;
+}
+
+.cozum-adim-no {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft, rgba(36, 71, 178, .12));
+  color: var(--accent-text, var(--mavi));
+  font-size: .8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: .08rem;
+}
+
+.cozum-adim-govde {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cozum-adim-baslik {
+  display: block;
+  font-weight: 650;
+  font-size: .94rem;
+  color: var(--text, var(--murekkep));
+  line-height: 1.35;
+}
+
+.cozum-adim-aciklama {
+  margin: .2rem 0 0;
+  font-size: .88rem;
+  color: var(--text-2, var(--soluk));
+  line-height: 1.45;
+}
+
+/* --- Soru görseli ve metni --- */
+
+.cozum-soru-kart {
+  margin-bottom: 0;
+}
+
+.cozum-soru-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: .6rem;
+}
+
+.cozum-soru-ust h2 {
+  margin: 0;
+}
+
+.cozum-tam-boyut {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--accent-text, var(--mavi));
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cozum-tam-boyut:hover {
+  text-decoration: underline;
+}
+
+.cozum-soru-cerceve {
+  margin: 0;
+  border-radius: var(--r-sm, 10px);
+  border: 1px solid var(--border, var(--cizgi));
+  background: var(--surface-2, var(--kagit));
+  overflow: hidden;
+}
+
+.cozum-soru-cerceve img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+}
+
+.cozum-soru-metin {
+  margin: .75rem 0 0;
+  padding-top: .7rem;
+  border-top: 1px solid var(--border, var(--cizgi));
+  font-size: .9rem;
+  line-height: 1.5;
+  color: var(--text-2, var(--soluk));
+  white-space: pre-line;
+}
+
+@media (max-width: 340px) {
+  .cozum-arama-form {
+    flex-direction: column;
+  }
+  .cozum-arama-form .tus {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cozum-kart,
+  .cozum-cip,
+  .cozum-ok,
+  .cozum-ipucu > summary,
+  .cozum-cevap > summary {
+    transition: none;
+  }
+  .cozum-kart:hover,
+  .cozum-kart:active {
+    transform: none;
+  }
+}

@@ -34,6 +34,8 @@ class Ayarlar:
     acil_url: str = "http://127.0.0.1"
     acil_anahtar: str = ""
     atlas_url: str = "http://127.0.0.1:8099"  # Farabi Atlas (tahtaatlasfarabi/, ayrı servis); portal /kure + /api/atlas proxy'si
+    cekcoz_url: str = "http://127.0.0.1:8140"  # ÇekÇöz (tahta soru çözüm videoları, salt-okunur /api/yayin)
+    cekcoz_anahtar: str = ""  # config/gizli.json "cekcoz_api_token"; boşsa X-Token gönderilmez
     # Web Push (VAPID): config/gizli.json; boşsa bildirim özelliği kapalı (push.py)
     vapid_ozel: str = ""
     vapid_acik: str = ""
@@ -99,6 +101,7 @@ def yukle() -> Ayarlar:
         a.devamsizlik_2gun_bildir = bool(g.get("devamsizlik_2gun_bildir", True))
         a.atos_anahtar = g.get("atos_api_anahtar", "")
         a.evren_anahtar = g.get("evren_api_anahtar", "")
+        a.cekcoz_anahtar = g.get("cekcoz_api_token", "")
     return a
 
 

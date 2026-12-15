@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon, bos_durum %}
+{% block baslik %}Tahta Çözümleri — Dijital Okul{% endblock %}
+{% block stil %}<link rel="stylesheet" href="/static/cozumler.css?v=1">{% endblock %}
+{% block icerik %}
+<header class="cozum-ust">
+  <div class="cozum-ust-sol">
+    <h1>{{ ikon('tahta') }} Tahta Çözümleri</h1>
+    <p class="cozum-alt-yazi">Sınıfta çözülen ve onaylanan sorular</p>
+  </div>
+  {% if not servis_hatasi %}
+  <span class="cozum-toplam-rozet" aria-label="Toplam çözüm sayısı">{{ toplam }} çözüm</span>
+  {% endif %}
+</header>
+
+{% if servis_hatasi %}
+<section class="kart cozum-hata" role="alert">
+  <div class="cozum-hata-ust">{{ ikon('uyari') }} Çözüm servisine ulaşılamıyor</div>
+  <p>Tahta çözümleri servisine şu an ulaşılamıyor. Lütfen biraz sonra yeniden deneyin.</p>
+  <a class="tus ikincil kucuk" href="/cozumler">{{ ikon('yenile', 'kucuk') }} Yeniden dene</a>
+</section>
+{% else %}
+<form class="cozum-arama-form" method="get" action="/cozumler" role="search" aria-label="Çözüm ara">
+  {% if secili_ders %}<input type="hidden" name="ders" value="{{ secili_ders }}">{% endif %}
+  <label class="cozum-sr" for="cozum-ara">Konu veya ders ara</label>
+  <div class="cozum-arama-kap">
+    <span class="cozum-arama-ikon" aria-hidden="true">
+      <svg class="ikon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </span>
+    <input id="cozum-ara" type="search" name="q" value="{{ arama }}" placeholder="Konu, ders veya anahtar kelime ara…" autocomplete="off">
+    {% if arama %}
+    <a class="cozum-arama-temizle" href="/cozumler{% if secili_ders %}?ders={{ secili_ders|urlencode }}{% endif %}" aria-label="Aramayı temizle" title="Temizle">{{ ikon('carpi', 'kucuk') }}</a>
+    {% endif %}
+  </div>
+  <button type="submit" class="tus">Ara</button>
+</form>
+
+{% if dersler or toplam %}
+<nav class="cozum-cipler" aria-label="Dersler">
+  <a class="cozum-cip{{ ' aktif' if not secili_ders }}" href="/cozumler{% if arama %}?q={{ arama|urlencode }}{% endif %}"{% if not secili_ders %} aria-current="true"{% endif %}>Tümü ({{ toplam }})</a>
+  {% for d in dersler %}
+  {% set aktif_mi = secili_ders and (d.ad == secili_ders or d.ad|lower == secili_ders|lower) %}
+  <a class="cozum-cip{{ ' aktif' if aktif_mi }}" href="/cozumler?ders={{ d.ad|urlencode }}{% if arama %}&amp;q={{ arama|urlencode }}{% endif %}"{% if aktif_mi %} aria-current="true"{% endif %}>{{ d.ad }} ({{ d.sayi }})</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% if secili_ders or arama %}
+<div class="cozum-filtre-ozet">
+  <span>{{ kayitlar|length }} çözüm gösteriliyor{% if secili_ders %} · <b>{{ secili_ders }}</b>{% endif %}{% if arama %} · “{{ arama }}”{% endif %}</span>
+  <a href="/cozumler">Filtreyi temizle</a>
+</div>
+{% endif %}
+
+{% if kayitlar %}
+<ul class="cozum-izgara">
+  {% for c in kayitlar %}
+  {% set soru_goster = c.get('soru_var', True) %}
+  <li>
+    <a class="cozum-kart" href="/cozumler/{{ c.job_id }}">
+      <div class="cozum-kapak">
+        {% if soru_goster %}
+        <img src="/cozumler/{{ c.job_id }}/soru" alt="{{ c.topic or c.subject or 'Soru görseli' }}" loading="lazy" decoding="async">
+        {% else %}
+        <div class="cozum-kapak-bos" aria-hidden="true">
+          {{ ikon('tahta', 'buyuk') }}
+          <span>{{ c.subject or 'Tahta Çözümü' }}</span>
+        </div>
+        {% endif %}
+        <span class="cozum-oynat-rozet" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </span>
+        {% if c.sure_metin %}
+        <span class="cozum-sure-rozet">{{ c.sure_metin }}</span>
+        {% endif %}
+      </div>
+      <div class="cozum-govde">
+        <div class="cozum-kart-ust">
+          <span class="etiket">{{ c.subject or 'Genel' }}</span>
+          {% if c.created_at %}
+          <span class="cozum-tarih">{{ c.created_at|tarih(False) }}</span>
+          {% endif %}
+        </div>
+        <h2 class="cozum-baslik">{{ c.topic or c.subject or 'Tahta Çözümü' }}</h2>
+        <div class="cozum-kart-alt">
+          {% if c.ipucu %}
+          <span class="cozum-ipucu-var">{{ ikon('ampul', 'kucuk') }} İpucu var</span>
+          {% endif %}
+          <span class="cozum-kart-izle">İzle {{ ikon('ok-sag', 'kucuk') }}</span>
+        </div>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<section class="kart">
+  {% if secili_ders or arama %}
+  {{ bos_durum('tahta', 'Aradığın ölçüte uygun tahta çözümü bulunamadı.', '/cozumler', 'Tüm çözümleri göster') }}
+  {% else %}
+  {{ bos_durum('tahta', 'Henüz onaylanmış tahta çözümü yok. Sınıfta çözülen ve beğenilen sorular burada yer alacak.') }}
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

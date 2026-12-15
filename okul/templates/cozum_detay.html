@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}{{ cozum.topic or cozum.subject or 'Tahta Çözümü' }} — Dijital Okul{% endblock %}
+{% block stil %}<link rel="stylesheet" href="/static/cozumler.css?v=1">{% endblock %}
+{% block icerik %}
+{% set soru_goster = cozum.get('soru_var', True) %}
+<div class="cozum-detay-ust">
+  <a class="ui-geri" href="/cozumler">{{ ikon('ok-sol', 'kucuk') }} Tüm çözümlere dön</a>
+  <h1>{{ cozum.topic or cozum.subject or 'Tahta Çözümü' }}</h1>
+  <div class="cozum-meta-satir">
+    {% if cozum.subject %}
+    <a class="etiket cozum-ders-bag" href="/cozumler?ders={{ cozum.subject|urlencode }}">{{ cozum.subject }}</a>
+    {% endif %}
+    {% if cozum.sure_metin %}
+    <span class="cozum-meta-oge">{{ ikon('devam', 'kucuk') }} {{ cozum.sure_metin }}</span>
+    {% endif %}
+    {% if cozum.created_at %}
+    <span class="cozum-meta-oge">{{ ikon('program', 'kucuk') }} {{ cozum.created_at|tarih(False) }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cozum-detay-duzen">
+  <div class="cozum-oynatici-kap">
+    <video class="cozum-video" controls playsinline preload="metadata"{% if soru_goster %} poster="{{ soru_url }}"{% endif %}>
+      <source src="{{ video_url }}" type="video/mp4">
+      Tarayıcınız video oynatmayı desteklemiyor.
+    </video>
+  </div>
+
+  <aside class="cozum-detay-yan" aria-label="Soru yardımcıları">
+    {% if cozum.ipucu or cozum.final_answer %}
+    <div class="cozum-sokratik">
+      {% if cozum.ipucu %}
+      <details class="cozum-ipucu">
+        <summary>
+          <span class="cozum-detay-ikon ipucu">{{ ikon('ampul') }}</span>
+          <span class="cozum-detay-etiket">
+            <b>Önce ipucunu gör</b>
+            <span class="soluk kucuk">Videoyu izlemeden önce kendin dene</span>
+          </span>
+          <span class="cozum-ok" aria-hidden="true">{{ ikon('ok-sag', 'kucuk') }}</span>
+        </summary>
+        <div class="cozum-detay-govde">
+          <p>{{ cozum.ipucu }}</p>
+        </div>
+      </details>
+      {% endif %}
+
+      {% if cozum.final_answer %}
+      <details class="cozum-cevap">
+        <summary>
+          <span class="cozum-detay-ikon cevap">{{ ikon('goz') }}</span>
+          <span class="cozum-detay-etiket">
+            <b>Cevabı göster</b>
+            <span class="soluk kucuk">Çözümünü kontrol etmek için aç</span>
+          </span>
+          <span class="cozum-ok" aria-hidden="true">{{ ikon('ok-sag', 'kucuk') }}</span>
+        </summary>
+        <div class="cozum-detay-govde">
+          <p class="cozum-sonuc-deger">{{ cozum.final_answer }}</p>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if soru_goster or cozum.question %}
+    <section class="kart cozum-soru-kart" aria-labelledby="soru-gorsel-baslik">
+      <div class="cozum-soru-ust">
+        <h2 id="soru-gorsel-baslik">{{ ikon('kamera', 'kucuk') }} Soru</h2>
+        {% if soru_goster %}
+        <a class="cozum-tam-boyut" href="{{ soru_url }}" target="_blank" rel="noopener">Tam boyutta aç</a>
+        {% endif %}
+      </div>
+      {% if soru_goster %}
+      <figure class="cozum-soru-cerceve">
+        <img src="{{ soru_url }}" alt="Soru görseli" loading="lazy" decoding="async">
+      </figure>
+      {% endif %}
+      {% if cozum.question %}
+      <p class="cozum-soru-metin">{{ cozum.question }}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </aside>
+
+  {% if cozum.adimlar %}
+  <section class="kart cozum-adimlar" aria-labelledby="adimlar-baslik">
+    <h2 id="adimlar-baslik">{{ ikon('gorev', 'kucuk') }} Çözüm adımları</h2>
+    <ol class="cozum-adim-liste">
+      {% for adim in cozum.adimlar %}
+      <li>
+        <span class="cozum-adim-no" aria-hidden="true">{{ loop.index }}</span>
+        <div class="cozum-adim-govde">
+          <span class="cozum-adim-baslik">{{ adim.baslik }}</span>
+          {% if adim.aciklama %}
+          <p class="cozum-adim-aciklama">{{ adim.aciklama }}</p>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
