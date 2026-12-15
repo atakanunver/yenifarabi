@@ -1,0 +1,25 @@
+{# Bağlam: liste[{id, ad, tur, yukleme, kayit, katilan, ortalama_net}]. #}
+{% extends "base.html" %}
+{% block baslik %}MEBİ Denemeleri{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici">← Yönetici</a></p>
+<h1>MEBİ Denemeleri</h1>
+<p class="soluk">MEBİ/EBA okul raporlarından yüklenen denemeler. Yalnız yönetici görür.</p>
+{% if liste %}
+<section class="kart">
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Deneme</th><th>Tür</th><th class="sayi">Katılan</th><th class="sayi">Ortalama net</th><th>Yükleme</th></tr></thead>
+    <tbody>{% for d in liste %}
+      <tr><td><a href="/yonetici/mebi/{{ d.id }}">{{ d.ad }}</a></td><td>{{ d.tur }}</td>
+        <td class="sayi">{{ d.katilan }} / {{ d.kayit }}</td>
+        <td class="sayi">{{ d.ortalama_net if d.ortalama_net is not none else '—' }}</td>
+        <td>{{ d.yukleme[:10] }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="kucuk soluk">Katılan = sınava giren / raporda yer alan. AYT'de alanlar farklı olduğu için tek bir ortalama net verilmez; ders bazlı ortalamalar detay sayfasındadır.</p>
+</section>
+{% else %}
+<section class="kart"><p>Henüz MEBİ denemesi yüklenmemiş.</p>
+<p class="kucuk soluk">Yükleme: <code>venv/bin/python scripts/mebi_yukle.py &lt;klasör&gt;</code></p></section>
+{% endif %}
+{% endblock %}

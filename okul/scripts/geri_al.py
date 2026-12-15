@@ -20,6 +20,8 @@ from pathlib import Path
 
 # user_version N'den N-1'e inmek için çalışan betik. Yeni göç eklenince buraya da eklenir.
 GERI = {
+    61: "DROP TABLE IF EXISTS mebi_sonuc; DROP TABLE IF EXISTS mebi_deneme;",
+    60: "ALTER TABLE soru_bildirim DROP COLUMN okundu;",
     59: "DROP TABLE IF EXISTS ogrenci_olcu;",
     58: "DELETE FROM nova_ayar WHERE ses LIKE 'evren-%';",
     57: "DROP TABLE IF EXISTS nova_ayar;",
@@ -284,6 +286,7 @@ DROP TABLE IF EXISTS bilgi_tur;
 """,
 }
 TABLOLAR = {
+    61: ["mebi_sonuc", "mebi_deneme"],
     59: ["ogrenci_olcu"],
     57: ["nova_ayar"],
     56: ["atos_sohbet"],

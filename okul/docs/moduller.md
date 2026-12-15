@@ -58,5 +58,11 @@
 - Öğrenci `/profil` sayfasında (`POST /profil/olcu`, CSRF + yalnız `ogrenci`) kendi ölçülerini kaydeder veya tüm alanları boş göndererek siler; öğretmen/yönetici profilinde form gizlidir (POST 404).
 - Yönetici `/yonetici/kullanicilar` listesinde satır içi görür ve `GET /yonetici/olculer.csv` ile tüm aktif öğrencilerin ölçülerini UTF-8 BOM + `;` ayraçlı CSV olarak indirir (formül enjeksiyonu korumalı).
 
+## MEBİ Denemeleri (2026-12-15, V61)
+
+- `mebi.py`, `rotalar/mebi.py`, `templates/yonetici/mebi_*.html`, `scripts/mebi_yukle.py <klasör|dosya> [--kuru]`: MEBİ/EBA "Okul Raporu" Excel'leri (1. satır deneme adı, 2. satır başlık, sonrası öğrenci). Şema `mebi_deneme`/`mebi_sonuc` (`veri` JSON: `puan` + `dersler{ders:[D,Y,B,Net]}`); eski `deneme*` tablolarından BAĞIMSIZDIR, aynı deneme iki yerde görünebilir (TYT-2/3 `/ogretmen/deneme`de de var).
+- Yalnız yönetici: `/yonetici/mebi` (liste) ve `/yonetici/mebi/{id}` (ders ortalamaları, şubeler, öğrenci tablosu); yetkisiz 404, detay `erisim_log` `mebi:<id>`. Öğrenci listesi şube+ada göre, başarıya göre SIRALAMA YOK.
+- Tüm soruları boş bırakan satır `katildi=0` ("girmedi") sayılır ve ortalamaya girmez. AYT'de alan seçimi nedeniyle ders ortalaması yalnız o dersi çözenlerle hesaplanır; MEBİ AYT puanlarını (SAY/EA/SÖZ) boş verirse sütunlar gizlenir. Yalnız başlıklı (öğrencisiz) dosya atlanır; aynı ad tekrar yüklenirse güncellenir.
+
 ## Kiosk yüz tanıma profil/fotoğraf API'si (`rotalar/pano.py`)
 - `GET /api/pano/kiosk-profiller` ve `GET /api/pano/kiosk-foto/{kullanici_id}`: yalnız yerel ağdan (`_lan_mi`: özel IP, `cf-*`/`x-forwarded-*`/`x-real-ip` yok, dış erişim 404) fotoğrafı bulunan tüm aktif kullanıcıları döndürür; LAN içi yüz tanıma amaçlı olduğundan `sosyal_medya_izin` filtresi kasıtlı olarak uygulanmaz.

@@ -1,0 +1,46 @@
+{# Bağlam: o{id, ad, tur, yukleme, kayit, katilan, ortalama_net, dersler, subeler, ogrenciler}. #}
+{% extends "base.html" %}
+{% block baslik %}{{ o.ad }} · MEBİ{% endblock %}
+{% block icerik %}
+<p class="kucuk"><a href="/yonetici/mebi">← MEBİ Denemeleri</a></p>
+<h1>{{ o.ad }}</h1>
+<section class="kart">
+  <p>Sınava giren: <b>{{ o.katilan }}</b> / {{ o.kayit }}{% if o.ortalama_net is not none %} · Okul ortalama neti: <b>{{ o.ortalama_net }}</b>{% endif %}</p>
+  {% if o.katilan < o.kayit %}<p class="kucuk soluk">Raporda yer alıp tüm sorularını boş bırakan öğrenciler "girmedi" sayılır, ortalamalara katılmaz.</p>{% endif %}
+</section>
+{% if o.dersler %}
+<section class="kart">
+  <h2>Ders ortalamaları</h2>
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Ders</th>{% if o.tur == 'AYT' %}<th class="sayi">Çözen</th>{% endif %}<th class="sayi">Doğru</th><th class="sayi">Yanlış</th><th class="sayi">Boş</th><th class="sayi">Net</th></tr></thead>
+    <tbody>{% for d in o.dersler %}<tr><td>{{ d.ad }}</td>{% if o.tur == 'AYT' %}<td class="sayi">{{ d.cozen }}</td>{% endif %}<td class="sayi">{{ d.dogru }}</td><td class="sayi">{{ d.yanlis }}</td><td class="sayi">{{ d.bos }}</td><td class="sayi"><b>{{ d.net }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+<section class="kart">
+  <h2>Şubeler</h2>
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Şube</th><th class="sayi">Katılan</th>{% if o.tur == 'TYT' %}<th class="sayi">Ortalama net</th>{% endif %}</tr></thead>
+    <tbody>{% for s in o.subeler %}<tr><td>{{ s.sinif }}</td><td class="sayi">{{ s.katilan }} / {{ s.kayit }}</td>{% if o.tur == 'TYT' %}<td class="sayi">{{ s.ortalama_net if s.ortalama_net is not none else '—' }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="kart">
+  <h2>Öğrenciler</h2>
+  <div class="tablo-kap"><table>
+    <thead><tr><th>Şube</th><th>Öğrenci</th>
+      {% if o.tur == 'TYT' %}<th class="sayi">Net</th><th class="sayi">Ham puan</th><th class="sayi">Yerleştirme</th><th class="sayi">Okul sırası</th>
+      {% else %}<th class="sayi">Doğru</th><th class="sayi">Yanlış</th><th class="sayi">Boş</th>{% if o.puan_var %}<th class="sayi">SAY</th><th class="sayi">EA</th><th class="sayi">SÖZ</th>{% endif %}{% endif %}</tr></thead>
+    <tbody>{% for x in o.ogrenciler %}
+      <tr><td>{{ x.sinif }}</td><td>{{ x.ad }}</td>
+      {% if not x.katildi %}<td colspan="{{ 4 if o.tur == 'TYT' else (6 if o.puan_var else 3) }}" class="soluk">girmedi</td>
+      {% elif o.tur == 'TYT' %}
+        <td class="sayi"><b>{{ x.net }}</b></td><td class="sayi">{{ x.puan.get('Ham Puan', '—') }}</td><td class="sayi">{{ x.puan.get('Yerleştirme', '—') }}</td><td class="sayi">{{ x.puan.get('Okul Sırası', '—') }}</td>
+      {% else %}
+        <td class="sayi">{{ x.dogru }}</td><td class="sayi">{{ x.yanlis }}</td><td class="sayi">{{ x.bos }}</td>
+        {% if o.puan_var %}<td class="sayi">{{ x.puan.get('SAY Ham', '—') }}</td><td class="sayi">{{ x.puan.get('EA Ham', '—') }}</td><td class="sayi">{{ x.puan.get('SÖZ Ham', '—') }}</td>{% endif %}
+      {% endif %}</tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="kucuk soluk">Öğrenciler şube ve ada göre listelenir. Puanlar ve sıralar MEBİ raporundan aynen alınmıştır; MEBİ boş bıraktıysa "—" görünür.</p>
+</section>
+{% endblock %}
