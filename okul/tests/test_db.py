@@ -1,7 +1,8 @@
 import sqlite3
 
-import db
 import pytest
+
+import db
 
 
 def test_sema_kurulur_ve_tekrar_calistirilabilir(conn):
@@ -27,8 +28,9 @@ def test_sema_kurulur_ve_tekrar_calistirilabilir(conn):
         "giris_deneme",
         "erisim_log",
         "aktarim_taslak",
+        "ogrenci_olcu",
     } <= tablolar
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER) == 58
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER) == 59
 
 
 def test_veli_telefonu_benzersiz_ama_ogretmenle_cakisabilir(conn, yeni_kullanici):

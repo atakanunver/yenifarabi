@@ -2,7 +2,6 @@
 
 import json
 
-import denemeler
 import pytest
 from scripts import deneme_yorum as y
 

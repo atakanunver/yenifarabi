@@ -618,7 +618,6 @@ tr.ben td { background: rgba(122, 63, 168, .10); }
 .acil-dugme { display: block; text-align: center; padding: 1rem .6rem; border-radius: 10px; color: #fff; font-weight: 700; text-decoration: none; background: var(--kirmizi); }
 .acil-dugme.gecti { background: var(--yesil); }
 .acil-dugme.yanlis_alarm { background: var(--soluk); }
-.tus.tehlike { background: var(--kirmizi); color: #fff; }
 /* Sudoku Düellosu */
 .sudoku-form { display: grid; gap: .6rem; }
 .sudoku-form label { display: grid; gap: .2rem; font-weight: 600; }

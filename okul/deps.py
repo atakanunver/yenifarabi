@@ -187,11 +187,13 @@ def rol(*roller: str, post: bool = False):
     return bagimlilik
 
 
-def _anket_bekleyen(k) -> int:
+def _anket_bekleyen(k, conn: sqlite3.Connection | None = None) -> int:
     """Yanıt bekleyen anket sayısı (öğrenci/veli/öğretmen). Hata sayfayı bozmaz: 0 döner."""
     if k is None or k["rol"] not in anket.ROLLER or k["sifre_degismeli"]:
         return 0
     try:
+        if conn is not None:
+            return anket.bekleyen_sayisi(conn, k)
         c = db.baglanti()
         try:
             return anket.bekleyen_sayisi(c, k)
@@ -201,11 +203,13 @@ def _anket_bekleyen(k) -> int:
         return 0
 
 
-def _sohbet_okunmamis(request: Request, k) -> int:
+def _sohbet_okunmamis(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Öğretmen/yönetici ana sayfasındaki sohbet kartı için okunmamış mesaj sayısı. Hata sayfayı bozmaz: 0 döner."""
     if k is None or k["rol"] not in sohbet.ROLLER or request.url.path not in ("/ogretmen", "/yonetici"):
         return 0
     try:
+        if conn is not None:
+            return sohbet.okunmamis_sayisi(conn, k["id"])
         c = db.baglanti()
         try:
             return sohbet.okunmamis_sayisi(c, k["id"])
@@ -215,11 +219,13 @@ def _sohbet_okunmamis(request: Request, k) -> int:
         return 0
 
 
-def _kutu_yeni(request: Request, k) -> int:
+def _kutu_yeni(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Yönetici ana sayfasındaki kutu kartı için 'yeni' kayıt sayısı. Hata sayfayı bozmaz: 0 döner."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
         return 0
     try:
+        if conn is not None:
+            return kutu.yeni_sayisi(conn)
         c = db.baglanti()
         try:
             return kutu.yeni_sayisi(c)
@@ -229,11 +235,13 @@ def _kutu_yeni(request: Request, k) -> int:
         return 0
 
 
-def _izin_bekleyen(request: Request, k) -> int:
+def _izin_bekleyen(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Yönetici ana sayfasındaki 'Veli izin talepleri' rozeti: bekleyen talep sayısı. Hata sayfayı bozmaz: 0 döner."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
         return 0
     try:
+        if conn is not None:
+            return izin.bekleyen_sayisi(conn)
         c = db.baglanti()
         try:
             return izin.bekleyen_sayisi(c)
@@ -243,11 +251,13 @@ def _izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
-def _duyuru_okunmamis(request: Request, k) -> int:
+def _duyuru_okunmamis(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Rol ana sayfasındaki duyuru bağlantısı için okunmamış sayısı. Hata sayfayı bozmaz: 0 döner."""
     if k is None or request.url.path not in ("/ogrenci", "/veli", "/ogretmen"):
         return 0
     try:
+        if conn is not None:
+            return duyurular.okunmamis_sayisi(conn, k)
         c = db.baglanti()
         try:
             return duyurular.okunmamis_sayisi(c, k)
@@ -257,11 +267,13 @@ def _duyuru_okunmamis(request: Request, k) -> int:
         return 0
 
 
-def _acil_aktif(k):
+def _acil_aktif(k, conn: sqlite3.Connection | None = None):
     """Öğretmen/yönetici sayfalarındaki kırmızı şerit için aktif alarm (yoksa None). Hata sayfayı bozmaz: None döner."""
     if k is None or k["rol"] not in acil.ROLLER or k["sifre_degismeli"]:
         return None
     try:
+        if conn is not None:
+            return acil.aktif(conn)
         c = db.baglanti()
         try:
             return acil.aktif(c)
@@ -271,11 +283,13 @@ def _acil_aktif(k):
         return None
 
 
-def _dyk_izin_bekleyen(request: Request, k) -> int:
+def _dyk_izin_bekleyen(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Yönetici ana sayfasındaki 'DYK izin bildirimleri' rozeti; hata sayfayı bozmaz."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
         return 0
     try:
+        if conn is not None:
+            return dyk_izin.bekleyen_sayisi(conn)
         c = db.baglanti()
         try:
             return dyk_izin.bekleyen_sayisi(c)
@@ -285,11 +299,13 @@ def _dyk_izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
-def _sosyal_izinsiz(request: Request, k) -> int:
+def _sosyal_izinsiz(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Yönetici ana sayfasındaki 'Sosyal medya izni olmayanlar' rozeti; hata sayfayı bozmaz."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
         return 0
     try:
+        if conn is not None:
+            return sosyal_medya_izin.izinsiz_sayi(conn)
         c = db.baglanti()
         try:
             return sosyal_medya_izin.izinsiz_sayi(c)
@@ -299,11 +315,13 @@ def _sosyal_izinsiz(request: Request, k) -> int:
         return 0
 
 
-def _etut_izin_bekleyen(request: Request, k) -> int:
+def _etut_izin_bekleyen(request: Request, k, conn: sqlite3.Connection | None = None) -> int:
     """Yönetici ana sayfasındaki 'Etüd izin talepleri' rozeti; hata sayfayı bozmaz."""
     if k is None or k["rol"] != "yonetici" or request.url.path != "/yonetici":
         return 0
     try:
+        if conn is not None:
+            return etut_izin.bekleyen_sayisi(conn)
         c = db.baglanti()
         try:
             return etut_izin.bekleyen_sayisi(c)
@@ -313,11 +331,13 @@ def _etut_izin_bekleyen(request: Request, k) -> int:
         return 0
 
 
-def _servis_kart(request: Request, k) -> dict | None:
+def _servis_kart(request: Request, k, conn: sqlite3.Connection | None = None) -> dict | None:
     """4 rolün ana ekran yan sütunu için Kurşunlu belediye servis saatleri özeti; hata sayfayı bozmaz."""
     if k is None or k["sifre_degismeli"] or request.url.path not in ("/ogrenci", "/veli", "/ogretmen", "/yonetici"):
         return None
     try:
+        if conn is not None:
+            return servis_saatleri.kart_verisi(conn)
         c = db.baglanti()
         try:
             return servis_saatleri.kart_verisi(c)
@@ -329,16 +349,37 @@ def _servis_kart(request: Request, k) -> dict | None:
 
 def render(request: Request, sablon: str, status_code: int = 200, **ctx):
     ctx.setdefault("k", getattr(request.state, "kullanici", None))
-    ctx.setdefault("anket_bekleyen", _anket_bekleyen(ctx["k"]))
-    ctx.setdefault("sohbet_okunmamis", _sohbet_okunmamis(request, ctx["k"]))
-    ctx.setdefault("duyuru_okunmamis", _duyuru_okunmamis(request, ctx["k"]))
-    ctx.setdefault("acil_aktif", _acil_aktif(ctx["k"]))
-    ctx.setdefault("kutu_yeni", _kutu_yeni(request, ctx["k"]))
-    ctx.setdefault("izin_bekleyen", _izin_bekleyen(request, ctx["k"]))
-    ctx.setdefault("dyk_izin_bekleyen", _dyk_izin_bekleyen(request, ctx["k"]))
-    ctx.setdefault("etut_izin_bekleyen", _etut_izin_bekleyen(request, ctx["k"]))
-    ctx.setdefault("sosyal_izinsiz", _sosyal_izinsiz(request, ctx["k"]))
-    ctx.setdefault("servis_kart", _servis_kart(request, ctx["k"]))
+    k = ctx["k"]
+    c = None
+    if k is not None and not k["sifre_degismeli"]:
+        try:
+            c = db.baglanti()
+        except Exception:  # noqa: BLE001 — yan sayaç bağlantısı sayfayı bozmaz
+            c = None
+    try:
+        if "anket_bekleyen" not in ctx:
+            ctx["anket_bekleyen"] = _anket_bekleyen(k, c)
+        if "sohbet_okunmamis" not in ctx:
+            ctx["sohbet_okunmamis"] = _sohbet_okunmamis(request, k, c)
+        if "duyuru_okunmamis" not in ctx:
+            ctx["duyuru_okunmamis"] = _duyuru_okunmamis(request, k, c)
+        if "acil_aktif" not in ctx:
+            ctx["acil_aktif"] = _acil_aktif(k, c)
+        if "kutu_yeni" not in ctx:
+            ctx["kutu_yeni"] = _kutu_yeni(request, k, c)
+        if "izin_bekleyen" not in ctx:
+            ctx["izin_bekleyen"] = _izin_bekleyen(request, k, c)
+        if "dyk_izin_bekleyen" not in ctx:
+            ctx["dyk_izin_bekleyen"] = _dyk_izin_bekleyen(request, k, c)
+        if "etut_izin_bekleyen" not in ctx:
+            ctx["etut_izin_bekleyen"] = _etut_izin_bekleyen(request, k, c)
+        if "sosyal_izinsiz" not in ctx:
+            ctx["sosyal_izinsiz"] = _sosyal_izinsiz(request, k, c)
+        if "servis_kart" not in ctx:
+            ctx["servis_kart"] = _servis_kart(request, k, c)
+    finally:
+        if c is not None:
+            c.close()
     ctx["csrf"] = getattr(request.state, "csrf", "")
     ctx.setdefault("bugun_gun", GUNLER[zaman.simdi().weekday()])
     return TEMPLATES.TemplateResponse(request, sablon, ctx, status_code=status_code)

@@ -10,13 +10,16 @@ import ipaddress
 import json
 from datetime import date, timedelta
 
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
+
 import belirli_gunler
 import db
+import dosyalar
 import oduller
 import sinavlar
 import zaman
 from ayarlar import AYAR
-from fastapi import APIRouter, HTTPException, Request
 from kaynaklar import dogum
 
 router = APIRouter()
@@ -190,3 +193,73 @@ async def odul_hafta(request: Request, hb: str | None = None, gecici: int = 0):
     finally:
         conn.close()
     return {"hafta": hb, "kesin": kesin, "kategoriler": kat}
+
+
+@router.get("/api/pano/kiosk-profiller", include_in_schema=False)
+async def kiosk_profiller(request: Request):
+    """Kiosk yüz tanıma için profil fotoğrafı bulunan aktif kullanıcılar (yalnız LAN)."""
+    if not _lan_mi(request):
+        raise HTTPException(404)
+    conn = db.baglanti()
+    try:
+        satirlar = conn.execute(
+            """
+            SELECT k.id, k.ad_soyad, k.rol, k.foto, o.okul_no, o.sinif
+            FROM kullanici k
+            LEFT JOIN ogrenci o ON o.kullanici_id = k.id
+            WHERE k.aktif = 1 AND k.foto IS NOT NULL AND TRIM(k.foto) != ''
+            ORDER BY k.rol, k.id
+            """
+        ).fetchall()
+    finally:
+        conn.close()
+    kisiler = []
+    for r in satirlar:
+        try:
+            yol = dosyalar.yol("foto", r["foto"])
+        except dosyalar.DosyaHatasi:
+            continue
+        if not yol.is_file():
+            continue
+        kod = r["foto"].split(".", 1)[0][:12]
+        kisiler.append(
+            {
+                "kullanici_id": r["id"],
+                "ad_soyad": r["ad_soyad"],
+                "rol": r["rol"],
+                "okul_no": r["okul_no"],
+                "sinif": r["sinif"],
+                "foto_kod": kod,
+                "foto_url": f"/api/pano/kiosk-foto/{r['id']}",
+            }
+        )
+    return {"kisiler": kisiler}
+
+
+@router.get("/api/pano/kiosk-foto/{kullanici_id}", include_in_schema=False)
+async def kiosk_foto(kullanici_id: int, request: Request):
+    """Kiosk yüz tanıma için profil fotoğrafı dosyası (yalnız LAN, Cloudflare 404)."""
+    if not _lan_mi(request):
+        raise HTTPException(404)
+    conn = db.baglanti()
+    try:
+        satir = conn.execute(
+            "SELECT foto FROM kullanici WHERE id = ? AND aktif = 1",
+            (kullanici_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not satir or not satir["foto"]:
+        raise HTTPException(404)
+    try:
+        yol = dosyalar.yol("foto", satir["foto"])
+    except dosyalar.DosyaHatasi:
+        raise HTTPException(404) from None
+    if not yol.is_file():
+        raise HTTPException(404)
+    tur = satir["foto"].rsplit(".", 1)[-1].lower()
+    return FileResponse(
+        yol,
+        media_type=dosyalar.MIME.get(tur, "application/octet-stream"),
+        headers={"Cache-Control": "private, max-age=300"},
+    )

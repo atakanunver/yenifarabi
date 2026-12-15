@@ -52,3 +52,11 @@
 - Seslendirme düzeni (`ses._seslendirme_duzeni`, 2026-12-11): parantez okunmaz (içi tarih/sayıysa atlanır), ISO ve gün.ay.yıl tarih → "9 Aralık", kısaltmalar açılır (Md. Yrd., örn., vb., No:), okul kısaltmaları harf adıyla (DYK → "de ye ke"), "10-B" → "10 B", eğik çizgi ve tire okunmaz ("3 bölü 5", "12 ile 15", "e-Okul" → "E okul"), emoji/sembol atılır. Hepsi EMA→Whisper geri dinlemesiyle doğrulandı.
 - Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
+
+## Öğrenci ayakkabı/beden ölçüleri (2026-12-14, V59)
+- Tablo `ogrenci_olcu` (`ogrenci_id` PK `ON DELETE CASCADE`, `ayakkabi_no` 32–50, `ust_beden`/`alt_beden` `XS..3XL`, `guncelleme`).
+- Öğrenci `/profil` sayfasında (`POST /profil/olcu`, CSRF + yalnız `ogrenci`) kendi ölçülerini kaydeder veya tüm alanları boş göndererek siler; öğretmen/yönetici profilinde form gizlidir (POST 404).
+- Yönetici `/yonetici/kullanicilar` listesinde satır içi görür ve `GET /yonetici/olculer.csv` ile tüm aktif öğrencilerin ölçülerini UTF-8 BOM + `;` ayraçlı CSV olarak indirir (formül enjeksiyonu korumalı).
+
+## Kiosk yüz tanıma profil/fotoğraf API'si (`rotalar/pano.py`)
+- `GET /api/pano/kiosk-profiller` ve `GET /api/pano/kiosk-foto/{kullanici_id}`: yalnız yerel ağdan (`_lan_mi`: özel IP, `cf-*`/`x-forwarded-*`/`x-real-ip` yok, dış erişim 404) fotoğrafı bulunan tüm aktif kullanıcıları döndürür; LAN içi yüz tanıma amaçlı olduğundan `sosyal_medya_izin` filtresi kasıtlı olarak uygulanmaz.

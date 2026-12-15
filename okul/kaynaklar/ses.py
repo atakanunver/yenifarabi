@@ -3,11 +3,14 @@
 İkisi de okul ağında, yerel; ses buluta gitmez. Tarayıcı kaydı (webm/opus, Safari mp4) ffmpeg ile 16 kHz mono WAV'a çevrilir.
 """
 
+import functools
 import logging
 import re
+import ssl
 import subprocess
 import tempfile
 import unicodedata
+from pathlib import Path
 
 import httpx
 
@@ -35,6 +38,16 @@ def _wav(ses: bytes) -> bytes:
 
 
 EVREN_SESLER = ("deniz", "ece", "emre", "kaan")
+_SISTEM_CA = Path("/etc/ssl/certs/ca-certificates.crt")
+
+
+@functools.lru_cache(maxsize=1)
+def _evren_ssl() -> ssl.SSLContext:
+    """MEB CA sistem deposundan doğrulanır; Python 3.14/OpenSSL 3.5 VERIFY_X509_STRICT MEB kökünü reddeder."""
+    ctx = ssl.create_default_context(cafile=str(_SISTEM_CA) if _SISTEM_CA.is_file() else None)
+    if hasattr(ssl, "VERIFY_X509_STRICT"):
+        ctx.verify_flags &= ~ssl.VERIFY_X509_STRICT
+    return ctx
 
 
 def _evren_basliklar() -> dict:
@@ -47,7 +60,8 @@ def _evren_stt(wav: bytes) -> str | None:
         return None
     try:
         r = httpx.post(f"{AYAR.evren_url}/audio/transcriptions", headers=_evren_basliklar(), timeout=60, trust_env=False,
-                       files={"file": ("kayit.wav", wav, "audio/wav")}, data={"model": "qwen3-asr-1.7b", "response_format": "json"})
+                       verify=_evren_ssl(), files={"file": ("kayit.wav", wav, "audio/wav")},
+                       data={"model": "qwen3-asr-1.7b", "response_format": "json"})
         return (r.json().get("text") or "").strip() if r.status_code == 200 else None
     except (httpx.HTTPError, ValueError) as e:
         log.warning("evren stt ulaşılamadı: %s", type(e).__name__)
@@ -88,7 +102,7 @@ def _evren_tts(metin: str, ses_adi: str) -> bytes | None:
         return None
     try:
         r = httpx.post(f"{AYAR.evren_url}/audio/speech", headers=_evren_basliklar(), timeout=60, trust_env=False,
-                       json={"model": "voxcpm2", "input": metin[:AZAMI_KONUSMA], "voice": ses_adi, "response_format": "wav"})
+                       verify=_evren_ssl(), json={"model": "voxcpm2", "input": metin[:AZAMI_KONUSMA], "voice": ses_adi, "response_format": "wav"})
     except httpx.HTTPError as e:
         log.warning("evren tts ulaşılamadı: %s", type(e).__name__)
         return None

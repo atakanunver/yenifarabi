@@ -150,4 +150,144 @@
     var baslangic = (hash && document.getElementById(hash)) ? hash : (gunBar.getAttribute("data-varsayilan") || "tumu");
     gunSec(baslangic);
   }
+
+  /* --- Ortak modern dosya seçici (.ui-dosya) + yükleme kilidi --- */
+  function boyutMetni(bayt) {
+    if (!bayt || bayt < 1024) return Math.max(1, bayt || 0) + " B";
+    var kb = Math.round(bayt / 1024);
+    return kb >= 1024 ? (kb / 1024).toFixed(1).replace(".", ",") + " MB" : kb + " KB";
+  }
+
+  document.querySelectorAll("[data-dosya-alani]").forEach(function (kap) {
+    var girdi = kap.querySelector('input[type="file"]');
+    var adEl = kap.querySelector("[data-dosya-ad]");
+    var ipucuEl = kap.querySelector("[data-dosya-ipucu]");
+    var dugmeEl = kap.querySelector("[data-dosya-dugme]");
+    var silTus = kap.querySelector("[data-dosya-sil]");
+    var thumb = kap.querySelector(".ui-dosya-thumb");
+    if (!girdi || !adEl) return;
+
+    var varsayilanBaslik = kap.getAttribute("data-baslik") || adEl.textContent || "Dosya seçin";
+    var varsayilanIpucu = kap.getAttribute("data-ipucu") || "";
+    var onizlemeAcik = kap.getAttribute("data-onizleme") === "1";
+    var eskiUrl = null;
+
+    function thumbTemizle() {
+      if (eskiUrl) {
+        URL.revokeObjectURL(eskiUrl);
+        eskiUrl = null;
+      }
+      if (thumb) {
+        thumb.hidden = true;
+        thumb.removeAttribute("src");
+      }
+      kap.classList.remove("onizlemeli");
+    }
+
+    function guncelle() {
+      var dosyalar = girdi.files;
+      if (!dosyalar || !dosyalar.length) {
+        kap.classList.remove("dolu");
+        adEl.textContent = varsayilanBaslik;
+        adEl.removeAttribute("title");
+        if (ipucuEl) {
+          ipucuEl.textContent = varsayilanIpucu;
+          ipucuEl.hidden = !varsayilanIpucu;
+        }
+        if (dugmeEl) dugmeEl.textContent = "Seç";
+        if (silTus) silTus.hidden = true;
+        thumbTemizle();
+        return;
+      }
+      kap.classList.add("dolu");
+      var toplam = 0;
+      var adlar = [];
+      for (var i = 0; i < dosyalar.length; i++) {
+        toplam += dosyalar[i].size || 0;
+        adlar.push(dosyalar[i].name);
+      }
+      var gorunenAd = dosyalar.length === 1 ? adlar[0] : (dosyalar.length + " dosya seçildi");
+      adEl.textContent = gorunenAd;
+      adEl.title = adlar.join(", ");
+      if (ipucuEl) {
+        ipucuEl.textContent = dosyalar.length === 1
+          ? boyutMetni(toplam)
+          : boyutMetni(toplam) + " · " + adlar.slice(0, 2).join(", ") + (adlar.length > 2 ? "…" : "");
+        ipucuEl.hidden = false;
+      }
+      if (dugmeEl) dugmeEl.textContent = "Değiştir";
+      if (silTus) silTus.hidden = false;
+      thumbTemizle();
+      if (onizlemeAcik && thumb && dosyalar[0] && /^image\//.test(dosyalar[0].type)) {
+        eskiUrl = URL.createObjectURL(dosyalar[0]);
+        thumb.src = eskiUrl;
+        thumb.hidden = false;
+        kap.classList.add("onizlemeli");
+      }
+    }
+
+    girdi.addEventListener("change", guncelle);
+
+    if (silTus) {
+      silTus.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        girdi.value = "";
+        guncelle();
+        var form = kap.closest("form");
+        if (form) {
+          var ekOnizleme = form.querySelector("#foto-onizleme, [data-onizleme]");
+          if (ekOnizleme && ekOnizleme.tagName === "IMG") ekOnizleme.hidden = true;
+        }
+        girdi.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
+    ["dragenter", "dragover"].forEach(function (ev) {
+      kap.addEventListener(ev, function (e) {
+        e.preventDefault();
+        kap.classList.add("ustunde");
+      });
+    });
+    ["dragleave", "drop"].forEach(function (ev) {
+      kap.addEventListener(ev, function (e) {
+        e.preventDefault();
+        kap.classList.remove("ustunde");
+      });
+    });
+    kap.addEventListener("drop", function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      try {
+        var dt = new DataTransfer();
+        var adet = girdi.multiple ? e.dataTransfer.files.length : 1;
+        for (var i = 0; i < adet; i++) dt.items.add(e.dataTransfer.files[i]);
+        girdi.files = dt.files;
+      } catch (_) {
+        girdi.files = e.dataTransfer.files;
+      }
+      guncelle();
+      girdi.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+
+  /* Dosya yükleyen standart formlarda çift gönderim koruması ve bekleme geri bildirimi */
+  document.querySelectorAll('form[enctype="multipart/form-data"]:not([data-ozel-yukle])').forEach(function (form) {
+    form.addEventListener("submit", function () {
+      var tus = form.querySelector('button[type="submit"], button:not([type])');
+      if (!tus || tus.disabled) return;
+      tus.dataset.eskiHtml = tus.innerHTML;
+      tus.disabled = true;
+      tus.setAttribute("aria-busy", "true");
+      tus.textContent = form.getAttribute("data-yukleme-metin") || "Yükleniyor…";
+    });
+  });
+
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll("button[data-eski-html]").forEach(function (tus) {
+      tus.innerHTML = tus.dataset.eskiHtml;
+      tus.disabled = false;
+      tus.removeAttribute("aria-busy");
+    });
+  });
 })();

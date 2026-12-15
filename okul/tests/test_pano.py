@@ -1,6 +1,7 @@
-import duyurular
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+import duyurular
 from rotalar import pano
 
 
@@ -59,3 +60,32 @@ def test_yaklasan_deneme_panoda(conn, ornek, saat):
     assert j["duyurular"][0] == {"baslik": "MEBİ 3. YKS Denemesi",
                                  "metin": "9–15 Kasım · 1 gün kaldı — mebi.eba.gov.tr"}
     assert j["yaklasan_denemeler"][0]["duzeyler"] == "11,12"
+
+
+def test_kiosk_profiller_lan_ve_tunel_korumasi(conn, ornek):
+    import dosyalar
+
+    jpeg_baslik = b"\xff\xd8\xff\xe0" + b"0" * 32
+    kayit = dosyalar.foto_kaydet(jpeg_baslik)
+    conn.execute("UPDATE kullanici SET foto = ? WHERE id = ?", (kayit.depo_adi, ornek["ogr1_k"]))
+    conn.commit()
+
+    lan = _istemci("192.168.23.254")
+    r = lan.get("/api/pano/kiosk-profiller")
+    assert r.status_code == 200
+    kisiler = r.json()["kisiler"]
+    assert len(kisiler) == 1
+    assert kisiler[0]["kullanici_id"] == ornek["ogr1_k"]
+    assert kisiler[0]["rol"] == "ogrenci"
+    assert kisiler[0]["foto_url"] == f"/api/pano/kiosk-foto/{ornek['ogr1_k']}"
+
+    rf = lan.get(kisiler[0]["foto_url"])
+    assert rf.status_code == 200
+    assert rf.content == jpeg_baslik
+
+    # Cloudflare Tunnel ve dis IP kesinlikle 404 donmeli
+    assert lan.get("/api/pano/kiosk-profiller", headers={"cf-ray": "abc"}).status_code == 404
+    assert lan.get("/api/pano/kiosk-profiller", headers={"x-forwarded-for": "1.2.3.4"}).status_code == 404
+    assert _istemci("8.8.8.8").get("/api/pano/kiosk-profiller").status_code == 404
+    assert lan.get(kisiler[0]["foto_url"], headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 404
+    assert _istemci("8.8.8.8").get(kisiler[0]["foto_url"]).status_code == 404

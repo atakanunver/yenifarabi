@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 58 göç adımı (V50 = DYK veli izni, V51 = etüt izni + etüt listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi, V54 = devamsızlık eşikleri, V55 = belediye servis saatleri, V56 = Nova/Atos sohbet eşlemesi, V57–V58 = Nova ses tercihi EMA/Edge/EVREN))
+- Veritabanı: SQLite WAL (`veri/okul.db`, 59 göç adımı (V50 = DYK veli izni, V51 = etüt izni + etüt listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi, V54 = devamsızlık eşikleri, V55 = belediye servis saatleri, V56 = Nova/Atos sohbet eşlemesi, V57–V58 = Nova ses tercihi EMA/Edge/EVREN, V59 = öğrenci ayakkabı/beden ölçüleri `ogrenci_olcu`))
 
 ## Komutlar
 ```bash
@@ -58,10 +58,10 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 - Modül ayrıntıları (gayret, sudoku, push, izin, kütüphane vb. kuralları): `docs/moduller.md` — ilgili modüle dokunmadan önce oku, değişince güncelle.
 - Yeni rota modülü: `rotalar/<ad>.py` içinde `router` tanımla; `app.py`'de hem `from rotalar import (...)` listesine hem `include_router` döngüsündeki demete ekle.
 - Gizli/anahtarlar `config/gizli.json`'dadır (`gizli.example.json` şablon, repo PUBLIC); anahtar boşsa ilgili özellik/uç KAPALI (404) davranır, bu kasıtlıdır.
-- İki bağımsız systemd zamanlayıcısı `systemd/` altında (`odev-uyari`, `odul-kapat`); servis `0.0.0.0:9090` dinler.
+- Dört bağımsız systemd zamanlayıcısı `systemd/` altında (`odev-uyari`, `odul-kapat`, `devamsizlik-takip`, `servis-saatleri`); servis `0.0.0.0:9090` dinler.
 
 ## Uç Noktalar ve Rotalar (`rotalar/`)
-- **Genel & Kimlik:** `/giris`, `/cikis`, `/sifre-degistir`, `/profil`, `/bildirimler`
+- **Genel & Kimlik:** `/giris`, `/cikis`, `/sifre`, `/profil`, `/bildirimler`
 - **Öğrenci & Veli:**
   - `/veli`, `/veli/izin`, `/veli/onaylar`, `/veli/denemeler`
   - `/maraton`, `/arena`, `/cografya`, `/sudoku`, `/odevler`, `/denemeler`
@@ -69,8 +69,9 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
   - `/ogretmen`, `/ogretmen/soru-katki`, `/ogretmen/inceleme`, `/ogretmen/onay`
   - `/yonetici`, `/yonetici/izinler`, `/yonetici/analitik`, `/yonetici/duyurular`
 - **Makine & Yerel Ağ API'leri:**
-  - `GET /api/izinler` → Dashboard için onaylı veli izinleri (`X-Izin-Anahtar`)
-  - `GET /api/pano` → Kiosk bilgi panosu uç noktası (LAN-only, Cloudflare engelli)
+  - `GET /api/izinler` & `/api/etut-ogrenciler` → Dashboard için onaylı veli izinleri ve etüt listesi (`X-Izin-Anahtar`)
+  - `GET /api/pano` (`/api/pano/kiosk-*`, `/api/odul/hafta`) → Kiosk bilgi panosu uç noktaları (LAN-only, Cloudflare engelli)
+  - `/api/geri-bildirim/*`, `POST /api/duyuru-ekle`, `POST /api/devamsizlik-bildir` → Dashboard/dış servis entegrasyon uçları
   - `POST /api/soru-istek*` & `POST /api/soru-katki*` → Soru havuzu entegrasyon uçları
 
 ## Dikkat Edilecek Mimari ve Güvenlik Kuralları

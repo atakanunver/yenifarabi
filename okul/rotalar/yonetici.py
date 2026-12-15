@@ -1,9 +1,23 @@
 """Yönetici sayfaları: özet, Excel aktarımı, kullanıcılar, görevler, eşleşmeyen yoklama, erişim kaydı."""
 
+import csv
+import io
 import re
 import sqlite3
 from datetime import timedelta
 from urllib.parse import quote
+
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
+from fastapi.responses import RedirectResponse, Response
 
 import analitik
 import analitik_rapor
@@ -16,8 +30,6 @@ import rehber
 import yetki
 import zaman
 from deps import ROL_ADLARI, db_conn, istemci_ip, render, rol
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import RedirectResponse, Response
 from kaynaklar import KaynakHatasi, kurs, program, sms, yoklama
 from metin import ilk_sifre, normalize_telefon, tr_kucuk
 
@@ -71,7 +83,8 @@ def _ders_tablosu(haftalik) -> list[tuple[int, list[str]]]:
     """[(ders_no, [Pzt..Cum ders adı ('' = boş)])]; ad Türkçe büyük harfle başlar (i→İ)."""
     gunluk = [dict(dersler) for _, dersler in haftalik]
     nolar = sorted({no for g in gunluk for no in g})
-    ilk = lambda a: ({"i": "İ", "ı": "I"}.get(a[:1]) or a[:1].upper()) + a[1:]  # noqa: E731
+    def ilk(a):
+        return ({"i": "İ", "ı": "I"}.get(a[:1]) or a[:1].upper()) + a[1:]
     return [(no, [ilk(g[no]) if no in g else "" for g in gunluk]) for no in nolar]
 
 
@@ -164,7 +177,13 @@ def kullanicilar(
     k=Depends(YONETICI),
     conn: sqlite3.Connection = Depends(db_conn),
 ):
-    sql = "SELECT u.*, o.sinif, o.okul_no FROM kullanici u LEFT JOIN ogrenci o ON o.kullanici_id = u.id WHERE 1 = 1"
+    sql = (
+        "SELECT u.*, o.sinif, o.okul_no, oo.ayakkabi_no, oo.ust_beden, oo.alt_beden "
+        "FROM kullanici u "
+        "LEFT JOIN ogrenci o ON o.kullanici_id = u.id "
+        "LEFT JOIN ogrenci_olcu oo ON oo.ogrenci_id = o.id "
+        "WHERE 1 = 1"
+    )
     params: list = []
     if rol_ in ROL_ADLARI:
         sql += " AND u.rol = ?"
@@ -192,6 +211,45 @@ def kullanicilar(
         rol_=rol_,
         q=q,
         degismemis=degismemis,
+    )
+
+
+@router.get("/olculer.csv")
+def olculer_csv(
+    k=Depends(YONETICI),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    satirlar = conn.execute(
+        """
+        SELECT o.sinif, o.okul_no, u.ad_soyad, oo.ayakkabi_no, oo.ust_beden, oo.alt_beden, oo.guncelleme
+        FROM ogrenci o
+        JOIN kullanici u ON u.id = o.kullanici_id
+        LEFT JOIN ogrenci_olcu oo ON oo.ogrenci_id = o.id
+        WHERE u.aktif = 1
+        ORDER BY o.sinif, o.okul_no, u.ad_soyad
+        """
+    ).fetchall()
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["Sınıf", "Okul No", "Ad Soyad", "Ayakkabı No", "Üst Beden", "Alt Beden", "Son Güncelleme"])
+    def _hucre(v) -> str:
+        s = "" if v is None else str(v)
+        return ("'" + s) if s and s[0] in ("=", "+", "-", "@", "\t", "\r") else s
+
+    for r in satirlar:
+        w.writerow([
+            _hucre(r["sinif"]),
+            _hucre(r["okul_no"]),
+            _hucre(r["ad_soyad"]),
+            r["ayakkabi_no"] or "",
+            _hucre(r["ust_beden"]),
+            _hucre(r["alt_beden"]),
+            (r["guncelleme"] or "")[:16].replace("T", " "),
+        ])
+    return Response(
+        content=("﻿" + buf.getvalue()).encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="ogrenci-beden-ayakkabi.csv"'},
     )
 
 

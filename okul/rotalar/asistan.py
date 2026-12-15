@@ -74,7 +74,10 @@ def sor(request: Request, metin: str = Form(""), k=_YON_POST, conn: sqlite3.Conn
             niyet = nova.sms_niyeti(metin)
             if niyet:
                 return JSONResponse({"sms": _sms_taslagi(conn, niyet)})
-        cevap = atos.sor(_konu(conn, k), metin)
+        try:
+            cevap = atos.sor(_konu(conn, k), metin)
+        except atos.KonuYok:
+            cevap = atos.sor(_konu(conn, k, yeni=True), metin)
     except KaynakHatasi as e:
         return _hata(e)
     _DOSYALAR[k["id"]].extend(d["depo_adi"] for d in cevap["dosyalar"])

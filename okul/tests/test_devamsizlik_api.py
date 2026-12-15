@@ -4,7 +4,7 @@ from ayarlar import AYAR
 GOVDE = {"okul_no_listesi": [101]}
 
 
-def test_anahtar_tunel_ve_bildirim(lan_istemci, conn, ornek, monkeypatch):
+def test_anahtar_tunel_ve_bildirim(lan_istemci, conn, ornek, monkeypatch):  # noqa: F811
     monkeypatch.setattr(AYAR, "devamsizlik_anahtar", "gizli")
     assert lan_istemci.post("/api/devamsizlik-bildir", json=GOVDE).status_code == 404
     assert lan_istemci.post("/api/devamsizlik-bildir", json=GOVDE, headers={"X-Devamsizlik-Anahtar": "yanlis"}).status_code == 404

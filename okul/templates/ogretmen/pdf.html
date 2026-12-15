@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import ikon %}
+{% from "_makrolar.html" import dosya_alani, ikon %}
 {% block baslik %}PDF gönder — Dijital Okul{% endblock %}
 {% block icerik %}
-<p class="kucuk"><a href="/ogretmen">← Sınıflarım</a></p>
-<h1>PDF gönder</h1>
+<a class="ui-geri" href="/ogretmen">{{ ikon('ok-sol', 'kucuk') }} Sınıflarım</a>
+<h1>{{ ikon('dosya') }} PDF gönder</h1>
 <p class="soluk">PDF'i seçtiğiniz sınıfın öğrencileri "Dosyalar" sayfasında görür. Yükledikten sonra aynı PDF'ten foto teslimli ödev verebilirsiniz.</p>
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 {% if uyari is defined and uyari %}<div class="not" role="status">{{ uyari }}</div>{% endif %}
 {% if not secenekler %}
 <div class="kart bilgi"><p>Size henüz sınıf/ders atanmamış.</p></div>
 {% else %}
-<form class="kart" method="post" action="/ogretmen/pdf" enctype="multipart/form-data">
+<form class="kart" method="post" action="/ogretmen/pdf" enctype="multipart/form-data" data-yukleme-metin="PDF gönderiliyor…">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="secim">Sınıf ve ders</label>
   <select id="secim" name="secim">
@@ -19,8 +19,8 @@
   {% if k.rol == 'yonetici' %}<label for="ders">Ders</label><input id="ders" name="ders" type="text" required>{% endif %}
   <label for="baslik">Başlık <span class="soluk kucuk">(boşsa dosya adı)</span></label>
   <input id="baslik" name="baslik" type="text" maxlength="120" placeholder="Senaryo çalışma föyü">
-  <label for="dosya">PDF <span class="soluk kucuk">(en fazla 10 MB)</span></label>
-  <input id="dosya" name="dosya" type="file" required accept=".pdf,application/pdf">
+  <label for="dosya">PDF dosyası</label>
+  {{ dosya_alani('dosya', 'dosya', 'PDF dosyasını seçin veya buraya bırakın', 'Yalnız PDF · en fazla 10 MB', accept='.pdf,application/pdf', ikon_ad='dosya') }}
   <fieldset class="kart">
     <legend>Bu PDF'teki sorular soru havuzuna da eklensin mi?</legend>
     <label class="kucuk"><input type="radio" name="havuza" value="evet" checked> Evet, eklensin</label>
@@ -35,7 +35,7 @@
     <p class="kucuk soluk">Sorular 1, 2, 3 … diye numaralı, şıklar A) B) C) D) (E) biçiminde olmalı; PDF'in metni seçilebilir olmalı. Soru sayısı anahtarla tutmazsa hiçbir soru havuza eklenmez; PDF yine sınıfa gönderilir.</p>
     <label class="kucuk"><input type="checkbox" name="havuz_onay" value="1"> Bu soruları havuzda kullanma iznim var; PDF'te öğrenci/veli kişisel verisi yok.</label>
   </fieldset>
-  <div class="tuslar"><button class="tus">Gönder ve ödev ver →</button></div>
+  <div class="tuslar"><button class="tus" type="submit">{{ ikon('yukle', 'kucuk') }} Gönder ve ödev ver</button></div>
 </form>
 {% endif %}
 
@@ -44,12 +44,14 @@
   <ul class="liste">
   {% for p in pdfler %}
     <li class="satir"><span><a href="/pdf/{{ p.id }}" target="_blank">{{ ikon('dosya', 'kucuk') }} {{ p.baslik }}</a><br><span class="soluk kucuk">{{ p.sinif }} · {{ p.ders|baslik }} · {{ (p.boyut / 1024)|round|int }} KB · {{ p.zaman|tarih }}</span></span>
-      <span class="sag"><a class="tus ikincil kucuk" href="/ogretmen/pdf/{{ p.id }}/odev">Ödev ver</a></span>
+      <span class="sag satir-eylem">
+        <a class="tus ikincil kucuk" href="/ogretmen/pdf/{{ p.id }}/odev">{{ ikon('odev', 'kucuk') }} Ödev ver</a>
+        <form method="post" action="/ogretmen/pdf/{{ p.id }}/sil" onsubmit="return confirm('PDF silinsin mi? Bağlı ödevler PDF\'siz kalır.')">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">{{ ikon('sil', 'kucuk') }} Sil</button></form>
+      </span>
       {% if p.soru_durum in ('bekliyor', 'isleniyor') %}<span class="etiket sari">Eski soru üretim isteği: işlenmeyecek</span>
       {% elif p.soru_durum == 'bitti' %}<span class="etiket yesil">Önceki soru üretimi: {{ p.soru_onayli }} soru onaylandı</span>
-      {% elif p.soru_durum == 'hata' %}<span class="etiket kirmizi">Önceki soru üretimi: {{ p.soru_not or 'hata' }}</span>{% endif %}
-      <form method="post" action="/ogretmen/pdf/{{ p.id }}/sil" onsubmit="return confirm('PDF silinsin mi? Bağlı ödevler PDF\'siz kalır.')">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">Sil</button></form></li>
+      {% elif p.soru_durum == 'hata' %}<span class="etiket kirmizi">Önceki soru üretimi: {{ p.soru_not or 'hata' }}</span>{% endif %}</li>
   {% else %}
     <li class="bos">Henüz PDF göndermediniz.</li>
   {% endfor %}

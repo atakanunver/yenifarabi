@@ -3,6 +3,9 @@
 import re
 import sqlite3
 
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse
+
 import analitik
 import belgeler
 import dosyalar
@@ -11,8 +14,6 @@ import tema
 import yetki
 import zaman
 from deps import db_conn, istemci_ip, mevcut_kullanici, render, rol
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
 from metin import normalize_telefon
 from rotalar.ogretmen import gorevler as ogretmen_gorevleri
 from rotalar.veli import _cocuk
@@ -39,10 +40,59 @@ def _bugun() -> str:
 
 # --- profil / vesikalık ---
 
+AYAKKABI_NOLARI = tuple(range(32, 51))
+BEDENLER = ("XS", "S", "M", "L", "XL", "XXL", "3XL")
+
+
+def _ogrenci_olcusu(conn: sqlite3.Connection, k) -> dict | None:
+    if k["rol"] != "ogrenci":
+        return None
+    r = conn.execute(
+        """
+        SELECT oo.ayakkabi_no, oo.ust_beden, oo.alt_beden, oo.guncelleme
+        FROM ogrenci o
+        LEFT JOIN ogrenci_olcu oo ON oo.ogrenci_id = o.id
+        WHERE o.kullanici_id = ?
+        """,
+        (k["id"],),
+    ).fetchone()
+    if not r:
+        return {}
+    return {
+        "ayakkabi_no": r["ayakkabi_no"],
+        "ust_beden": r["ust_beden"],
+        "alt_beden": r["alt_beden"],
+        "guncelleme": r["guncelleme"],
+    }
+
+
+def _profil_baglam(conn: sqlite3.Connection, k, **ek) -> dict:
+    return {
+        "olcu": _ogrenci_olcusu(conn, k),
+        "ayakkabi_nolari": AYAKKABI_NOLARI,
+        "bedenler": BEDENLER,
+        **ek,
+    }
+
 
 @router.get("/profil")
-def profil(request: Request, kaydedildi: str = "", k=Depends(FOTOLU)):
-    return render(request, "profil.html", kaydedildi=kaydedildi == "1")
+def profil(
+    request: Request,
+    kaydedildi: str = "",
+    olcu_kaydedildi: str = "",
+    k=Depends(FOTOLU),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    return render(
+        request,
+        "profil.html",
+        **_profil_baglam(
+            conn,
+            k,
+            kaydedildi=kaydedildi == "1",
+            olcu_kaydedildi=olcu_kaydedildi == "1",
+        ),
+    )
 
 
 @router.post("/profil/tema")
@@ -53,7 +103,7 @@ def tema_sec(
     conn: sqlite3.Connection = Depends(db_conn),
 ):
     if not tema.gecerli(tema_kodu):
-        return render(request, "profil.html", 422, hata="Geçersiz tema.")
+        return render(request, "profil.html", 422, **_profil_baglam(conn, k, hata="Geçersiz tema."))
     tema.kaydet(conn, k["id"], tema_kodu)
     return RedirectResponse("/profil", status_code=303)
 
@@ -70,13 +120,76 @@ def iletisim_kaydet(
     if telefon.strip():
         tel = normalize_telefon(telefon)
         if tel is None:
-            return render(request, "profil.html", 422, hata="Telefon numarası geçersiz.")
+            return render(
+                request, "profil.html", 422, **_profil_baglam(conn, k, hata="Telefon numarası geçersiz.")
+            )
     posta = eposta.strip().lower() or None
     if posta and (len(posta) > 120 or not EPOSTA_RE.match(posta)):
-        return render(request, "profil.html", 422, hata="E-posta adresi geçersiz.")
+        return render(
+            request, "profil.html", 422, **_profil_baglam(conn, k, hata="E-posta adresi geçersiz.")
+        )
     conn.execute("UPDATE kullanici SET telefon = ?, eposta = ? WHERE id = ?", (tel, posta, k["id"]))
     conn.commit()
     return RedirectResponse("/profil?kaydedildi=1", status_code=303)
+
+
+@router.post("/profil/olcu")
+def olcu_kaydet(
+    request: Request,
+    ayakkabi_no: str = Form(""),
+    ust_beden: str = Form(""),
+    alt_beden: str = Form(""),
+    k=Depends(rol("ogrenci", post=True)),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    ogr = conn.execute("SELECT id FROM ogrenci WHERE kullanici_id = ?", (k["id"],)).fetchone()
+    if not ogr:
+        raise HTTPException(404)
+    ayk = None
+    if ayakkabi_no.strip():
+        try:
+            ayk = int(ayakkabi_no.strip())
+        except ValueError:
+            return render(
+                request,
+                "profil.html",
+                422,
+                **_profil_baglam(conn, k, hata="Ayakkabı numarası geçersiz."),
+            )
+        if ayk not in AYAKKABI_NOLARI:
+            return render(
+                request,
+                "profil.html",
+                422,
+                **_profil_baglam(conn, k, hata="Ayakkabı numarası 32–50 arasında olmalıdır."),
+            )
+    ust = ust_beden.strip().upper() or None
+    if ust and ust not in BEDENLER:
+        return render(
+            request, "profil.html", 422, **_profil_baglam(conn, k, hata="Üst beden seçimi geçersiz.")
+        )
+    alt = alt_beden.strip().upper() or None
+    if alt and alt not in BEDENLER:
+        return render(
+            request, "profil.html", 422, **_profil_baglam(conn, k, hata="Alt beden seçimi geçersiz.")
+        )
+    if ayk is None and ust is None and alt is None:
+        conn.execute("DELETE FROM ogrenci_olcu WHERE ogrenci_id = ?", (ogr["id"],))
+    else:
+        conn.execute(
+            """
+            INSERT INTO ogrenci_olcu (ogrenci_id, ayakkabi_no, ust_beden, alt_beden, guncelleme)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(ogrenci_id) DO UPDATE SET
+                ayakkabi_no = excluded.ayakkabi_no,
+                ust_beden = excluded.ust_beden,
+                alt_beden = excluded.alt_beden,
+                guncelleme = excluded.guncelleme
+            """,
+            (ogr["id"], ayk, ust, alt, zaman.simdi_str()),
+        )
+    conn.commit()
+    return RedirectResponse("/profil?olcu_kaydedildi=1", status_code=303)
 
 
 @router.post("/profil/foto")
@@ -89,7 +202,7 @@ async def foto_yukle(
     try:
         belgeler.foto_degistir(conn, k, await _oku(foto, dosyalar.FOTO_AZAMI))
     except dosyalar.DosyaHatasi as e:
-        return render(request, "profil.html", 422, hata=str(e))
+        return render(request, "profil.html", 422, **_profil_baglam(conn, k, hata=str(e)))
     return RedirectResponse("/profil", status_code=303)
 
 

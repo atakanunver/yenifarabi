@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import ikon, vesikalik %}
+{% from "_makrolar.html" import dosya_alani, ikon, vesikalik %}
 {% block baslik %}Profilim — Dijital Okul{% endblock %}
 {% block icerik %}
 <h1>Profilim</h1>
@@ -17,16 +17,18 @@
     {% if k.rol == 'ogrenci' %}Fotoğrafını yalnızca sen, velin, sınıfına giren öğretmenler ve okul yönetimi görür. Diğer öğrenciler göremez.
     {% else %}Fotoğrafınızı yalnızca siz ve okul yönetimi görür.{% endif %}
   </p>
-  <form method="post" action="/profil/foto" enctype="multipart/form-data" id="foto-form">
+  <form method="post" action="/profil/foto" enctype="multipart/form-data" id="foto-form" data-yukleme-metin="Fotoğraf yükleniyor…">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label for="foto">Fotoğraf seç (JPG, PNG, WEBP · en fazla 5 MB)</label>
-    <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" required>
-    <img id="foto-onizleme" class="vesikalik" alt="Seçilen fotoğrafın önizlemesi" width="112" height="112" hidden>
-    <div class="tuslar"><button class="tus">{{ 'Fotoğrafı değiştir' if k.foto else 'Fotoğrafı yükle' }}</button></div>
+    {{ dosya_alani('foto', 'foto', 'Vesikalık fotoğraf seçin veya buraya bırakın', 'JPG, PNG, WEBP · en fazla 5 MB', accept='image/jpeg,image/png,image/webp', required=True, ikon_ad='kamera', onizleme=True) }}
+    <img id="foto-onizleme" class="vesikalik" alt="Seçilen fotoğrafın önizlemesi" width="112" height="112" hidden style="margin-top:.75rem">
+    <div class="tuslar iki-uc">
+      <button class="tus" type="submit">{{ ikon('yukle', 'kucuk') }} {{ 'Fotoğrafı değiştir' if k.foto else 'Fotoğrafı yükle' }}</button>
+      {% if k.foto %}<button class="tus tehlike kucuk" type="submit" form="foto-sil-form" formnovalidate onclick="return confirm('Fotoğraf kaldırılsın mı?')">{{ ikon('sil', 'kucuk') }} Fotoğrafı kaldır</button>{% endif %}
+    </div>
   </form>
   {% if k.foto %}
-  <form method="post" action="/profil/foto/sil" onsubmit="return confirm('Fotoğraf kaldırılsın mı?')">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">Fotoğrafı kaldır</button>
+  <form method="post" action="/profil/foto/sil" id="foto-sil-form" hidden>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
   </form>
   {% endif %}
 </section>
@@ -40,7 +42,39 @@
     <input id="telefon" name="telefon" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" value="{{ k.telefon or '' }}" maxlength="20">
     <label for="eposta">E-posta</label>
     <input id="eposta" name="eposta" type="email" inputmode="email" autocomplete="email" placeholder="ornek@eposta.com" value="{{ k.eposta or '' }}" maxlength="120">
-    <div class="tuslar"><button class="tus">Kaydet</button>{% if kaydedildi is defined and kaydedildi %}<span class="kucuk" role="status">Kaydedildi ✓</span>{% endif %}</div>
+    <div class="tuslar"><button class="tus">{{ ikon('onay', 'kucuk') }} Kaydet</button>{% if kaydedildi is defined and kaydedildi %}<span class="ui-durum-ok" role="status">{{ ikon('onay', 'kucuk') }} Kaydedildi</span>{% endif %}</div>
+  </form>
+</section>
+{% endif %}
+{% if k.rol == 'ogrenci' %}
+<section class="kart">
+  <h2>Ayakkabı ve beden bilgileri <span class="soluk kucuk">(isteğe bağlı)</span></h2>
+  <p class="soluk kucuk">Forma, spor/etkinlik kıyafeti ve ayakkabı ihtiyaçları için güncel ölçülerini kaydedebilirsin. Bu bilgileri yalnızca sen ve okul yönetimi görür.</p>
+  <form method="post" action="/profil/olcu">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="ayakkabi_no">Güncel ayakkabı numarası</label>
+    <select id="ayakkabi_no" name="ayakkabi_no">
+      <option value="">— Seçilmedi —</option>
+      {% for n in ayakkabi_nolari or [] %}
+      <option value="{{ n }}"{{ ' selected' if olcu and olcu.ayakkabi_no == n }}>{{ n }}</option>
+      {% endfor %}
+    </select>
+    <label for="ust_beden">Üst beden (tişört / forma / mont)</label>
+    <select id="ust_beden" name="ust_beden">
+      <option value="">— Seçilmedi —</option>
+      {% for b in bedenler or [] %}
+      <option value="{{ b }}"{{ ' selected' if olcu and olcu.ust_beden == b }}>{{ b }}</option>
+      {% endfor %}
+    </select>
+    <label for="alt_beden">Alt beden (eşofman / pantolon)</label>
+    <select id="alt_beden" name="alt_beden">
+      <option value="">— Seçilmedi —</option>
+      {% for b in bedenler or [] %}
+      <option value="{{ b }}"{{ ' selected' if olcu and olcu.alt_beden == b }}>{{ b }}</option>
+      {% endfor %}
+    </select>
+    {% if olcu and olcu.guncelleme %}<p class="soluk kucuk" style="margin:.4rem 0 0">Son güncelleme: {{ olcu.guncelleme[:16].replace('T', ' ') }}</p>{% endif %}
+    <div class="tuslar"><button class="tus">{{ ikon('onay', 'kucuk') }} Kaydet</button>{% if olcu_kaydedildi is defined and olcu_kaydedildi %}<span class="ui-durum-ok" role="status">{{ ikon('onay', 'kucuk') }} Kaydedildi</span>{% endif %}</div>
   </form>
 </section>
 {% endif %}
@@ -57,14 +91,14 @@
       </label>
       {% endfor %}{% endif %}
     </div>
-    <div class="tuslar"><button class="tus">Temayı kaydet</button></div>
+    <div class="tuslar"><button class="tus">{{ ikon('onay', 'kucuk') }} Temayı kaydet</button></div>
   </form>
 </section>
 <section class="kart">
   <h2>Hesap</h2>
-  <div class="tuslar" style="margin-top:.5rem;">
-    <a class="tus ikincil" href="/sifre">Şifremi değiştir</a>
-    <form method="post" action="/cikis" style="margin:0"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike">{{ ikon('cikis', 'kucuk') }} Oturumu kapat</button></form>
+  <div class="tuslar iki-uc" style="margin-top:.5rem;">
+    <a class="tus ikincil" href="/sifre">{{ ikon('kilit', 'kucuk') }} Şifremi değiştir</a>
+    <form method="post" action="/cikis"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike">{{ ikon('cikis', 'kucuk') }} Oturumu kapat</button></form>
   </div>
 </section>
 <script src="/static/foto.js?v=1" defer></script>

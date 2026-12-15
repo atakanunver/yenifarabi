@@ -1,8 +1,9 @@
 {% extends "base.html" %}
+{% from "_makrolar.html" import dosya_alani, ikon %}
 {% block baslik %}Soru havuzuna katkı · Dijital Okul{% endblock %}
 {% block icerik %}
-<p class="kucuk"><a href="/ogretmen">← Ana sayfa</a></p>
-<h1>Soru havuzuna katkı</h1>
+<a class="ui-geri" href="/ogretmen/daha">{{ ikon('ok-sol', 'kucuk') }} Daha</a>
+<h1>{{ ikon('yukle') }} Soru havuzuna katkı</h1>
 <p class="soluk">Cevap anahtarlı çoktan seçmeli sorularınız birkaç dakika içinde Maraton, Bilgi Arenası ve Sınıf Arenası havuzuna girer.</p>
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 {% if request.query_params.get('m') == 'sirada' %}<div class="not" role="status">PDF sıraya alındı. Birkaç dakika içinde sonucu aşağıda görürsünüz.</div>{% endif %}
@@ -10,7 +11,7 @@
 {% if not secenekler %}
 <div class="kart bilgi"><p>Size soru havuzunda karşılığı olan bir ders atanmamış (9-11. sınıf).</p></div>
 {% else %}
-<form class="kart" method="post" action="/ogretmen/soru-katki" enctype="multipart/form-data">
+<form class="kart" method="post" action="/ogretmen/soru-katki" enctype="multipart/form-data" data-yukleme-metin="PDF gönderiliyor…">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="secim">Sınıf düzeyi ve ders</label>
   <select id="secim" name="secim">
@@ -18,13 +19,13 @@
   </select>
   <label for="baslik">Başlık <span class="soluk kucuk">(boşsa dosya adı; konu olarak da görünür)</span></label>
   <input id="baslik" name="baslik" type="text" maxlength="120" placeholder="Hücre bölünmesi tarama testi">
-  <label for="dosya">PDF <span class="soluk kucuk">(metin seçilebilir olmalı, taranmış PDF okunamaz; en fazla 10 MB)</span></label>
-  <input id="dosya" name="dosya" type="file" required accept=".pdf,application/pdf">
+  <label for="dosya">PDF dosyası</label>
+  {{ dosya_alani('dosya', 'dosya', 'Soru PDF dosyasını seçin veya buraya bırakın', 'Metin seçilebilir PDF (taranmış okunamaz) · en fazla 10 MB', accept='.pdf,application/pdf', ikon_ad='dosya') }}
   <label for="cevap">Cevap anahtarı <span class="soluk kucuk">(boş bırakırsanız PDF'in sonundaki anahtar aranır)</span></label>
   <textarea id="cevap" name="cevap" rows="3" placeholder="1-A 2-C 3-B 4-D …  ya da  ACBD…"></textarea>
   <p class="kucuk soluk">Sorular 1, 2, 3 … diye numaralı, şıklar A) B) C) D) (E) biçiminde olmalı. Soru sayısı anahtarla tutmazsa hiçbir soru eklenmez, nedeni aşağıda yazar. Açık uçlu (şıksız) sorular için okul yönetimine başvurun.</p>
   <label class="kucuk"><input type="checkbox" name="onay" value="1"> Bu soruları havuzda kullanma iznim var; PDF'te öğrenci/veli kişisel verisi yok.</label>
-  <div class="tuslar"><button class="tus">Havuza gönder →</button></div>
+  <div class="tuslar"><button class="tus" type="submit">{{ ikon('yukle', 'kucuk') }} Havuza gönder</button></div>
 </form>
 {% endif %}
 

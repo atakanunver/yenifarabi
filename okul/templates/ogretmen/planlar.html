@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import ikon %}
+{% from "_makrolar.html" import dosya_alani, ikon %}
 {% block baslik %}Yıllık planlarım — Dijital Okul{% endblock %}
 {% block icerik %}
-<h1>Yıllık planlarım</h1>
+<a class="ui-geri" href="/ogretmen/daha">{{ ikon('ok-sol', 'kucuk') }} Daha</a>
+<h1>{{ ikon('dosya') }} Yıllık planlarım</h1>
 <p class="soluk">Her sınıf ve ders için bir plan. Yeni yüklenen plan eskisinin yerine geçer. Planları yalnızca siz ve okul yönetimi görür.</p>
 {% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
 {% for r in satirlar %}
@@ -13,17 +14,18 @@
   <p class="kucuk"><a href="/plan/{{ r.plan.id }}">{{ ikon('dosya', 'kucuk') }} {{ r.plan.dosya_adi }}</a>
     <span class="soluk">· {{ (r.plan.boyut / 1024)|round|int }} KB · {{ r.plan.yukleme|tarih }}</span></p>
   {% endif %}
-  <form method="post" action="/ogretmen/plan" enctype="multipart/form-data">
+  <form method="post" action="/ogretmen/plan" enctype="multipart/form-data" data-yukleme-metin="Plan yükleniyor…">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="sinif" value="{{ r.sinif }}"><input type="hidden" name="ders" value="{{ r.ders }}">
-    <label for="dosya-{{ loop.index }}">{{ 'Yeni sürüm yükle' if r.plan else 'Plan yükle' }} <span class="soluk kucuk">(Excel, Word ya da PDF · en fazla 10 MB)</span></label>
-    <input id="dosya-{{ loop.index }}" name="dosya" type="file" required
-      accept=".xlsx,.xls,.docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword">
-    <div class="tuslar"><button class="tus">Yükle</button></div>
+    {{ dosya_alani('dosya-' ~ loop.index, 'dosya', 'Yeni sürüm seçin veya bırakın' if r.plan else 'Yıllık plan dosyası seçin veya bırakın', 'Excel, Word ya da PDF · en fazla 10 MB', accept='.xlsx,.xls,.docx,.doc,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword', ikon_ad='dosya') }}
+    <div class="tuslar iki-uc">
+      <button class="tus" type="submit">{{ ikon('yukle', 'kucuk') }} {{ 'Yeni sürümü yükle' if r.plan else 'Planı yükle' }}</button>
+      {% if r.plan %}<button class="tus tehlike kucuk" type="submit" form="plan-sil-{{ r.plan.id }}" formnovalidate onclick="return confirm('Plan silinsin mi?')">{{ ikon('sil', 'kucuk') }} Planı sil</button>{% endif %}
+    </div>
   </form>
   {% if r.plan %}
-  <form method="post" action="/ogretmen/plan/{{ r.plan.id }}/sil" onsubmit="return confirm('Plan silinsin mi?')">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">Planı sil</button>
+  <form method="post" action="/ogretmen/plan/{{ r.plan.id }}/sil" id="plan-sil-{{ r.plan.id }}" hidden>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
   </form>
   {% endif %}
 </section>

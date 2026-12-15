@@ -321,8 +321,219 @@ html[data-cam] .tus.tehlike {
   color: var(--err);
   border-color: transparent;
 }
+html[data-cam] .tus.tehlike:hover {
+  background: color-mix(in srgb, var(--err) 20%, transparent);
+  border-color: color-mix(in srgb, var(--err) 35%, transparent);
+}
+html[data-cam] .tus:disabled,
+html[data-cam] .tus[aria-disabled="true"] {
+  opacity: .58;
+  cursor: not-allowed;
+  transform: none;
+}
+html[data-cam] .tus:focus-visible,
+.ust-ikon-tus:focus-visible,
+.sekmeler a:focus-visible,
+.ui-satir:focus-visible,
+.ui-geri:focus-visible,
+.ui-dosya-sil:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 html[data-cam] .tus.kucuk {
   min-height: 40px; padding: .4rem .75rem; font-size: .85rem; border-radius: 9px;
+}
+.tuslar { align-items: center; }
+.tuslar form { margin: 0; display: inline-flex; }
+.tuslar.iki-uc { justify-content: space-between; }
+.satir-eylem {
+  display: flex; align-items: center; gap: .35rem;
+  flex-wrap: wrap; justify-content: flex-end;
+}
+.satir-eylem form { margin: 0; display: inline-flex; }
+.ui-geri {
+  display: inline-flex; align-items: center; gap: .35rem;
+  min-height: 36px; padding: .2rem .55rem .2rem .25rem; margin: 0 0 .35rem -.25rem;
+  border-radius: 8px; color: var(--text-2); font-size: .88rem; font-weight: 600;
+  text-decoration: none; transition: background .15s var(--ease-ui), color .15s var(--ease-ui);
+}
+.ui-geri:hover { background: var(--surface-2); color: var(--text); }
+.ui-durum-ok {
+  display: inline-flex; align-items: center; gap: .3rem;
+  color: var(--ok); font-weight: 600; font-size: .88rem;
+}
+html[data-cam] h1:has(> .ikon),
+html[data-cam] h2:has(> .ikon) {
+  display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
+}
+
+/* --- Evrensel ve modern dosya seçici (.ui-dosya) --- */
+html[data-cam] input[type="file"]:not(.ui-dosya-girdi) {
+  width: 100%;
+  min-height: 46px;
+  padding: .45rem .6rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: .9rem;
+  cursor: pointer;
+}
+html[data-cam] input[type="file"]:not(.ui-dosya-girdi)::file-selector-button {
+  margin-right: .75rem;
+  padding: .45rem .85rem;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-dosya {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  margin-top: .35rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  transition: border-color .15s var(--ease-ui), background .15s var(--ease-ui), box-shadow .15s var(--ease-ui);
+}
+.ui-dosya:hover,
+.ui-dosya.ustunde {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ui-dosya:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--halka);
+}
+.ui-dosya.dolu {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--surface);
+}
+.ui-dosya-kutu {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0;
+  padding: .75rem .85rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+.ui-dosya-girdi {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.ui-dosya-ikon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  overflow: hidden;
+  position: relative;
+}
+.ui-dosya-ikon .ikon { width: 20px; height: 20px; }
+.ui-dosya.dolu .ui-dosya-ikon { background: var(--ok-soft); color: var(--ok); }
+.ui-dosya.onizlemeli .ui-dosya-ikon .ikon { display: none; }
+.ui-dosya-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ui-dosya-bilgi {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+}
+.ui-dosya-ad {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.ui-dosya.dolu .ui-dosya-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-cam] fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: .75rem .85rem;
+  margin: .85rem 0 0;
+}
+html[data-cam] fieldset legend {
+  font-weight: 600;
+  font-size: .86rem;
+  color: var(--text-2);
+  padding: 0 .4rem;
+}
+.ui-dosya-ipucu {
+  font-size: .78rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.ui-dosya-dugme {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: .35rem .75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-dosya:hover .ui-dosya-dugme {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.ui-dosya-sil {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0 calc(var(--r-md) - 2px) calc(var(--r-md) - 2px) 0;
+  background: transparent;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ui-dosya-sil:hover { background: var(--err-soft); color: var(--err); }
+.ui-dosya-sil[hidden] { display: none; }
+@media (max-width: 420px) {
+  .ui-dosya-kutu { padding: .65rem .7rem; gap: .6rem; }
+  .ui-dosya-ikon { width: 40px; height: 40px; }
+  .ui-dosya-dugme { padding: .35rem .6rem; font-size: .78rem; }
 }
 html[data-cam] input[type=text],
 html[data-cam] input[type=password],
@@ -848,5 +1059,5 @@ dialog.ui-sheet::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .ui-iskelet, .ui-toast, .kart { animation: none !important; }
-  .tus, .sekmeler a, .ust-ikon-tus { transition: none !important; }
+  .tus, .sekmeler a, .ust-ikon-tus, .ui-dosya, .ui-geri { transition: none !important; }
 }

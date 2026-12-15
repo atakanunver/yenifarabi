@@ -1,5 +1,24 @@
 {% macro ikon(ad, sinif='') -%}
-<svg class="ikon{{ (' ' ~ sinif) if sinif }}" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/ikonlar.svg?v=3#ik-{{ ad }}"></use></svg>
+<svg class="ikon{{ (' ' ~ sinif) if sinif }}" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/ikonlar.svg?v=4#ik-{{ ad }}"></use></svg>
+{%- endmacro %}
+
+{# Ortak dosya seçici: sürükle-bırak, dosya adı/boyutu, isteğe bağlı görsel önizleme ve tek tıkla temizleme. #}
+{% macro dosya_alani(id, name, baslik='Dosya seçin veya buraya bırakın', ipucu='', accept='', multiple=False, required=True, ikon_ad='yukle', onizleme=False) -%}
+<div class="ui-dosya" data-dosya-alani data-baslik="{{ baslik }}" data-ipucu="{{ ipucu }}"{% if onizleme %} data-onizleme="1"{% endif %}>
+  <label class="ui-dosya-kutu" for="{{ id }}">
+    <input class="ui-dosya-girdi" id="{{ id }}" name="{{ name }}" type="file"{% if accept %} accept="{{ accept }}"{% endif %}{% if multiple %} multiple{% endif %}{% if required %} required{% endif %}>
+    <span class="ui-dosya-ikon" aria-hidden="true">
+      {{ ikon(ikon_ad) }}
+      <img class="ui-dosya-thumb" alt="" hidden>
+    </span>
+    <span class="ui-dosya-bilgi">
+      <span class="ui-dosya-ad" data-dosya-ad>{{ baslik }}</span>
+      {% if ipucu %}<span class="ui-dosya-ipucu" data-dosya-ipucu>{{ ipucu }}</span>{% else %}<span class="ui-dosya-ipucu" data-dosya-ipucu hidden></span>{% endif %}
+    </span>
+    <span class="ui-dosya-dugme" data-dosya-dugme aria-hidden="true">Seç</span>
+  </label>
+  <button type="button" class="ui-dosya-sil" data-dosya-sil hidden aria-label="Seçilen dosyayı kaldır" title="Temizle">{{ ikon('carpi', 'kucuk') }}</button>
+</div>
 {%- endmacro %}
 
 {# İmza: her kazanım bir defter karesi. dolu = başarılı, eksik = tarandı (kırmızı kalem). #}
@@ -48,9 +67,9 @@
     </span>
     {% if s.aciklama %}<br><span class="kucuk">{{ s.aciklama }}</span>{% endif %}
     {% if yonet %}
-    <div class="sinav-tuslar">
-      <a class="tus ikincil kucuk" href="/ogretmen/sinav/{{ s.id }}">Düzenle</a>
-      <form method="post" action="/ogretmen/sinav/{{ s.id }}/sil" onsubmit="return confirm('Sınav silinsin mi?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">Sil</button></form>
+    <div class="sinav-tuslar satir-eylem">
+      <a class="tus ikincil kucuk" href="/ogretmen/sinav/{{ s.id }}">{{ ikon('duzenle', 'kucuk') }} Düzenle</a>
+      <form method="post" action="/ogretmen/sinav/{{ s.id }}/sil" onsubmit="return confirm('Sınav silinsin mi?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">{{ ikon('sil', 'kucuk') }} Sil</button></form>
     </div>
     {% endif %}
   </div>

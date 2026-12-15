@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makrolar.html" import ikon %}
+{% from "_makrolar.html" import dosya_alani, ikon %}
 {% block baslik %}{{ odev.baslik }} — Dijital Okul{% endblock %}
 {% block icerik %}
-<p class="kucuk"><a href="/ogrenci/odevler">← Ödevlerim</a></p>
+<a class="ui-geri" href="/ogrenci/odevler">{{ ikon('ok-sol', 'kucuk') }} Ödevlerim</a>
 <h1>{{ odev.baslik }}</h1>
 <p class="soluk">{{ odev.ders|baslik }} · Teslim: {{ odev.teslim|tarih }}{% if odev.hedef_ogrenci_id %} · <span class="etiket mor">Sana özel</span>{% endif %}</p>
 {% if odev.aciklama %}<div class="kart"><p style="white-space: pre-line; margin: 0">{{ odev.aciklama }}</p></div>{% endif %}
@@ -17,12 +17,11 @@
     <p><span class="etiket yesil">Fotoğraf yüklendi</span> {{ foto.zaman|tarih }}</p>
     <img src="/odev-foto/{{ odev.id }}/{{ ogrenci_id }}" alt="Yüklediğin cevap fotoğrafı" style="max-width:100%;border-radius:.5rem">
     {% endif %}
-    <form method="post" action="/ogrenci/odev/{{ odev.id }}/foto" enctype="multipart/form-data" data-foto-odev>
+    <form method="post" action="/ogrenci/odev/{{ odev.id }}/foto" enctype="multipart/form-data" data-foto-odev data-yukleme-metin="Fotoğraf yükleniyor…">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label for="dosya">{{ 'Fotoğrafı değiştir' if foto is defined and foto else 'Cevaplarının fotoğrafını yükle' }}</label>
-      <input id="dosya" name="dosya" type="file" accept="image/*" required>
+      {{ dosya_alani('dosya', 'dosya', 'Fotoğrafı değiştir' if foto is defined and foto else 'Cevaplarının fotoğrafını seç veya bırak', 'JPG, PNG, WEBP · otomatik küçültülür', accept='image/*', ikon_ad='kamera', onizleme=True) }}
       <img data-onizleme alt="" hidden style="max-width:100%;border-radius:.5rem;margin-top:.5rem">
-      <button class="tus tam">Gönder</button>
+      <div class="tuslar"><button class="tus tam" type="submit">{{ ikon('yukle', 'kucuk') }} Gönder</button></div>
     </form>
     <script src="/static/foto-odev.js?v=1" defer></script>
   </div>

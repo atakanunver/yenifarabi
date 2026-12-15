@@ -10,7 +10,7 @@ def _k(conn, kid):
     return conn.execute("SELECT * FROM kullanici WHERE id = ?", (kid,)).fetchone()
 
 
-def test_anahtar_tunel_ve_ekleme(lan_istemci, conn, ornek, yeni_kullanici, monkeypatch):
+def test_anahtar_tunel_ve_ekleme(lan_istemci, conn, ornek, yeni_kullanici, monkeypatch):  # noqa: F811
     yeni_kullanici(conn, "yonetici", "Atakan Ünver", kullanici_adi="atakan")
     monkeypatch.setattr(AYAR, "duyuru_anahtar", "gizli")
     assert lan_istemci.post("/api/duyuru-ekle", json=GOVDE).status_code == 404
@@ -29,7 +29,7 @@ def test_anahtar_tunel_ve_ekleme(lan_istemci, conn, ornek, yeni_kullanici, monke
     assert lan_istemci.post("/api/duyuru-ekle", json=GOVDE, headers={"X-Duyuru-Anahtar": ""}).status_code == 404
 
 
-def test_okul_hedefi_pano_kayan_duyurularina_duser(lan_istemci, conn, yeni_kullanici, monkeypatch):
+def test_okul_hedefi_pano_kayan_duyurularina_duser(lan_istemci, conn, yeni_kullanici, monkeypatch):  # noqa: F811
     yeni_kullanici(conn, "yonetici", "Atakan Ünver", kullanici_adi="atakan")
     monkeypatch.setattr(AYAR, "duyuru_anahtar", "gizli")
     h = {"X-Duyuru-Anahtar": "gizli"}

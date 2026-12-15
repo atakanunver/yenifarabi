@@ -76,7 +76,7 @@ def test_ders_yoksa_kart_yok(conn, ornek):
     assert inceleme.kart(conn, y) is None
 
 
-def test_web_akis_ve_yetki(istemci, conn, ornek, monkeypatch):
+def test_web_akis_ve_yetki(istemci, conn, ornek, monkeypatch):  # noqa: F811
     _sahte_havuz(monkeypatch)
     csrf = giris(istemci, "101", "ali-sifre")  # öğrenci
     assert istemci.get("/ogretmen/inceleme").status_code == 404

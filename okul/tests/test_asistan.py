@@ -78,6 +78,24 @@ def test_soru_atosa_gider_konu_tekrar_kullanilir_dosya_izni(istemci, conn, ornek
     assert acik["yeni"] == 2
 
 
+def test_atosta_silinmis_konu_yeni_konuyla_yeniden_denenir(istemci, conn, ornek, acik, monkeypatch):
+    csrf = giris(istemci, "mudur", "mudur-sifre")
+    istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "ilk"})
+    silinmis = {"konu-1"}
+    eski_sor = atos.sor
+
+    def sor(slug, mesaj):
+        if slug in silinmis:
+            raise atos.KonuYok("konu yok")
+        return eski_sor(slug, mesaj)
+
+    monkeypatch.setattr(atos, "sor", sor)
+    r = istemci.post("/yonetici/asistan/sor", data={"csrf": csrf, "metin": "ikinci"})
+    assert r.status_code == 200 and r.json()["metin"]
+    assert acik["yeni"] == 2 and acik["sor"][-1] == ("konu-2", "ikinci")
+    assert conn.execute("SELECT slug FROM atos_sohbet ORDER BY id DESC LIMIT 1").fetchone()[0] == "konu-2"
+
+
 def test_atos_hatasi_anlasilir_mesaj(istemci, ornek, acik, monkeypatch):
     monkeypatch.setattr(atos, "sor", lambda s, m: (_ for _ in ()).throw(KaynakHatasi("Atos şu an yanıt vermiyor")))
     csrf = giris(istemci, "mudur", "mudur-sifre")
@@ -361,6 +379,28 @@ def test_evren_stt_yedegi(monkeypatch):
     assert ses.yaziya_cevir(b"x", ipucu="Nova") == "Atakan Ünver"
     assert alinan["url"] == "https://evren/v1/audio/transcriptions" and alinan["data"]["model"] == "qwen3-asr-1.7b"
     assert alinan["dosya"][1] == b"RIFF-wav"
+
+
+def test_evren_ssl_meb_uyumlu(monkeypatch):
+    import ssl
+
+    ctx = ses._evren_ssl()
+    assert isinstance(ctx, ssl.SSLContext)
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+    if hasattr(ssl, "VERIFY_X509_STRICT"):
+        assert not (ctx.verify_flags & ssl.VERIFY_X509_STRICT)
+    monkeypatch.setattr(AYAR, "evren_url", "https://evren/v1")
+    monkeypatch.setattr(AYAR, "evren_anahtar", "test-evren")
+    dogrulamalar = []
+
+    def post(url, **k):
+        dogrulamalar.append(k.get("verify"))
+        return _Yanit(veri={"text": "tamam"})
+
+    monkeypatch.setattr(ses.httpx, "post", post)
+    assert ses._evren_tts("merhaba", "deniz").startswith(b"RIFF")
+    assert ses._evren_stt(b"RIFF-wav") == "tamam"
+    assert len(dogrulamalar) == 2 and all(v is ctx for v in dogrulamalar)
 
 
 def test_ses_secenekleri_evren_anahtariyla(istemci, conn, ornek, acik, monkeypatch):

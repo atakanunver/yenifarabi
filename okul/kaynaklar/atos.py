@@ -17,6 +17,10 @@ _DOSYA_ADI = re.compile(r"^[\w.-]{1,200}$")
 _MESGUL = "Atos şu an yanıt vermiyor; biraz sonra tekrar deneyin."
 
 
+class KonuYok(KaynakHatasi):
+    """Kayıtlı Atos konusu Atos'ta silinmiş (404); çağıran yeni konu açıp yeniden dener."""
+
+
 def acik() -> bool:
     return bool(AYAR.atos_anahtar)
 
@@ -33,6 +37,8 @@ def _istek(yontem: str, yol: str, zaman: float, **kw) -> httpx.Response:
         raise KaynakHatasi(_MESGUL) from e
     if r.status_code != 200:
         log.warning("atos HTTP %s (%s)", r.status_code, yol.split("/")[1] if "/" in yol else yol)
+        if r.status_code == 404 and yol.startswith("/thread/") and yol != "/thread/new":
+            raise KonuYok(_MESGUL)
         raise KaynakHatasi(_MESGUL)
     return r
 

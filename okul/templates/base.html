@@ -18,11 +18,11 @@
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 {% if cam_aktif %}<script>try{var m=localStorage.getItem("smual_mod");if(m==="acik"||m==="koyu")document.documentElement.setAttribute("data-mod",m);}catch(_){}</script>{% endif %}
 <link rel="stylesheet" href="/static/cam-tema.css?v=20261115c">
-<link rel="stylesheet" href="/static/okul.css?v=39">
+<link rel="stylesheet" href="/static/okul.css?v=40">
 <link rel="stylesheet" href="/static/temalar.css?v=3">
 {% if k and k.rol == 'veli' %}<link rel="stylesheet" href="/static/veli.css?v=2">{% endif %}
 <link rel="stylesheet" href="/static/cam-okul.css?v=20261211b">
-<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=4">
+<link rel="stylesheet" href="/static/tasarim-sistemi.css?v=6">
 {% if request.url.path in ('/ogrenci', '/veli', '/ogretmen', '/yonetici', '/servis-saatleri') %}<link rel="stylesheet" href="/static/servis.css?v=1">{% endif %}
 {% block stil %}{% endblock %}
 </head>
@@ -158,14 +158,28 @@
   {% set en = namespace(uzun='') %}
   {% for yol, ad, ik in sekmeler %}{% set temel = yol.split('?')[0] %}{% if (request.url.path == temel or (temel|length > 9 and request.url.path.startswith(temel))) and temel|length > en.uzun|length %}{% set en.uzun = temel %}{% endif %}{% endfor %}
   {% if k.rol in ('ogrenci', 'veli') and request.url.path.startswith(('/ogrenci/sinavlar', '/veli/sinavlar', '/ogrenci/kazanimlar', '/veli/kazanim')) %}{% set en.uzun = ('/veli' if k.rol == 'veli' else '/ogrenci') ~ '/deneme' %}{% endif %}
-  {% if k.rol == 'ogretmen' and (request.url.path.startswith('/ogretmen/sinif/') or (request.url.path == '/ogretmen' and request.query_params.get('sekme') == 'siniflar')) %}{% set en.uzun = '/ogretmen?sekme=siniflar#siniflar' %}{% endif %}
+  {% if k.rol == 'ogretmen' %}
+    {% if request.url.path.startswith('/ogretmen/sinif/') or (request.url.path == '/ogretmen' and request.query_params.get('sekme') == 'siniflar') %}
+      {% set en.uzun = '/ogretmen?sekme=siniflar#siniflar' %}
+    {% elif not en.uzun and request.url.path.startswith(('/ogretmen/odev', '/ogretmen/duyuru', '/ogretmen/not', '/ogretmen/tahtaya-gonder', '/ogretmen/pdf', '/ogretmen/sinav-hazirla')) %}
+      {% set en.uzun = '/ogretmen/islem' %}
+    {% elif not en.uzun and request.url.path.startswith('/ogretmen/') %}
+      {% set en.uzun = '/ogretmen/daha' %}
+    {% endif %}
+  {% elif k.rol == 'yonetici' %}
+    {% if request.url.path.startswith('/yonetici/kullanici') %}
+      {% set en.uzun = '/yonetici/kullanicilar' %}
+    {% elif not en.uzun and request.url.path.startswith('/yonetici/') %}
+      {% set en.uzun = '/yonetici' %}
+    {% endif %}
+  {% endif %}
   {% for yol, ad, ik in sekmeler %}
   {% set temel = yol if k.rol == 'ogretmen' else yol.split('?')[0] %}
   {% set is_ekle = k.rol == 'ogretmen' and yol == '/ogretmen/islem' %}
   {% if ik == 'nova' %}
-  <a href="{{ yol }}" class="sekme-nova{{ ' aktif' if temel == en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }} aria-label="Nova asistan"><span class="nova-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ ad }}</a>
+  <a href="{{ yol }}" class="sekme-nova{{ ' aktif' if temel == en.uzun }}"{% if temel == en.uzun %} aria-current="page"{% endif %} aria-label="Nova asistan"><span class="nova-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{ ad }}</a>
   {% else %}
-  <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}{{ ' sekme-ekle' if is_ekle and temel != en.uzun }}"{{ ' aria-current="page"' if temel == en.uzun }}{% if is_ekle and request.url.path != '/ogretmen/islem' %} data-sheet-ac="hizli-islem-sheet"{% endif %}>{{ ikon(ik) }}{{ ad }}</a>
+  <a href="{{ yol }}" class="{{ 'aktif' if temel == en.uzun }}{{ ' sekme-ekle' if is_ekle and temel != en.uzun }}"{% if temel == en.uzun %} aria-current="page"{% endif %}{% if is_ekle and request.url.path != '/ogretmen/islem' %} data-sheet-ac="hizli-islem-sheet"{% endif %}>{{ ikon(ik) }}{{ ad }}</a>
   {% endif %}
   {% endfor %}
 </nav>
@@ -194,7 +208,7 @@
 {% endif %}
 {% if k and not k.sifre_degismeli %}<script src="/static/nabiz.js?v=1" defer></script>{% endif %}
 {% if k and push_etkin() %}<script src="/static/push-cikis.js?v=1" defer></script>{% endif %}
-<script src="/static/ui-kabuk.js?v=1" defer></script>
+<script src="/static/ui-kabuk.js?v=2" defer></script>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(function () {});
 </script>
