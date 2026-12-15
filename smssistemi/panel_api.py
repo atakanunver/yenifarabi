@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 import db
+import dogum_sms
 import otomasyon
 import veli_mesaj
 
@@ -195,5 +196,36 @@ def engeli_kaldir(mesaj_id: int):
             )
         conn.commit()
         return {"ok": True, "etkilenen": cur.rowcount}
+    finally:
+        conn.close()
+
+
+def dogum_ogrenci_adlari(conn, bugun) -> list[str]:
+    """Bugün (pazartesi ise hafta sonu da) doğum günü olan ÖĞRENCİLERİN yalnız adları (soyad atılır; sesli anons için).
+    Kural `dogum_sms` ile aynı: 29 Şubat → 28 Şubat, 'Bilinmeyen Sınıf' hariç. Personel/veli dahil değil."""
+    anahtarlar = [a for g in dogum_sms._gunler(bugun) for a in dogum_sms._mm_gg(g)]
+    yer = ",".join("?" * len(anahtarlar))
+    satirlar = conn.execute(
+        "SELECT k.ad_soyad FROM kisiler k JOIN siniflar s ON s.id = k.sinif_id"
+        " WHERE k.tur = 'ogrenci' AND s.ad != ?"
+        f" AND substr(k.dogum_tarihi, 6, 5) IN ({yer}) ORDER BY k.ad_soyad",
+        (dogum_sms._AYRILAN, *anahtarlar),
+    ).fetchall()
+    adlar = []
+    for (ad_soyad,) in satirlar:
+        kelimeler = (ad_soyad or "").split()
+        ad = " ".join(kelimeler[:-1]) if len(kelimeler) > 1 else " ".join(kelimeler)
+        if ad and ad not in adlar:
+            adlar.append(ad)
+    return adlar
+
+
+@router.get("/dogum-bugun", dependencies=[Depends(anahtar_dogrula)])
+def dogum_bugun():
+    """Zil/anons sistemi (bilgehan) 2. ve 4. teneffüste doğum günü anonsu için çeker. Salt okunur."""
+    bugun = otomasyon.bugun_istanbul()
+    conn = db.baglanti()
+    try:
+        return {"tarih": bugun.isoformat(), "isimler": dogum_ogrenci_adlari(conn, bugun)}
     finally:
         conn.close()

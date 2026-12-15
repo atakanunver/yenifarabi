@@ -195,3 +195,48 @@ def test_otomasyon_durum_yalniz_bugunku_sayilar(ortam):
     otomasyon.kural_sil(c, 1)
     c.close()
     assert panel_api.otomasyon_durum()["ilk_ders"] is None  # silinen kural: dashboard kartı "çalışmadı" gösterir
+
+
+def _dogum_kisi(c, ad, tur, sinif, tarih):
+    sid = db.sinif_ekle(c, sinif)
+    c.execute("INSERT INTO kisiler (ad_soyad, tur, sinif_id, dogum_tarihi) VALUES (?, ?, ?, ?)", (ad, tur, sid, tarih))
+    c.commit()
+
+
+def test_dogum_ogrenci_adlari(ortam):
+    from datetime import date
+    c = db.baglanti()
+    _dogum_kisi(c, "Günnaz Pelin Demirhan", "ogrenci", "9-A", "2010-12-15")
+    _dogum_kisi(c, "Ali Veli", "ogrenci", "9-B", "2011-12-15")
+    _dogum_kisi(c, "Ali Veli", "ogrenci", "9-B", "2011-12-15")  # aynı ad bir kez
+    _dogum_kisi(c, "Tek", "ogrenci", "9-A", "2011-12-15")  # tek kelime olduğu gibi
+    _dogum_kisi(c, "Mehmet Hoca", "personel", "Personel", "1980-12-15")  # personel yok
+    _dogum_kisi(c, "Eski Ogrenci", "ogrenci", "Bilinmeyen Sınıf", "2008-12-15")  # ayrılan yok
+    _dogum_kisi(c, "Baska Gun", "ogrenci", "9-A", "2010-12-16")
+    adlar = panel_api.dogum_ogrenci_adlari(c, date(2026, 12, 15))  # salı
+    assert sorted(adlar) == ["Ali", "Günnaz Pelin", "Tek"]
+    assert "Mehmet" not in adlar and "Eski" not in adlar and "Baska" not in adlar
+    c.close()
+
+
+def test_dogum_pazartesi_hafta_sonu_kapsar(ortam):
+    from datetime import date
+    c = db.baglanti()
+    _dogum_kisi(c, "Cumartesi Kisi Soyad", "ogrenci", "9-A", "2010-12-12")
+    _dogum_kisi(c, "Pazar Kisi Soyad", "ogrenci", "9-A", "2010-12-13")
+    assert sorted(panel_api.dogum_ogrenci_adlari(c, date(2026, 12, 14))) == ["Cumartesi Kisi", "Pazar Kisi"]  # pazartesi
+    assert panel_api.dogum_ogrenci_adlari(c, date(2026, 12, 15)) == []  # salı
+    c.close()
+
+
+def test_dogum_29_subat_artik_olmayan_yil(ortam):
+    from datetime import date
+    c = db.baglanti()
+    _dogum_kisi(c, "Artik Cocuk Soyad", "ogrenci", "9-A", "2012-02-29")
+    assert panel_api.dogum_ogrenci_adlari(c, date(2027, 2, 28)) == ["Artik Cocuk"]
+    c.close()
+
+
+def test_dogum_bugun_anahtarsiz_401(ortam):
+    rota = next(r for r in panel_api.router.routes if r.path == "/api/panel/dogum-bugun")
+    assert any(d.call is panel_api.anahtar_dogrula for d in rota.dependant.dependencies)
