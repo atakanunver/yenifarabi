@@ -143,6 +143,15 @@ def _dogrula(baslangic: str, bitis: str, neden_tur: str, neden_metin: str) -> tu
     return bas, bit, metin, gun
 
 
+def cakisma_denetle(conn: sqlite3.Connection, tablo: str, ogrenci_id: int, bas: date, bit: date) -> None:
+    """Aynı öğrencinin reddedilmemiş, tarihleri kesişen talebi varsa reddeder (çift gönderim / tekrar talep)."""
+    if conn.execute(
+        f"SELECT 1 FROM {tablo} WHERE ogrenci_id = ? AND durum != 'reddedildi' AND baslangic <= ? AND bitis >= ?",
+        (ogrenci_id, bit.isoformat(), bas.isoformat()),
+    ).fetchone():
+        raise IzinHatasi("Bu tarihler için öğrencinin zaten bir izin talebi var; durumunu aşağıdaki listeden görebilirsiniz.")
+
+
 def olustur(
     conn: sqlite3.Connection,
     veli_id: int,
@@ -159,6 +168,7 @@ def olustur(
     ).fetchone():
         raise IzinHatasi("Bulunamadı.", 404)
     bas, bit, metin, gun = _dogrula(baslangic, bitis, neden_tur, neden_metin)
+    cakisma_denetle(conn, "izin_talep", ogrenci_id, bas, bit)
     saat_once = (zaman.simdi() - timedelta(hours=1)).strftime(zaman.BICIM)
     if conn.execute(
         "SELECT COUNT(*) FROM izin_talep WHERE veli_id = ? AND olusturma >= ?", (veli_id, saat_once)

@@ -109,9 +109,18 @@ def test_dogrulamalar(istemci, conn, ornek, bildirimler):
 
 def test_saatte_uc_talep(istemci, conn, ornek, bildirimler):
     _oturum(istemci, conn, ornek["veli1"])
-    for _ in range(3):
-        assert _talep(istemci, ornek["ogr1"]).status_code == 303
-    assert _talep(istemci, ornek["ogr1"]).status_code == 429
+    for g in ("2026-11-23", "2026-11-24", "2026-11-25"):
+        assert _talep(istemci, ornek["ogr1"], baslangic=g, bitis=g).status_code == 303
+    assert _talep(istemci, ornek["ogr1"], baslangic="2026-11-26", bitis="2026-11-26").status_code == 429
+
+
+def test_ayni_tarihe_ikinci_talep_reddedilir(istemci, conn, ornek, bildirimler):
+    _oturum(istemci, conn, ornek["veli1"])
+    assert _talep(istemci, ornek["ogr1"]).status_code == 303
+    assert _talep(istemci, ornek["ogr1"]).status_code == 422
+    assert _talep(istemci, ornek["ogr1"], baslangic="2026-11-24", bitis="2026-11-25").status_code == 422
+    assert conn.execute("SELECT COUNT(*) FROM izin_talep").fetchone()[0] == 1
+    assert _talep(istemci, ornek["ogr1"], baslangic="2026-11-25", bitis="2026-11-25").status_code == 303
 
 
 def test_baska_velinin_cocugu_404(istemci, conn, ornek, bildirimler):
