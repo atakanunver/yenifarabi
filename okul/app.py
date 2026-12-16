@@ -9,8 +9,9 @@ import auth
 import db
 import servis_saatleri as servis_saatleri_modul
 import sohbet as sohbet_modul
+import tarama
 from ayarlar import KOK
-from deps import GirisGerekli, SifreDegistirmeli, https_mi, render
+from deps import GirisGerekli, SifreDegistirmeli, https_mi, istemci_ip, render
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -98,6 +99,7 @@ app.include_router(cografya.ogretmen_router)
 async def basliklar(request: Request, call_next):
     yanit = await call_next(request)
     analitik.sayfa_goruntulendi(request, yanit.status_code)
+    tarama.kaydet(istemci_ip(request), yanit.status_code)
     yanit.headers["X-Robots-Tag"] = "noindex, nofollow"
     yanit.headers["X-Content-Type-Options"] = "nosniff"
     # Atlas (/kure, proxy) /ogretmen/atlas sayfasında iframe içinde açılır; diğer her şey çerçevelenemez

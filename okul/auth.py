@@ -2,11 +2,14 @@
 
 import hashlib
 import hmac
+import logging
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
 
 import zaman
+
+log = logging.getLogger("uvicorn.error")
 
 COOKIE_ADI = "okul_oturum"
 OTURUM_OMRU = timedelta(days=365)
@@ -149,6 +152,8 @@ def hata_kaydet(conn: sqlite3.Connection, anahtar: str) -> None:
         (anahtar, sayac, zaman.simdi_str()),
     )
     conn.commit()
+    if anahtar.startswith("ip:"):  # kullanıcı adı anahtarı (u:) yazılmaz: yanlış alana şifre yazılmış olabilir
+        log.warning("giris_hata %s sayac=%d%s", anahtar, sayac, " ENGEL" if sayac == DENEME_ESIK else "")
 
 
 def hatalari_temizle(conn: sqlite3.Connection, anahtar: str) -> None:
