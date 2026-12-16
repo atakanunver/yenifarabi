@@ -1,8 +1,10 @@
 """Web Push: abonelik kuralları, sabit şablon (veri sızmaz), hata yalıtımı, rotalar."""
 
 import json
+import sqlite3
 
 import auth
+import db
 import push
 import pytest
 from ayarlar import AYAR
@@ -73,6 +75,30 @@ def test_gecici_hata_sayac_artirir_esikte_siler_ve_istisna_firlatmaz(conn, yeni_
         assert push.abonelik_sayisi(conn, k) == 1
     push.gonder(conn, [k], "duyuru", gonderici=bozuk)
     assert push.abonelik_sayisi(conn, k) == 0
+
+
+def test_gonderim_yazma_kilidini_aglar_boyunca_tutmaz(conn, yeni_kullanici, etkin):
+    a = _kullanici(conn, yeni_kullanici, kadi="ogr1")
+    b = _kullanici(conn, yeni_kullanici, kadi="ogr2")
+    push.abone_ol(conn, a, UC, "p", "a")
+    push.abone_ol(conn, b, UC + "2", "p", "a")
+    kilit_alinabildi = []
+
+    def gonder_fn(ab, veri):
+        # Ağ gönderimi sürerken başka bir bağlantı yazabilmeli (aksi halde 503 'database is locked').
+        diger = db.baglanti()
+        try:
+            diger.execute("PRAGMA busy_timeout=0")
+            diger.execute("BEGIN IMMEDIATE")
+            diger.rollback()
+            kilit_alinabildi.append(True)
+        except sqlite3.OperationalError:
+            kilit_alinabildi.append(False)
+        finally:
+            diger.close()
+
+    s = push.gonder(conn, [a, b], "duyuru", gonderici=gonder_fn)
+    assert s["gonderilen"] == 2 and kilit_alinabildi == [True, True]
 
 
 def test_basari_hata_sayacini_sifirlar(conn, yeni_kullanici, etkin):

@@ -171,6 +171,7 @@ def gonder(
                     "UPDATE push_abonelik SET son_basari = ?, hata_sayisi = 0 WHERE id = ?",
                     (zaman.simdi_str(), s["id"]),
                 )
+            conn.commit()  # yazma kilidi ağ gönderimleri boyunca tutulmasın (diğer istekler 'database is locked' alır)
         conn.commit()
     except Exception as e:  # noqa: BLE001
         log.warning("push toplu gönderim hatası: %s", type(e).__name__)
