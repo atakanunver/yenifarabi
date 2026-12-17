@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Ayakkabı ve Beden — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>{{ ikon('onay') }} Ayakkabı ve Beden</h1>
+<p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }})</p>
+{% if hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+{% if kaydedildi %}<p class="kart" role="status">{{ ikon('onay', 'kucuk') }} Bilgiler kaydedildi.</p>{% endif %}
+<form class="kart" method="post" action="/veli/olcu">
+  <p class="soluk kucuk">Forma, spor/etkinlik kıyafeti ve ayakkabı ihtiyaçları için güncel ölçüler. Bu bilgileri yalnızca siz ve okul yönetimi görür. İsteğe bağlıdır.</p>
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogr" value="{{ cocuk.id }}">
+  <label for="ayakkabi_no">Güncel ayakkabı numarası</label>
+  <select id="ayakkabi_no" name="ayakkabi_no">
+    <option value="">— Seçilmedi —</option>
+    {% for n in ayakkabi_nolari %}<option value="{{ n }}"{{ ' selected' if olcu and olcu.ayakkabi_no == n }}>{{ n }}</option>{% endfor %}
+  </select>
+  <label for="ust_beden">Üst beden (tişört / forma / mont)</label>
+  <select id="ust_beden" name="ust_beden">
+    <option value="">— Seçilmedi —</option>
+    {% for b in bedenler %}<option value="{{ b }}"{{ ' selected' if olcu and olcu.ust_beden == b }}>{{ b }}</option>{% endfor %}
+  </select>
+  <label for="alt_beden">Alt beden (eşofman / pantolon)</label>
+  <select id="alt_beden" name="alt_beden">
+    <option value="">— Seçilmedi —</option>
+    {% for b in bedenler %}<option value="{{ b }}"{{ ' selected' if olcu and olcu.alt_beden == b }}>{{ b }}</option>{% endfor %}
+  </select>
+  {% if olcu and olcu.guncelleme %}<p class="soluk kucuk">Son güncelleme: {{ olcu.guncelleme[:16].replace('T', ' ') }}</p>{% endif %}
+  <div class="tuslar"><button class="tus tam veli-tus">Kaydet</button></div>
+</form>
+<p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
+{% endblock %}

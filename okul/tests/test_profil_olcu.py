@@ -117,3 +117,35 @@ def test_yonetici_listede_ve_csvde_gorur(istemci, ornek, conn):
     metin = csv_r.content.decode("utf-8-sig")
     assert "Sınıf;Okul No;Ad Soyad;Ayakkabı No;Üst Beden;Alt Beden;Son Güncelleme" in metin
     assert ";43;XL;L;" in metin
+
+
+def giris_veli(c, conn, kid):
+    c.cookies.clear()
+    tok = auth.oturum_ac(conn, kid)
+    c.cookies.set(auth.COOKIE_ADI, tok)
+    return auth.csrf_token(tok)
+
+
+def test_veli_cocugunun_olcusunu_kaydeder(istemci, ornek, conn):
+    csrf = giris_veli(istemci, conn, ornek["veli1"])
+    sayfa = istemci.get(f"/veli/olcu?ogr={ornek['ogr1']}")
+    assert sayfa.status_code == 200 and 'action="/veli/olcu"' in sayfa.text
+    r = istemci.post(
+        "/veli/olcu",
+        data={"csrf": csrf, "ogr": ornek["ogr1"], "ayakkabi_no": "44", "ust_beden": "3XL", "alt_beden": "3xl"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert tuple(_olcu(conn, ornek["ogr1"])) == (44, "3XL", "3XL")
+    assert 'value="44" selected' in istemci.get(f"/veli/olcu?ogr={ornek['ogr1']}&kaydedildi=1").text
+    # geçersiz değer 422, kayıt değişmez
+    r = istemci.post("/veli/olcu", data={"csrf": csrf, "ogr": ornek["ogr1"], "ayakkabi_no": "99"})
+    assert r.status_code == 422 and tuple(_olcu(conn, ornek["ogr1"])) == (44, "3XL", "3XL")
+
+
+def test_veli_baskasinin_cocuguna_yazamaz(istemci, ornek, conn):
+    csrf = giris_veli(istemci, conn, ornek["veli1"])
+    assert istemci.get(f"/veli/olcu?ogr={ornek['ogr2']}").status_code == 404
+    r = istemci.post("/veli/olcu", data={"csrf": csrf, "ogr": ornek["ogr2"], "ayakkabi_no": "40"})
+    assert r.status_code == 404 and _olcu(conn, ornek["ogr2"]) is None
+    assert istemci.post("/veli/olcu", data={"ogr": ornek["ogr1"], "ayakkabi_no": "40"}).status_code >= 400

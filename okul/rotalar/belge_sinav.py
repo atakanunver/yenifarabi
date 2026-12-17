@@ -133,6 +133,44 @@ def iletisim_kaydet(
     return RedirectResponse("/profil?kaydedildi=1", status_code=303)
 
 
+def _olcu_coz(ayakkabi_no: str, ust_beden: str, alt_beden: str):
+    """Form alanlarını doğrular: (ayakkabı, üst, alt, hata) döner; hata None ise değerler geçerlidir."""
+    ayk = None
+    if ayakkabi_no.strip():
+        try:
+            ayk = int(ayakkabi_no.strip())
+        except ValueError:
+            return None, None, None, "Ayakkabı numarası geçersiz."
+        if ayk not in AYAKKABI_NOLARI:
+            return None, None, None, "Ayakkabı numarası 32–50 arasında olmalıdır."
+    ust = ust_beden.strip().upper() or None
+    if ust and ust not in BEDENLER:
+        return None, None, None, "Üst beden seçimi geçersiz."
+    alt = alt_beden.strip().upper() or None
+    if alt and alt not in BEDENLER:
+        return None, None, None, "Alt beden seçimi geçersiz."
+    return ayk, ust, alt, None
+
+
+def _olcu_yaz(conn: sqlite3.Connection, ogrenci_id: int, ayk, ust, alt) -> None:
+    if ayk is None and ust is None and alt is None:
+        conn.execute("DELETE FROM ogrenci_olcu WHERE ogrenci_id = ?", (ogrenci_id,))
+    else:
+        conn.execute(
+            """
+            INSERT INTO ogrenci_olcu (ogrenci_id, ayakkabi_no, ust_beden, alt_beden, guncelleme)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(ogrenci_id) DO UPDATE SET
+                ayakkabi_no = excluded.ayakkabi_no,
+                ust_beden = excluded.ust_beden,
+                alt_beden = excluded.alt_beden,
+                guncelleme = excluded.guncelleme
+            """,
+            (ogrenci_id, ayk, ust, alt, zaman.simdi_str()),
+        )
+    conn.commit()
+
+
 @router.post("/profil/olcu")
 def olcu_kaydet(
     request: Request,
@@ -145,51 +183,63 @@ def olcu_kaydet(
     ogr = conn.execute("SELECT id FROM ogrenci WHERE kullanici_id = ?", (k["id"],)).fetchone()
     if not ogr:
         raise HTTPException(404)
-    ayk = None
-    if ayakkabi_no.strip():
-        try:
-            ayk = int(ayakkabi_no.strip())
-        except ValueError:
-            return render(
-                request,
-                "profil.html",
-                422,
-                **_profil_baglam(conn, k, hata="Ayakkabı numarası geçersiz."),
-            )
-        if ayk not in AYAKKABI_NOLARI:
-            return render(
-                request,
-                "profil.html",
-                422,
-                **_profil_baglam(conn, k, hata="Ayakkabı numarası 32–50 arasında olmalıdır."),
-            )
-    ust = ust_beden.strip().upper() or None
-    if ust and ust not in BEDENLER:
-        return render(
-            request, "profil.html", 422, **_profil_baglam(conn, k, hata="Üst beden seçimi geçersiz.")
-        )
-    alt = alt_beden.strip().upper() or None
-    if alt and alt not in BEDENLER:
-        return render(
-            request, "profil.html", 422, **_profil_baglam(conn, k, hata="Alt beden seçimi geçersiz.")
-        )
-    if ayk is None and ust is None and alt is None:
-        conn.execute("DELETE FROM ogrenci_olcu WHERE ogrenci_id = ?", (ogr["id"],))
-    else:
-        conn.execute(
-            """
-            INSERT INTO ogrenci_olcu (ogrenci_id, ayakkabi_no, ust_beden, alt_beden, guncelleme)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(ogrenci_id) DO UPDATE SET
-                ayakkabi_no = excluded.ayakkabi_no,
-                ust_beden = excluded.ust_beden,
-                alt_beden = excluded.alt_beden,
-                guncelleme = excluded.guncelleme
-            """,
-            (ogr["id"], ayk, ust, alt, zaman.simdi_str()),
-        )
-    conn.commit()
+    ayk, ust, alt, hata = _olcu_coz(ayakkabi_no, ust_beden, alt_beden)
+    if hata:
+        return render(request, "profil.html", 422, **_profil_baglam(conn, k, hata=hata))
+    _olcu_yaz(conn, ogr["id"], ayk, ust, alt)
     return RedirectResponse("/profil?olcu_kaydedildi=1", status_code=303)
+
+
+def _veli_olcu_sayfa(request, conn, k, cocuklar, c, kod=200, **ek):
+    r = conn.execute(
+        "SELECT ayakkabi_no, ust_beden, alt_beden, guncelleme FROM ogrenci_olcu WHERE ogrenci_id = ?",
+        (c["id"],),
+    ).fetchone()
+    return render(
+        request,
+        "veli/olcu.html",
+        kod,
+        cocuklar=cocuklar,
+        cocuk=c,
+        olcu=r,
+        ayakkabi_nolari=AYAKKABI_NOLARI,
+        bedenler=BEDENLER,
+        **ek,
+    )
+
+
+@router.get("/veli/olcu")
+def veli_olcu(
+    request: Request,
+    ogr: int | None = None,
+    kaydedildi: str = "",
+    k=Depends(rol("veli")),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    cocuklar, c = _cocuk(request, conn, k, ogr, "veli_olcu")
+    if c is None:
+        raise HTTPException(404)
+    return _veli_olcu_sayfa(request, conn, k, cocuklar, c, kaydedildi=kaydedildi == "1")
+
+
+@router.post("/veli/olcu")
+def veli_olcu_kaydet(
+    request: Request,
+    ogr: int = Form(...),
+    ayakkabi_no: str = Form(""),
+    ust_beden: str = Form(""),
+    alt_beden: str = Form(""),
+    k=Depends(rol("veli", post=True)),
+    conn: sqlite3.Connection = Depends(db_conn),
+):
+    cocuklar, c = _cocuk(request, conn, k, ogr, "veli_olcu_kaydet")
+    if c is None:
+        raise HTTPException(404)
+    ayk, ust, alt, hata = _olcu_coz(ayakkabi_no, ust_beden, alt_beden)
+    if hata:
+        return _veli_olcu_sayfa(request, conn, k, cocuklar, c, 422, hata=hata)
+    _olcu_yaz(conn, c["id"], ayk, ust, alt)
+    return RedirectResponse(f"/veli/olcu?ogr={c['id']}&kaydedildi=1", status_code=303)
 
 
 @router.post("/profil/foto")
