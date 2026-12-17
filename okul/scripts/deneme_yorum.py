@@ -1,17 +1,23 @@
-"""Deneme karnelerine Gemini (bulut) ile KİMLİKSİZ yorum yazar: öğrenci analiz/tavsiye, şube ve okul yorumu.
+"""Deneme karnelerine yapay zekâ ile KİMLİKSİZ yorum yazar: öğrenci analiz/tavsiye, şube ve okul yorumu.
 
 Kullanım (okul/ dizininden):
     venv/bin/python scripts/deneme_yorum.py "<deneme adı>" [--kuru]
-Anahtar: GEMINI_API_KEY ortam değişkeni, yoksa tahtaların kullandığı server/config/api_keys_tahta_ortak.json::gemini_api_keys
-(kodla okunur, hiçbir yere yazılmaz/basılmaz; kota hatasında sıradaki anahtar denenir).
-KVKK: Gemini'ye ad, okul no, şube adı ve öğrenciler arası karşılaştırma GİTMEZ; yalnız bir öğrencinin ders netleri/kazanım
+Sağlayıcı önceliği:
+  1) GEMINI_API_KEY ortam değişkeni ya da server/config/api_keys_tahta_ortak.json::gemini_api_keys doluysa Gemini
+     (kota/anahtar hatasında sıradaki anahtar denenir; yine yanıt alınamazsa CLIProxyAPI'ye düşer).
+  2) Gemini anahtarı yoksa doğrudan Farabi CLIProxyAPI (http://127.0.0.1:8317/v1/chat/completions, model `farabi-hafif`;
+     anahtar: CLIPROXY_API_KEY ortam değişkeni ya da tahtayoklama/dashboard/config/cliproxy.json::anahtar).
+     CLIPROXY_URL ve CLIPROXY_MODEL ortam değişkenleriyle ezilebilir.
+Anahtarlar kodla okunur, hiçbir yere yazılmaz/basılmaz.
+KVKK: Dış servise ad, okul no, şube adı ve öğrenciler arası karşılaştırma GİTMEZ; yalnız bir öğrencinin ders netleri/kazanım
 sayıları (öğrenci yorumu) ya da grup ortalamaları (şube/okul yorumu, ≥5 katılımcı). Yalnız BOŞ olanlar üretilir
-(idempotent); Gemini hatasında satır boş kalır, betik devam eder, yeniden çalıştırılabilir. Yükleme (deneme_yukle.py)
+(idempotent); hata olursa satır boş kalır, betik devam eder, yeniden çalıştırılabilir. Yükleme (deneme_yukle.py)
 analiz/tavsiye'yi ezer: yorumları EN SON üret.
 """
 
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -26,8 +32,11 @@ import denemeler
 
 MODEL = "gemini-3.5-flash-lite"
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
+CLIPROXY_MODEL = "farabi-hafif"
+CLIPROXY_URL = "http://127.0.0.1:8317/v1/chat/completions"
 ZAYIF_AZAMI = 10
 TAHTA_ANAHTARLARI = Path(__file__).resolve().parents[2] / "server" / "config" / "api_keys_tahta_ortak.json"
+CLIPROXY_AYAR = Path(__file__).resolve().parents[2] / "tahtayoklama" / "dashboard" / "config" / "cliproxy.json"
 
 SISTEM = (
     "Sen bir lisede deneme sınavı sonuçlarını yorumlayan deneyimli bir ölçme-değerlendirme uzmanı ve öğrenci koçusun. "
@@ -95,8 +104,14 @@ def okul_istemi(ozet: dict) -> str:
 
 
 def yanit_ayristir(metin: str) -> dict | None:
+    if not isinstance(metin, str):
+        return None
+    temiz = metin.strip()
+    if temiz.startswith("```"):
+        temiz = re.sub(r"^```(?:json)?\s*", "", temiz)
+        temiz = re.sub(r"\s*```$", "", temiz)
     try:
-        d = json.loads(metin)
+        d = json.loads(temiz)
     except (TypeError, ValueError):
         return None
     return d if isinstance(d, dict) and all(isinstance(v, str) for v in d.values()) and d else None
@@ -111,6 +126,23 @@ def anahtarlar(ortam: str | None, dosya: Path) -> list[str]:
     except (OSError, ValueError, AttributeError):
         return []
     return [k for k in liste if isinstance(k, str) and k] if isinstance(liste, list) else []
+
+
+def cliproxy_anahtar(ortam: str | None, dosya: Path) -> str:
+    """Önce CLIPROXY_API_KEY ortam değişkeni, sonra cliproxy.json::anahtar; yoksa boş metin."""
+    if ortam and ortam.strip():
+        return ortam.strip()
+    try:
+        veri = json.loads(dosya.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(veri, dict):
+        return ""
+    for alan in ("anahtar", "api_key"):
+        deger = veri.get(alan)
+        if isinstance(deger, str) and deger.strip():
+            return deger.strip()
+    return ""
 
 
 def gemini(istem: str) -> dict | None:
@@ -152,6 +184,63 @@ def gemini(istem: str) -> dict | None:
         time.sleep(2 * (deneme + 1))
         deneme += 1
     print("Gemini yanıt vermedi", file=sys.stderr)
+    return None
+
+
+def cliproxy(istem: str) -> dict | None:
+    """Farabi CLIProxyAPI (OpenAI uyumlu) üzerinden kimliksiz JSON yorum üretir."""
+    anahtar = cliproxy_anahtar(os.environ.get("CLIPROXY_API_KEY"), CLIPROXY_AYAR)
+    if not anahtar:
+        print("CLIProxyAPI anahtarı bulunamadı", file=sys.stderr)
+        return None
+    url = (os.environ.get("CLIPROXY_URL") or CLIPROXY_URL).strip()
+    model = (os.environ.get("CLIPROXY_MODEL") or CLIPROXY_MODEL).strip()
+    govde = json.dumps(
+        {
+            "model": model,
+            "temperature": 0.3,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": SISTEM},
+                {"role": "user", "content": istem},
+            ],
+        }
+    ).encode("utf-8")
+    for deneme in range(3):
+        try:
+            istek = urllib.request.Request(
+                url,
+                govde,
+                {"Content-Type": "application/json", "Authorization": f"Bearer {anahtar}"},
+            )
+            with urllib.request.urlopen(istek, timeout=90) as r:
+                veri = json.load(r)
+            metin = veri["choices"][0]["message"]["content"]
+            sonuc = yanit_ayristir(metin)
+            if sonuc is not None:
+                return sonuc
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503):
+                print(f"CLIProxyAPI HTTP {e.code}", file=sys.stderr)
+                return None
+        except (urllib.error.URLError, TimeoutError, KeyError, IndexError, TypeError, ValueError):
+            pass
+        time.sleep(2 * (deneme + 1))
+    print("CLIProxyAPI yanıt vermedi", file=sys.stderr)
+    return None
+
+
+def yorum_cagri(istem: str) -> dict | None:
+    """Gemini anahtarı varsa önce Gemini, yoksa (veya başarısızsa) CLIProxyAPI kullanır."""
+    gemini_var = bool(anahtarlar(os.environ.get("GEMINI_API_KEY"), TAHTA_ANAHTARLARI))
+    cliproxy_var = bool(cliproxy_anahtar(os.environ.get("CLIPROXY_API_KEY"), CLIPROXY_AYAR))
+    if gemini_var:
+        sonuc = gemini(istem)
+        if sonuc is not None or not cliproxy_var:
+            return sonuc
+    if cliproxy_var:
+        return cliproxy(istem)
+    print("Gemini veya CLIProxyAPI anahtarı bulunamadı", file=sys.stderr)
     return None
 
 
@@ -212,7 +301,7 @@ def main(argv: list[str]) -> int:
         if d is None:
             print("Deneme bulunamadı.", file=sys.stderr)
             return 1
-        s = uret(conn, d["id"], gemini, kuru=kuru)
+        s = uret(conn, d["id"], yorum_cagri, kuru=kuru)
     finally:
         conn.close()
     print(f"{'[KURU] ' if kuru else ''}üretilen: öğrenci={s['ogrenci']} sınıf={s['sinif']} okul={s['okul']} hata={s['hata']}")

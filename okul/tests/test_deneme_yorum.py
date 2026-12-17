@@ -132,3 +132,88 @@ def test_gemini_gecersiz_anahtarda_siradakine_gecer(tmp_path, monkeypatch):
     monkeypatch.setattr(y.urllib.request, "urlopen", sahte_urlopen)
     assert y.gemini("istem") == {"yorum": "tamam"}
     assert denenen == ["bozuk", "yetkisiz", "iyi"]
+
+
+def test_yanit_ayristir_kod_blogu_icindeki_json():
+    metin = '```json\n{"analiz": "a", "tavsiye": "b"}\n```'
+    assert y.yanit_ayristir(metin) == {"analiz": "a", "tavsiye": "b"}
+
+
+def test_cliproxy_anahtar_ortam_ve_dosya(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"anahtar": "dosya-key"}), encoding="utf-8")
+    assert y.cliproxy_anahtar("env-key", f) == "env-key"
+    assert y.cliproxy_anahtar(None, f) == "dosya-key"
+    f.write_text(json.dumps({"api_key": "yedek-key"}), encoding="utf-8")
+    assert y.cliproxy_anahtar(None, f) == "yedek-key"
+    assert y.cliproxy_anahtar(None, tmp_path / "yok.json") == ""
+    f.write_text("bozuk", encoding="utf-8")
+    assert y.cliproxy_anahtar(None, f) == ""
+
+
+def test_cliproxy_basarili_ve_401_tekrar_etmez(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"anahtar": "gizli-test"}), encoding="utf-8")
+    monkeypatch.setattr(y, "CLIPROXY_AYAR", f)
+    monkeypatch.delenv("CLIPROXY_API_KEY", raising=False)
+    monkeypatch.delenv("CLIPROXY_URL", raising=False)
+    monkeypatch.delenv("CLIPROXY_MODEL", raising=False)
+    monkeypatch.setattr(y.time, "sleep", lambda s: None)
+
+    gorulen = {}
+
+    def sahte_ok(istek, timeout):
+        gorulen["url"] = istek.full_url
+        gorulen["auth"] = istek.get_header("Authorization")
+        gorulen["govde"] = json.loads(istek.data.decode("utf-8"))
+        icerik = '```json\n{"yorum": "cliproxy tamam"}\n```'
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": icerik}}]}).encode())
+
+    monkeypatch.setattr(y.urllib.request, "urlopen", sahte_ok)
+    assert y.cliproxy("deneme istemi") == {"yorum": "cliproxy tamam"}
+    assert gorulen["url"] == y.CLIPROXY_URL
+    assert gorulen["auth"] == "Bearer gizli-test"
+    assert gorulen["govde"]["model"] == y.CLIPROXY_MODEL
+    assert gorulen["govde"]["messages"][0]["role"] == "system"
+
+    cagri_say = 0
+
+    def sahte_401(istek, timeout):
+        nonlocal cagri_say
+        cagri_say += 1
+        raise urllib.error.HTTPError(istek.full_url, 401, "", {}, io.BytesIO(b"{}"))
+
+    monkeypatch.setattr(y.urllib.request, "urlopen", sahte_401)
+    assert y.cliproxy("deneme istemi") is None
+    assert cagri_say == 1
+
+
+def test_yorum_cagri_gemini_yoksa_cliproxy_kullanir(tmp_path, monkeypatch):
+    g = tmp_path / "g.json"
+    g.write_text(json.dumps({"gemini_api_keys": []}), encoding="utf-8")
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps({"anahtar": "cp-key"}), encoding="utf-8")
+    monkeypatch.setattr(y, "TAHTA_ANAHTARLARI", g)
+    monkeypatch.setattr(y, "CLIPROXY_AYAR", c)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("CLIPROXY_API_KEY", raising=False)
+    monkeypatch.setattr(y, "gemini", lambda i: pytest.fail("gemini çağrılmamalı"))
+    monkeypatch.setattr(y, "cliproxy", lambda i: {"yorum": "cp"})
+    assert y.yorum_cagri("istem") == {"yorum": "cp"}
+
+
+def test_yorum_cagri_gemini_basarisizsa_cliproxy_yedekler(tmp_path, monkeypatch):
+    g = tmp_path / "g.json"
+    g.write_text(json.dumps({"gemini_api_keys": ["k1"]}), encoding="utf-8")
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps({"anahtar": "cp-key"}), encoding="utf-8")
+    monkeypatch.setattr(y, "TAHTA_ANAHTARLARI", g)
+    monkeypatch.setattr(y, "CLIPROXY_AYAR", c)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("CLIPROXY_API_KEY", raising=False)
+    monkeypatch.setattr(y, "gemini", lambda i: None)
+    monkeypatch.setattr(y, "cliproxy", lambda i: {"yorum": "yedek"})
+    assert y.yorum_cagri("istem") == {"yorum": "yedek"}
