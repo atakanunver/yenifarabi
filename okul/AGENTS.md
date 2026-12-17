@@ -32,6 +32,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `deps.py` | Ortak bağımlılıklar (`db_conn`, `mevcut_kullanici`, `rol(*roller)`, `render()`, CSRF doğrulaması) |
 | `db.py` | SQLite şema tanımları ve versiyonlu göç listesi (`GOCLER`, `PRAGMA user_version`) |
 | `ayarlar.py` | Genel yapılandırma ve ortam değişkenleri (`AYAR`) |
+| `rotalar/belge_sinav.py` | `/profil` (vesikalık, iletişim, tema), öğrenci ve veli ayakkabı/beden ölçü formu (`/profil/olcu`, `/veli/olcu`), yıllık plan, sınav takvimi |
 | `rotalar/*.py` | Uç nokta modülleri (ince katman; iş mantığı kök modüllerde tutulur) |
 | `maraton.py` | Soru Maratonu iş mantığı (bireysel soru çözme, tekrar engeli) |
 | `arena.py` | Bilgi Arenası: Günlük 5 soruluk görev, XP defteri (`bilgi_xp`), seviye ve rozetler |

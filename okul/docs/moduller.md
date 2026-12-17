@@ -53,9 +53,10 @@
 - Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
 
-## Öğrenci ayakkabı/beden ölçüleri (2026-12-14, V59)
+## Öğrenci ayakkabı/beden ölçüleri (2026-12-14, V59; veli yolu 2026-12-17)
 - Tablo `ogrenci_olcu` (`ogrenci_id` PK `ON DELETE CASCADE`, `ayakkabi_no` 32–50, `ust_beden`/`alt_beden` `XS..3XL`, `guncelleme`).
 - Öğrenci `/profil` sayfasında (`POST /profil/olcu`, CSRF + yalnız `ogrenci`) kendi ölçülerini kaydeder veya tüm alanları boş göndererek siler; öğretmen/yönetici profilinde form gizlidir (POST 404).
+- Veli çocuğu adına `GET/POST /veli/olcu?ogr=<id>` ile aynı satırı yazar (`yetki.veli_cocuklari` dışı 404, CSRF; veli ana sayfasında "Ayakkabı ve Beden" satırı). Doğrulama/yazma `rotalar/belge_sinav.py::_olcu_coz`/`_olcu_yaz` ortak yardımcılarındadır; veli ve öğrenci aynı satırı ezer (son yazan geçerli).
 - Yönetici `/yonetici/kullanicilar` listesinde satır içi görür ve `GET /yonetici/olculer.csv` ile tüm aktif öğrencilerin ölçülerini UTF-8 BOM + `;` ayraçlı CSV olarak indirir (formül enjeksiyonu korumalı).
 
 ## MEBİ Denemeleri (2026-12-15, V61)
