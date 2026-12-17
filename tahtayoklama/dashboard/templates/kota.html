@@ -1,0 +1,107 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Kota — Yoklama ve Yönetim Paneli{% endblock %}
+{% block baslik %}İnternet ve SMS kotası{% endblock %}
+
+{% block ust_sag %}
+<span id="son-guncelleme-durum" class="zaman-yazi"></span>
+<button type="button" class="dugme dugme-ikincil" id="yenile-dugme" title="Şimdi yenile">
+  <svg class="ikon"><use href="#ik-yenile"/></svg> Yenile
+</button>
+{% endblock %}
+
+{% block icerik %}
+<p class="ipucu" id="donem">Fatura dönemi her ayın 22'si başlar.</p>
+
+<h2 class="bolum-basligi">4G hat (Müdür PC Wi-Fi, Vodafone)</h2>
+<div class="ozet-serit alt-bosluk" id="dort-g">
+  <div class="ozet-kutu"><span class="ozet-etiket">Okunuyor…</span></div>
+</div>
+<table class="tablo tablo-sik alt-bosluk">
+  <thead><tr><th>4G'yi kim kullandı</th><th>İndirme</th><th>Yükleme</th><th>Toplam</th></tr></thead>
+  <tbody id="dagilim"></tbody>
+</table>
+
+<h2 class="bolum-basligi">Kablolu MEB hattı</h2>
+<div class="ozet-serit alt-bosluk" id="kablolu">
+  <div class="ozet-kutu"><span class="ozet-etiket">Okunuyor…</span></div>
+</div>
+
+<p class="ipucu">4G toplamı modemin kendi sayacıdır (modeme bağlı tüm cihazlar). Proxy satırları Müdür PC
+   proxy kaydından gelir; "proxy dışı" satırı Müdür PC'nin kendi trafiği ile modemin Wi-Fi'sine bağlanan
+   telefon ve dizüstü bilgisayarlardır. Farabi kablolu sayacı yalnız internete giden trafiği sayar (LAN hariç).
+   Müdür PC Ethernet sayacı LAN trafiğini de içerir. Kablolu sayaçlar ölçüm başlangıcından itibaren sayar.
+   SMS adedi mesaj sayısıdır; uzun ya da Türkçe karakterli mesajları operatör birden çok SMS sayabilir.</p>
+{% endblock %}
+
+{% block script %}
+<script>
+const $ = id => document.getElementById(id);
+
+function kutu(etiket, deger, alt) {
+  const k = document.createElement('div');
+  k.className = 'ozet-kutu';
+  const e = document.createElement('span'); e.className = 'ozet-etiket'; e.textContent = etiket;
+  const s = document.createElement('strong'); s.textContent = deger;
+  k.append(e, s);
+  if (alt) { const a = document.createElement('span'); a.className = 'ozet-alt'; a.textContent = alt; k.append(a); }
+  return k;
+}
+
+const gb = b => b == null ? '—' : (b / 1e9).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' GB';
+const sayi = n => n.toLocaleString('tr-TR');
+const tarih = iso => iso ? new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '?';
+
+function cift(etiket, ciftDeger, baslangic, not) {
+  if (!ciftDeger) return kutu(etiket, '—', 'Sayaç okunamadı');
+  const [gelen, giden] = ciftDeger;
+  return kutu(etiket, gb(gelen + giden), `İndirme ${gb(gelen)} · Yükleme ${gb(giden)} · ${tarih(baslangic)}'den beri${not ? ' · ' + not : ''}`);
+}
+
+function satir(ad, gelen, giden) {
+  const tr = document.createElement('tr');
+  for (const v of [ad, gb(gelen), gb(giden), gb(gelen + giden)]) {
+    const td = document.createElement('td'); td.textContent = v; tr.append(td);
+  }
+  return tr;
+}
+
+async function yukle(yenile) {
+  $('son-guncelleme-durum').textContent = 'Okunuyor…';
+  try {
+    const r = await fetch('/api/kota' + (yenile ? '?yenile=1' : ''));
+    if (r.status === 401) { location = '/giris'; return; }
+    const v = await r.json();
+    $('donem').textContent = `Dönem: ${v.donem_bas} – ${v.donem_bit} (kalan ${v.kalan_gun} gün). Fatura dönemi her ayın 22'si başlar.`;
+    const i = v.internet, s = v.sms, m = v.mudur || {}, f = v.farabi || {};
+
+    $('dort-g').replaceChildren(
+      i.hata ? kutu('4G toplam', '—', i.hata) : kutu('4G toplam', gb(i.toplam), `İndirme ${gb(i.indirme)} · Yükleme ${gb(i.yukleme)}`),
+      kutu('Giden SMS', sayi(s.giden), s.hatali ? `${s.hatali} hatalı (sayılmadı)` : null),
+      kutu('Gelen SMS', sayi(s.gelen)),
+      cift('Müdür PC Wi-Fi', m.wifi, m.baslangic, 'proxy dahil')
+    );
+
+    const govde = $('dagilim'); govde.replaceChildren();
+    let pg = 0, pc = 0;
+    for (const p of v.proxy || []) {
+      if (p.gelen + p.giden < 1e6) continue;
+      govde.append(satir(p.ad + ' (proxy)', p.gelen, p.giden));
+      pg += p.gelen; pc += p.giden;
+    }
+    if (!i.hata) govde.append(satir('Proxy dışı: Müdür PC kendisi + modeme bağlı diğer cihazlar', Math.max(0, i.indirme - pg), Math.max(0, i.yukleme - pc)));
+
+    $('kablolu').replaceChildren(
+      f.hata ? kutu('Farabi internet', '—', f.hata) : cift('Farabi internet', f.kablolu, f.baslangic),
+      m.hata ? kutu('Müdür PC Ethernet', '—', m.hata) : cift('Müdür PC Ethernet', m.kablolu, m.baslangic, 'LAN dahil')
+    );
+    $('son-guncelleme-durum').textContent = 'Son okuma ' + v.okunma;
+  } catch (e) {
+    $('son-guncelleme-durum').textContent = 'Okunamadı';
+  }
+}
+
+$('yenile-dugme').addEventListener('click', () => yukle(true));
+yukle(false);
+setInterval(() => yukle(false), 60000);
+</script>
+{% endblock %}

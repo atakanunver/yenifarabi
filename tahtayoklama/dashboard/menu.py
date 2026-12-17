@@ -131,6 +131,7 @@ ALANLAR: list[dict] = [
             {"ad": "Servis yönetimi", "href": "/servisler", "ikon": "sunucu"},
             {"ad": "Zamanlanmış görevler", "href": "/zamanlanmis-gorevler", "ikon": "saat"},
             {"ad": "Sunucular", "href": "/sunucular", "ikon": "katman"},
+            {"ad": "Kota (internet, SMS)", "href": "/kota", "ikon": "grafik"},
             {"ad": "Pano paneli", "href": "/panel-git/pano", "ikon": "tahta", "yeni_sekme": True},
             {"ad": "Kiosk paneli", "href": "/panel-git/kiosk", "ikon": "sunucu", "yeni_sekme": True},
             {"ad": "Bilgehan paneli", "href": "/panel-git/bilgehan", "ikon": "sunucu", "yeni_sekme": True},

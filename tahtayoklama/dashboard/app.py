@@ -42,6 +42,7 @@ import sistem_durumu
 import ssh_istemci
 import tahta_saglik
 import sunucular
+import kota
 import tahta_api
 import tahta_dosya
 import acil
@@ -181,6 +182,7 @@ app.include_router(uzaktan_yonetim.router)
 app.include_router(ajan_api.router)
 app.include_router(okul_bilgisi.router)
 app.include_router(sunucular.router)
+app.include_router(kota.router)
 app.include_router(tahta_api.router)
 app.include_router(tahta_dosya.router)
 app.include_router(kazanim_rapor.router)
