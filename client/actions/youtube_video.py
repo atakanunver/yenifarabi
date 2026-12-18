@@ -266,7 +266,7 @@ def _scrape_trending(region: str = "TR", max_results: int = 8) -> list[dict]:
         return []
 
 def _handle_play(parameters: dict, player) -> str:
-    query = parameters.get("query", "").strip()
+    query = (parameters.get("query") or "").strip()
     if not query:
         return "Ne izlemek istediğinizi söyler misiniz, efendim."
 
@@ -403,7 +403,7 @@ def youtube_video(
     speak=None,
 ) -> str:
     params = parameters or {}
-    action = params.get("action", "play").lower().strip()
+    action = (params.get("action") or "play").lower().strip()
 
     if player:
         player.write_log(f"[YouTube] İşlem: {action}")

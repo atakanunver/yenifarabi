@@ -80,8 +80,8 @@ def cal(yol: Path) -> bool:
                 return True
             except (subprocess.SubprocessError, OSError) as e:
                 log.warning("ses calinamadi (%s): %r", komut[0], e)
-                return False
-    log.warning("ses calar bulunamadi (paplay/aplay/ffplay)")
+                continue  # bu çalar bozuk olabilir; sıradaki yedeği dene
+    log.warning("ses calinamadi (paplay/aplay/ffplay)")
     return False
 
 

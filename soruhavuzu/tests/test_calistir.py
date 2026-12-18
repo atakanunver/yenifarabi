@@ -127,3 +127,28 @@ def test_isaretle_yazilamazsa_uretimi_durdurmaz(tmp_path, monkeypatch):
     engel.write_text("x", encoding="utf-8")  # üst dizin bir dosya: mkdir başarısız olur
     monkeypatch.setattr(calistir, "DURUM_DOSYASI", engel / "uret_durum.json")
     calistir._isaretle({"id": 1, "sinif": 9, "ders": "fizik", "hafta": 1}, "kaynak_yok", 0)
+
+
+def test_sik_karistir_bes_sik_ve_yuksek_dogru_index():
+    """5 şıklı soru (dogru_index=4) sayacı taşırırmalı: canlı şema dogru_index < 8'e izin veriyor."""
+
+    class SahteCur:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, par=None):
+            pass
+
+        def fetchall(self):
+            return [(1, "soru", ["a", "b", "c", "d", "e"], 4)]
+
+    class SahteConn:
+        def cursor(self, **kw):
+            return SahteCur()
+
+    s = calistir.sik_karistir(SahteConn(), kuru=True)
+    assert s["toplam"] == 1
+    assert s["once"][4] == 1

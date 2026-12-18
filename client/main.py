@@ -1266,7 +1266,7 @@ class FarabiLive:
                 result = r or "Done."
                 # Mirror substantial results to the on-screen content panel
                 if r and len(r) > 120:
-                    mode  = args.get("mode", "search").upper()
+                    mode  = (args.get("mode") or "search").upper()
                     query = args.get("query") or ", ".join(args.get("items", []))
                     label = f"{mode} — {query[:38]}" if query else mode
                     self.ui.show_content(label, r)
@@ -1274,8 +1274,8 @@ class FarabiLive:
             elif name == "youtube_video":
                 r = await self._isci(name, lambda: youtube_video(parameters=args, response=None, player=self.ui))
                 result = r or "Done."
-                action = args.get("action", "play").lower().strip()
-                if action == "play" and args.get("query", "").strip():
+                action = (args.get("action") or "play").lower().strip()
+                if action == "play" and (args.get("query") or "").strip():
                     self._video_icin_duraklat()
                     result += (
                         " Mikrofon kapatıldı ve ders duraklatıldı — video oynarken "
@@ -1286,7 +1286,7 @@ class FarabiLive:
             elif name == "eba":
                 r = await self._isci(name, lambda: eba(parameters=args, response=None, player=self.ui))
                 result = r or "Done."
-                action = args.get("action", "video").lower().strip()
+                action = (args.get("action") or "video").lower().strip()
                 if action == "video":
                     self._video_icin_duraklat()
                     result += (

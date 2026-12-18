@@ -312,7 +312,7 @@ def sik_karistir(conn, kuru: bool = False) -> dict:
             "WHERE durum IN ('uretildi','onayli','askida') ORDER BY id"
         )
         satirlar = cur.fetchall()
-    once, sonra, degisen = [0] * 4, [0] * 4, []
+    once, sonra, degisen = [0] * 8, [0] * 8, []  # şema dogru_index < 8'e izin veriyor (5 şıklı sorular)
     for sid, soru, sec, di in satirlar:
         yeni, yeni_di = sik.kanonik_sira(soru, sec, di)
         once[di] += 1

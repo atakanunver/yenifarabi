@@ -110,9 +110,10 @@ def hedef_isle(h, ayar: dict, gizli: dict | None, farabi_conn, havuz_conn, kuru:
     except Exception:
         log.exception("%s %s: soru anlık görüntüsü üretilemedi", h.sinif, h.ders)
         goruntu = None
-    if not kayit.kaydet(havuz_conn, h.sinif, h.ders, h.hafta, "\n".join(h.kazanimlar), idler, form, xlsx, sorular=goruntu):
+    if kayit.kaydet(havuz_conn, h.sinif, h.ders, h.hafta, "\n".join(h.kazanimlar), idler, form, xlsx, sorular=goruntu):
+        kayit.kullanim_artir(havuz_conn, idler)
+    else:
         log.warning("%s %s: kayıt çakıştı (başka süreç yazmış)", h.sinif, h.ders)
-    kayit.kullanim_artir(havuz_conn, idler)
     return kayit.var_mi(havuz_conn, h.sinif, h.ders, h.hafta)
 
 

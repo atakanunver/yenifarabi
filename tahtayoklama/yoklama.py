@@ -205,9 +205,15 @@ def _roster_yukle(sinif: str) -> list[dict]:
 
 
 def _zil_yukle() -> dict:
+    # Diğer yükleyicilerle aynı fail-safe: bozuk/eksik zil.json pencere
+    # açılmadan çökertmemeli — yoklama her koşulda açılmalı (Kural 2).
     if not ZIL_DOSYASI.exists():
         return {"dersler": []}
-    return json.loads(ZIL_DOSYASI.read_text(encoding="utf-8"))
+    try:
+        veri = json.loads(ZIL_DOSYASI.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"dersler": []}
+    return veri if isinstance(veri, dict) and isinstance(veri.get("dersler"), list) else {"dersler": []}
 
 
 def _ders_programi_yukle() -> dict:
@@ -1083,7 +1089,12 @@ class YoklamaPenceresi(QWidget):
             "durumlar": {str(k.no): k.durum for k in self._kartlar},
         }
         yol = _kayit_yolu(sinif, self._aktif_ders_no, tarih)
-        yol.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Atomik yaz (tahta_istemci.atomik_yaz kalıbı): yarıda kesilen yazma
+        # bozuk kayıt bırakmasın — bozuk dosya istemciye hiç gitmez
+        # (json.loads ValueError → continue), öğretmen "kaydedildi" sanır.
+        gecici = yol.with_name(yol.name + ".tmp")
+        gecici.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+        gecici.replace(yol)
         QMessageBox.information(self, "Kaydedildi", f"Yoklama kaydedildi:\n{yol.name}")
 
 

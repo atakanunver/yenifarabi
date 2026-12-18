@@ -37,6 +37,8 @@ def gonderilen(monkeypatch):
 
     def sahte(ayarlar, kisiler, kaydet, durdur_bayragi, bekleme_sn):
         for isim, tel, mesaj in kisiler:
+            # Gerçek toplu_gonder, callback'i alt-bilgi eklenmiş mesajla çağırır.
+            mesaj = sms_gonderici._alt_bilgi_ekle(mesaj)
             liste.append((tel, mesaj))
             kaydet(isim, tel, mesaj, "gonderildi", None)
 

@@ -295,6 +295,25 @@ def test_uygun_adaylar_esik_alti_atilir():
     assert [a.get("benzerlik") for a in calistir.uygun_adaylar(adaylar, {"min_benzerlik": 0.52})] == [0.60, 0.52]
 
 
+def test_cakismada_kullanim_artirilmaz(monkeypatch):
+    """UNIQUE çakışmasında (kaydet False) kullanım sayacı artırılmamalı — başka süreç zaten artırmıştır."""
+    h = hedef.Hedef("9-A", 9, "kimya", "kimya", 4, ["Kazanım"], date(2026, 10, 6))
+    monkeypatch.setattr(calistir.kayit, "var_mi", lambda *a: None)
+    monkeypatch.setattr(calistir.secici, "adaylar", lambda *a, **k: [_aday(i) for i in range(30)])
+    monkeypatch.setattr(calistir.agy_secim, "sec", lambda *a, **k: [])
+    monkeypatch.setattr(calistir.cikti, "dosya_tabani", lambda *a: "/tmp/x")
+    monkeypatch.setattr(calistir.cikti, "excel_yaz", lambda *a: "/tmp/x.xlsx")
+    monkeypatch.setattr(calistir.cikti, "word_yaz", lambda *a: None)
+    monkeypatch.setattr(calistir.google_form, "form_olustur", lambda *a, **k: {"form_id": "f"})
+    monkeypatch.setattr(calistir.anlik, "olustur", lambda s, k, **kw: s)
+    artirilan = []
+    monkeypatch.setattr(calistir.kayit, "kaydet", lambda *a, **k: False)  # çakışma
+    monkeypatch.setattr(calistir.kayit, "kullanim_artir", lambda *a: artirilan.append(a))
+    ayar = {"soru_sayisi": 10, "min_benzerlik": 0.52, "min_uygun_soru": 10, "cikti_dizini": "/tmp"}
+    calistir.hedef_isle(h, ayar, None, None, None, kuru=False)
+    assert artirilan == []
+
+
 def test_uygun_soru_yetersizse_test_acilmaz(monkeypatch):
     h = hedef.Hedef("9-A", 9, "kimya", "kimya", 4, ["Kazanım"], date(2026, 10, 6))
     monkeypatch.setattr(calistir.kayit, "var_mi", lambda *a: None)

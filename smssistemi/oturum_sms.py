@@ -97,7 +97,8 @@ def calistir(conn, simdi: datetime | None = None, gercek: bool = True, bekleme_s
             continue
         gonderim_id = f"oturum_{oturum['tur']}_{tarih}_{oturum['ders_no']}"
         denenen: set[int] = set()
-        okul_no_ile = {(s["telefon"], s["mesaj"]): s["okul_no"] for s in smsler}
+        # toplu_gonder callback'i alt-bilgi eklenmiş mesajla çağırır; anahtar ona göre kurulmalı.
+        okul_no_ile = {(s["telefon"], sms_gonderici._alt_bilgi_ekle(s["mesaj"])): s["okul_no"] for s in smsler}
 
         def _kaydet(isim, telefon, mesaj, durum, hata_metni):
             db.gonderim_kaydet(conn, gonderim_id, isim, telefon, mesaj, durum, hata_metni)
