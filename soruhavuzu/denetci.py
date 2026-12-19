@@ -92,6 +92,8 @@ def agy_cagir(istem: str, zaman_asimi_sn: int = 900) -> str:
             "json",
             "--json-schema",
             str(SEMA),
+            "--model",
+            "gemini-4-neon-high",
             "--mode",
             "plan",
             "--print-timeout",

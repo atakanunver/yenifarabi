@@ -205,7 +205,7 @@ def test_uret_kazanim_hibrit_ollama_bos_olunca_agyye_duser(monkeypatch):
     monkeypatch.setattr(
         uretici,
         "uret_kazanim_agy",
-        lambda k, kay, model="gemini-3.8-flash-low": agy_cagrildi.append(1) or [{"soru": "agy sorusu", "ders": "fizik", "sinif": 11, "konu": "hız", "kisa_cevap": "10", "secenekler": ["a", "b", "c", "d"], "dogru_index": 0, "zorluk": 1, "kaynak": "Fizik 11"}],
+        lambda k, kay, model="gemini-4-neon-high": agy_cagrildi.append(1) or [{"soru": "agy sorusu", "ders": "fizik", "sinif": 11, "konu": "hız", "kisa_cevap": "10", "secenekler": ["a", "b", "c", "d"], "dogru_index": 0, "zorluk": 1, "kaynak": "Fizik 11"}],
     )
 
     sorular = uretici.uret_kazanim(kazanim, kaynak, motor="hibrit")
@@ -222,12 +222,12 @@ def test_uret_kazanim_motor_agy_dogrudan_agy_cagirir(monkeypatch):
     monkeypatch.setattr(
         uretici,
         "uret_kazanim_agy",
-        lambda k, kay, model="gemini-3.8-flash-low": cagri.append(model) or [{"soru": "mol sorusu"}],
+        lambda k, kay, model="gemini-4-neon-high": cagri.append(model) or [{"soru": "mol sorusu"}],
     )
 
-    sorular = uretici.uret_kazanim(kazanim, kaynak, motor="agy", agy_model="gemini-3.8-flash-low")
+    sorular = uretici.uret_kazanim(kazanim, kaynak, motor="agy", agy_model="gemini-4-neon-high")
     assert len(sorular) == 1
-    assert cagri == ["gemini-3.8-flash-low"]
+    assert cagri == ["gemini-4-neon-high"]
 
 
 def test_bes_secenekli_soru_gecerli():

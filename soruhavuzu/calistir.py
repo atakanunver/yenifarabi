@@ -368,7 +368,7 @@ def main() -> int:
     p_uret.add_argument(
         "--model",
         default=uretici.AGY_MODEL,
-        help="AGY için kullanılacak model (varsayılan: gemini-3.8-flash-low)",
+        help="AGY için kullanılacak model (varsayılan: gemini-4-neon-high)",
     )
     p_uret.add_argument("--hedef", type=int, default=25, help="Kazanım başına hedef soru sayısı (varsayılan: 25)")
     p_uret.add_argument(

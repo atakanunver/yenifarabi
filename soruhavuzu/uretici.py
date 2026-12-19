@@ -1,4 +1,4 @@
-"""soruhavuzu/uretici.py — bir kaynak biriminden yerel Ollama (`farabi` takma adı) ve/veya AGY (gemini-3.8-flash-low) ile çoktan seçmeli sorular."""
+"""soruhavuzu/uretici.py — bir kaynak biriminden yerel Ollama (`farabi` takma adı) ve/veya AGY (gemini-4-neon-high) ile çoktan seçmeli sorular."""
 
 import json
 import re
@@ -9,7 +9,7 @@ import httpx
 
 MODEL = "farabi"  # Ollama takma adı (şu an qwen3.8:27b); model değişimi: ollama cp <model> farabi
 AGY_BIN = "/home/ata/.local/bin/agy"
-AGY_MODEL = "gemini-3.8-flash-low"
+AGY_MODEL = "gemini-4-neon-high"
 AGY_SEMA = Path(__file__).with_name("agy_uret_sema.json")
 CALISMA_DIZINI = Path("/tmp/soruhavuzu-agy")
 DERSLER = {
@@ -249,7 +249,7 @@ def uret_kazanim_agy(
     model: str = AGY_MODEL,
     zaman_asimi: int = 120,
 ) -> list[dict]:
-    """AGY (Antigravity CLI) ile hızlı ve ucuz model (gemini-3.8-flash-low) kullanarak 5 soru üretir."""
+    """AGY (Antigravity CLI) ile hızlı ve ucuz model (gemini-4-neon-high) kullanarak 5 soru üretir."""
     birim = {
         "tur": "kitap",
         "ders": kazanim["ders"],
