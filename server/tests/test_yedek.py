@@ -31,7 +31,7 @@ def test_yapilandirma_kalibina_uyanlar_girer_digerleri_girmez(tmp_path):
     home, hedef = _home(tmp_path), tmp_path / "hedef"
     hedef.mkdir()
     n = yedek.yapilandirma_yedekle(hedef, home)
-    with tarfile.open(hedef / "yapilandirma.tar.gz") as t:
+    with tarfile.open(hedef / "yapilandirma.tar.zst") as t:
         adlar = set(t.getnames())
     assert n == 5
     assert adlar == {
@@ -47,7 +47,7 @@ def test_arsiv_yalniz_sahibi_okuyabilir(tmp_path):
     home, hedef = _home(tmp_path), tmp_path / "hedef"
     hedef.mkdir()
     yedek.yapilandirma_yedekle(hedef, home)
-    assert stat.S_IMODE((hedef / "yapilandirma.tar.gz").stat().st_mode) == 0o600
+    assert stat.S_IMODE((hedef / "yapilandirma.tar.zst").stat().st_mode) == 0o600
 
 
 def test_hic_dosya_yoksa_hata_verir_sessizce_bos_yedek_almaz(tmp_path):
@@ -62,4 +62,4 @@ def test_manifest_arsivi_de_kapsar(tmp_path):
     hedef.mkdir()
     yedek.yapilandirma_yedekle(hedef, home)
     yedek.manifest(hedef)
-    assert "yapilandirma.tar.gz" in (hedef / "SHA256SUMS").read_text()
+    assert "yapilandirma.tar.zst" in (hedef / "SHA256SUMS").read_text()

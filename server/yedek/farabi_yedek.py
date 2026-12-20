@@ -3,7 +3,7 @@
 
 SQLite: sqlite3.backup (canli DB icin tutarli kopya) + integrity_check.
 PostgreSQL: pg_dump -Fc (farabi, soru_havuzu, okul_ana).
-Yapilandirma: git disi config/*.json + baglanti dosyalari tek yapilandirma.tar.gz (0600; sifre/anahtar icerir).
+Yapilandirma: git disi config/*.json + baglanti dosyalari tek yapilandirma.tar.zst (0600; sifre/anahtar icerir).
 Kaynak: repoda server/yedek/farabi_yedek.py; /home/ata/farabi-yedek/farabi-yedek.py buna sembolik baglantidir.
 Hedef: debian.local:YedekFarabi/<YYYY-MM-DD>/ (rrsync ile kisitli).
 Hata olursa cikis kodu != 0 (systemd 'failed' gorur).
@@ -69,13 +69,13 @@ def pg_yedekle(db: str, hedef_dizin: Path) -> None:
 
 
 def yapilandirma_yedekle(hedef_dizin: Path, home: Path = HOME) -> int:
-    """Kalibin eslestirdigi dosyalari yapilandirma.tar.gz'ye koyar (0600); dosya sayisini doner."""
+    """Kalibin eslestirdigi dosyalari yapilandirma.tar.zst'ye koyar (0600); dosya sayisini doner."""
     dosyalar = sorted({p for kalip in YAPILANDIRMA for p in home.glob(kalip) if p.is_file()})
     if not dosyalar:
         raise RuntimeError("yapilandirma dosyasi bulunamadi")
-    hedef = hedef_dizin / "yapilandirma.tar.gz"
+    hedef = hedef_dizin / "yapilandirma.tar.zst"
     hedef.touch(mode=0o600)
-    with tarfile.open(hedef, "w:gz") as tar:
+    with tarfile.open(hedef, "w:zst") as tar:
         for p in dosyalar:
             tar.add(p, arcname=str(p.relative_to(home)))
     hedef.chmod(0o600)
