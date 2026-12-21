@@ -87,7 +87,7 @@ PG_EK = {  # önek -> (veri tabanı, tablolar, {tablo: okunmayacak sütunlar}); 
 # başka adla zaten verilenler (YOKLAMA_TABLOLARI, SMS_TABLOLARI). Yeni tablo ya listeye ya buraya girmeli;
 # test_okul_sql_ek.TestSiniflandirma ikisinde de olmayanı yakalar (2026-12-11, izin_talep kaçağı).
 LISTE_DISI = {
-    "portal": frozenset({"oturum", "push_abonelik", "sms_kod"}),
+    "portal": frozenset({"oturum", "push_abonelik", "sms_kod", "nova_ayar", "ogrenci_olcu", "mebi_deneme", "mebi_sonuc"}),
     "panel": frozenset({"oturumlar", "ajanda_olay", "hatirlatma_katman", "hatirlatma_zaman", "hatirlatma_brifing", *YOKLAMA_TABLOLARI}),
     "sms": frozenset({"oturumlar", "ayarlar", *SMS_TABLOLARI}),
 }
