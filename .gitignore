@@ -218,3 +218,6 @@ tahtayoklama/dashboard/config/izin.json
 muhasebe/
 tahtayoklama/dashboard/config/muhasebe_proxy.json
 tahtayoklama/dashboard/config/geri_bildirim.json
+tahtayoklama/dashboard/config/hatirlatma.json
+tahtayoklama/dashboard/config/takvim.json
+tahtayoklama/dashboard/config/*.yedek-*
