@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Servis: `farabi-okul.service` (systemd, port 9090, `okul/` dizini)
 - Dış Erişim: https://smual.app (Cloudflare Tunnel)
 - Framework: **FastAPI** + Jinja2 + vanilla CSS (Ortak cam tema `static/cam-tema.css` ve özel değişkenler `static/cam-okul.css`)
-- Veritabanı: SQLite WAL (`veri/okul.db`, 61 göç adımı (V50 = DYK veli izni, V51 = etüt izni + etüt listesi, V52 = sosyal medya görsel izni, V53 = nöbetçi çizelgesi, V54 = devamsızlık eşikleri, V55 = belediye servis saatleri, V56 = Nova/Atos sohbet eşlemesi, V57–V58 = Nova ses tercihi EMA/Edge/EVREN, V59 = öğrenci ayakkabı/beden ölçüleri `ogrenci_olcu`, V60 = `soru_bildirim.okundu`, V61 = MEBİ denemeleri `mebi_deneme`/`mebi_sonuc`))
+- Veritabanı: SQLite WAL (`veri/okul.db`, göçler `db.GOCLER` listesinde, son sürüm V61)
 
 ## Komutlar
 ```bash
