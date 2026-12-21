@@ -88,7 +88,8 @@ KISALTMALAR = {
     "Hedef": "sınav hazırlık çalışması",              # 2026-09-13 kullanıcı onayı
     "SSpor": "spor etkinlikleri",                      # ⚠ tahmin
     "Sağlık": "sağlık bilgisi ve trafik kültürü",      # ⚠ tahmin
-    "SDin": "din kültürü ve ahlak bilgisi",
+    "SDin": "temel dini bilgiler",
+    "SAile": "aile",
     "SAlm": "almanca",
     "SBiyo": "biyoloji",
     "SCoğ": "coğrafya",
@@ -140,11 +141,11 @@ HEDEF_TAHTALAR = {
 # ⚠ tahtayoklama/dashboard/scripts/ders_programi_yukle.py'deki HEDEF_BRANSLARI ile ELLE senkron tutulur.
 HEDEF_BRANSLARI = {
     ("12-A", "pazartesi", "5"): "hedef fizik",
-    ("12-A", "carsamba", "7"): "hedef kimya",
-    ("12-A", "persembe", "5"): "hedef biyoloji",
-    ("12-B", "sali", "5"): "hedef tarih",
-    ("12-B", "carsamba", "6"): "hedef coğrafya",
-    ("12-B", "persembe", "3"): "hedef matematik",
+    ("12-A", "carsamba", "3"): "hedef kimya",
+    ("12-A", "persembe", "6"): "hedef biyoloji",
+    ("12-B", "sali", "8"): "hedef matematik",
+    ("12-B", "carsamba", "3"): "hedef tarih",
+    ("12-B", "cuma", "3"): "hedef coğrafya",
 }
 
 

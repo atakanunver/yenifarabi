@@ -1,135 +1,239 @@
 {
-  "_kaynak": "siniflar.pdf (aSc k12)",
+  "_kaynak": "anadolu 14.12.2026 sınıf çarşaf v2.pdf (aSc k12)",
   "_uretim_araci": "tahtayoklama/dashboard/scripts/ders_programi_yukle.py",
   "siniflar": {
     "9-A": {
       "pazartesi": {
-        "1": "ingilizce",
-        "2": "ingilizce",
-        "3": "din kültürü ve ahlak bilgisi",
-        "4": "din kültürü ve ahlak bilgisi",
-        "5": "görsel sanatlar",
-        "6": "görsel sanatlar",
-        "7": "spor etkinlikleri",
-        "8": "sağlık bilgisi ve trafik kültürü"
-      },
-      "sali": {
-        "1": "tarih",
-        "2": "tarih",
-        "3": "türk dili ve edebiyatı",
-        "4": "türk dili ve edebiyatı",
-        "5": "din kültürü ve ahlak bilgisi",
-        "6": "din kültürü ve ahlak bilgisi",
-        "7": "biyoloji",
-        "8": "biyoloji"
-      },
-      "carsamba": {
-        "1": "kimya",
-        "2": "kimya",
-        "3": "almanca",
-        "4": "almanca",
-        "5": "matematik",
-        "6": "matematik",
-        "7": "türk dili ve edebiyatı",
-        "8": "rehberlik"
-      },
-      "persembe": {
-        "1": "matematik",
-        "2": "matematik",
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
         "3": "ingilizce",
         "4": "ingilizce",
-        "5": "türk dili ve edebiyatı",
-        "6": "türk dili ve edebiyatı",
-        "7": "almanca",
-        "8": "almanca"
+        "5": "temel dini bilgiler",
+        "6": "temel dini bilgiler",
+        "7": "türk dili ve edebiyatı",
+        "8": "spor etkinlikleri"
       },
-      "cuma": {
-        "1": "matematik",
-        "2": "matematik",
-        "3": "fizik",
-        "4": "fizik",
-        "5": "coğrafya",
-        "6": "coğrafya",
-        "7": "beden eğitimi",
-        "8": "beden eğitimi"
-      }
-    },
-    "9-B": {
-      "pazartesi": {
+      "sali": {
         "1": "din kültürü ve ahlak bilgisi",
         "2": "din kültürü ve ahlak bilgisi",
-        "3": "ingilizce",
-        "4": "ingilizce",
-        "5": "din kültürü ve ahlak bilgisi",
-        "6": "din kültürü ve ahlak bilgisi",
-        "7": "kimya",
-        "8": "kimya"
-      },
-      "sali": {
-        "1": "beden eğitimi",
-        "2": "beden eğitimi",
-        "3": "görsel sanatlar",
-        "4": "görsel sanatlar",
-        "5": "türk dili ve edebiyatı",
+        "3": "türk dili ve edebiyatı",
+        "4": "türk dili ve edebiyatı",
+        "5": "görsel sanatlar",
         "6": "sağlık bilgisi ve trafik kültürü",
-        "7": "almanca",
-        "8": "almanca"
+        "7": "tarih",
+        "8": "tarih"
       },
       "carsamba": {
         "1": "matematik",
         "2": "matematik",
-        "3": "türk dili ve edebiyatı",
-        "4": "türk dili ve edebiyatı",
-        "5": "spor etkinlikleri",
-        "6": "fizik",
-        "7": "fizik",
+        "3": "coğrafya",
+        "4": "coğrafya",
+        "5": "görsel sanatlar",
+        "6": "kimya",
+        "7": "kimya",
         "8": "rehberlik"
       },
       "persembe": {
-        "1": "tarih",
-        "2": "tarih",
-        "3": "biyoloji",
-        "4": "biyoloji",
-        "5": "matematik",
-        "6": "matematik",
-        "7": "ingilizce",
-        "8": "ingilizce"
+        "1": "biyoloji",
+        "2": "biyoloji",
+        "3": "matematik",
+        "4": "matematik",
+        "5": "ingilizce",
+        "6": "ingilizce",
+        "7": "almanca",
+        "8": "almanca"
       },
       "cuma": {
         "1": "almanca",
         "2": "almanca",
-        "3": "coğrafya",
-        "4": "coğrafya",
+        "3": "matematik",
+        "4": "matematik",
+        "5": "beden eğitimi",
+        "6": "beden eğitimi",
+        "7": "fizik",
+        "8": "fizik"
+      }
+    },
+    "9-B": {
+      "pazartesi": {
+        "1": "görsel sanatlar",
+        "2": "görsel sanatlar",
+        "3": "din kültürü ve ahlak bilgisi",
+        "4": "din kültürü ve ahlak bilgisi",
+        "5": "spor etkinlikleri",
+        "6": "sağlık bilgisi ve trafik kültürü",
+        "7": "kimya",
+        "8": "kimya"
+      },
+      "sali": {
+        "1": "tarih",
+        "2": "tarih",
+        "3": "temel dini bilgiler",
+        "4": "temel dini bilgiler",
+        "5": "ingilizce",
+        "6": "ingilizce",
+        "7": "almanca",
+        "8": "almanca"
+      },
+      "carsamba": {
+        "1": "coğrafya",
+        "2": "coğrafya",
+        "3": "matematik",
+        "4": "matematik",
+        "5": "türk dili ve edebiyatı",
+        "6": "biyoloji",
+        "7": "biyoloji",
+        "8": "rehberlik"
+      },
+      "persembe": {
+        "1": "almanca",
+        "2": "almanca",
+        "3": "türk dili ve edebiyatı",
+        "4": "türk dili ve edebiyatı",
         "5": "matematik",
         "6": "matematik",
-        "7": "türk dili ve edebiyatı",
-        "8": "türk dili ve edebiyatı"
+        "7": "ingilizce",
+        "8": "ingilizce"
+      },
+      "cuma": {
+        "1": "fizik",
+        "2": "fizik",
+        "3": "türk dili ve edebiyatı",
+        "4": "türk dili ve edebiyatı",
+        "5": "matematik",
+        "6": "matematik",
+        "7": "beden eğitimi",
+        "8": "beden eğitimi"
       }
     },
     "10-A": {
       "pazartesi": {
-        "1": "felsefe",
-        "2": "felsefe",
-        "3": "beden eğitimi",
-        "4": "beden eğitimi",
+        "1": "din kültürü ve ahlak bilgisi",
+        "2": "din kültürü ve ahlak bilgisi",
+        "3": "türk dili ve edebiyatı",
+        "4": "türk dili ve edebiyatı",
         "5": "kimya",
         "6": "kimya",
+        "7": "beden eğitimi",
+        "8": "beden eğitimi"
+      },
+      "sali": {
+        "1": "matematik",
+        "2": "matematik",
+        "3": "felsefe",
+        "4": "felsefe",
+        "5": "ortak türk tarihi",
+        "6": "ortak türk tarihi",
+        "7": "ingilizce",
+        "8": "ingilizce"
+      },
+      "carsamba": {
+        "1": "peygamberimizin hayatı",
+        "2": "peygamberimizin hayatı",
+        "3": "görsel sanatlar",
+        "4": "görsel sanatlar",
+        "5": "coğrafya",
+        "6": "coğrafya",
+        "7": "türk dili ve edebiyatı",
+        "8": "rehberlik"
+      },
+      "persembe": {
+        "1": "matematik",
+        "2": "matematik",
+        "3": "ingilizce",
+        "4": "ingilizce",
+        "5": "türk dili ve edebiyatı",
+        "6": "türk dili ve edebiyatı",
+        "7": "biyoloji",
+        "8": "biyoloji"
+      },
+      "cuma": {
+        "1": "spor etkinlikleri",
+        "2": "spor etkinlikleri",
+        "3": "fizik",
+        "4": "fizik",
+        "5": "matematik",
+        "6": "matematik",
+        "7": "tarih",
+        "8": "tarih"
+      }
+    },
+    "11-A": {
+      "pazartesi": {
+        "1": "fizik",
+        "2": "fizik",
+        "3": "kimya",
+        "4": "kimya",
+        "5": "türk dili ve edebiyatı",
+        "6": "türk dili ve edebiyatı",
+        "7": "ingilizce",
+        "8": "ingilizce"
+      },
+      "sali": {
+        "1": "felsefe",
+        "2": "felsefe",
+        "3": "matematik",
+        "4": "matematik",
+        "5": "aile",
+        "6": "türk dili ve edebiyatı",
+        "7": "beden eğitimi",
+        "8": "beden eğitimi"
+      },
+      "carsamba": {
+        "1": "kimya",
+        "2": "kimya",
+        "3": "temel dini bilgiler",
+        "4": "biyoloji",
+        "5": "biyoloji",
+        "6": "fizik",
+        "7": "fizik",
+        "8": "rehberlik"
+      },
+      "persembe": {
+        "1": "ingilizce",
+        "2": "ingilizce",
+        "3": "biyoloji",
+        "4": "biyoloji",
+        "5": "matematik",
+        "6": "matematik",
         "7": "din kültürü ve ahlak bilgisi",
         "8": "din kültürü ve ahlak bilgisi"
       },
+      "cuma": {
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
+        "3": "matematik",
+        "4": "matematik",
+        "5": "tarih",
+        "6": "tarih",
+        "7": "görsel sanatlar",
+        "8": "görsel sanatlar"
+      }
+    },
+    "11-B": {
+      "pazartesi": {
+        "1": "ingilizce",
+        "2": "ingilizce",
+        "3": "türk dili ve edebiyatı",
+        "4": "türk dili ve edebiyatı",
+        "5": "coğrafya",
+        "6": "aile",
+        "7": "felsefe",
+        "8": "felsefe"
+      },
       "sali": {
-        "1": "peygamberimizin hayatı",
-        "2": "peygamberimizin hayatı",
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
         "3": "tarih",
         "4": "tarih",
-        "5": "görsel sanatlar",
-        "6": "görsel sanatlar",
+        "5": "din kültürü ve ahlak bilgisi",
+        "6": "din kültürü ve ahlak bilgisi",
         "7": "türk dili ve edebiyatı",
         "8": "türk dili ve edebiyatı"
       },
       "carsamba": {
-        "1": "biyoloji",
-        "2": "biyoloji",
+        "1": "tarih",
+        "2": "tarih",
         "3": "türk dili ve edebiyatı",
         "4": "ingilizce",
         "5": "ingilizce",
@@ -138,228 +242,124 @@
         "8": "rehberlik"
       },
       "persembe": {
-        "1": "ingilizce",
-        "2": "ingilizce",
-        "3": "ortak türk tarihi",
-        "4": "ortak türk tarihi",
-        "5": "matematik",
-        "6": "matematik",
-        "7": "türk dili ve edebiyatı",
-        "8": "türk dili ve edebiyatı"
-      },
-      "cuma": {
-        "1": "coğrafya",
-        "2": "coğrafya",
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
         "3": "matematik",
         "4": "matematik",
-        "5": "spor etkinlikleri",
-        "6": "spor etkinlikleri",
-        "7": "fizik",
-        "8": "fizik"
+        "5": "coğrafya",
+        "6": "temel dini bilgiler",
+        "7": "görsel sanatlar",
+        "8": "görsel sanatlar"
+      },
+      "cuma": {
+        "1": "matematik",
+        "2": "matematik",
+        "3": "türk dili ve edebiyatı",
+        "4": "coğrafya",
+        "5": "coğrafya",
+        "6": "bilişim teknolojileri ve yazılım",
+        "7": "beden eğitimi",
+        "8": "beden eğitimi"
       }
     },
-    "11-A": {
+    "12-A": {
       "pazartesi": {
         "1": "kimya",
         "2": "kimya",
         "3": "fizik",
         "4": "fizik",
-        "5": "felsefe",
-        "6": "felsefe",
-        "7": "türk dili ve edebiyatı",
-        "8": "türk dili ve edebiyatı"
-      },
-      "sali": {
-        "1": "matematik",
-        "2": "matematik",
-        "3": "din kültürü ve ahlak bilgisi",
-        "4": "din kültürü ve ahlak bilgisi",
-        "5": "beden eğitimi",
-        "6": "beden eğitimi",
-        "7": "ingilizce",
-        "8": "ingilizce"
-      },
-      "carsamba": {
-        "1": "görsel sanatlar",
-        "2": "görsel sanatlar",
-        "3": "biyoloji",
-        "4": "biyoloji",
-        "5": "kimya",
-        "6": "kimya",
-        "7": "türk dili ve edebiyatı",
-        "8": "rehberlik"
-      },
-      "persembe": {
-        "1": "biyoloji",
-        "2": "biyoloji",
-        "3": "matematik",
-        "4": "matematik",
-        "5": "ingilizce",
-        "6": "ingilizce",
-        "7": "matematik uygulamaları",
-        "8": "matematik uygulamaları"
-      },
-      "cuma": {
-        "1": "matematik",
-        "2": "matematik",
-        "3": "türk dili ve edebiyatı",
-        "4": "türk dili ve edebiyatı",
-        "5": "fizik",
-        "6": "fizik",
-        "7": "tarih",
-        "8": "tarih"
-      }
-    },
-    "11-B": {
-      "pazartesi": {
-        "1": "türk dili ve edebiyatı",
-        "2": "türk dili ve edebiyatı",
-        "3": "görsel sanatlar",
-        "4": "görsel sanatlar",
-        "5": "ingilizce",
-        "6": "ingilizce",
-        "7": "psikoloji",
-        "8": "psikoloji"
-      },
-      "sali": {
-        "1": "felsefe",
-        "2": "felsefe",
-        "3": "matematik",
-        "4": "matematik",
-        "5": "ingilizce",
-        "6": "ingilizce",
-        "7": "türk dili ve edebiyatı",
-        "8": "türk dili ve edebiyatı"
-      },
-      "carsamba": {
-        "1": "türk dili ve edebiyatı",
-        "2": "türk dili ve edebiyatı",
-        "3": "tarih",
-        "4": "tarih",
-        "5": "bilişim teknolojileri ve yazılım",
-        "6": "türk dili ve edebiyatı",
-        "7": "coğrafya",
-        "8": "rehberlik"
-      },
-      "persembe": {
-        "1": "matematik",
-        "2": "matematik",
-        "3": "coğrafya",
-        "4": "türk dili ve edebiyatı",
-        "5": "tarih",
-        "6": "tarih",
-        "7": "din kültürü ve ahlak bilgisi",
-        "8": "din kültürü ve ahlak bilgisi"
-      },
-      "cuma": {
-        "1": "beden eğitimi",
-        "2": "beden eğitimi",
-        "3": "türk dili ve edebiyatı",
-        "4": "türk dili ve edebiyatı",
-        "5": "matematik",
-        "6": "matematik",
-        "7": "coğrafya",
-        "8": "coğrafya"
-      }
-    },
-    "12-A": {
-      "pazartesi": {
-        "1": "fizik",
-        "2": "fizik",
-        "3": "kimya",
-        "4": "kimya",
         "5": "hedef fizik",
-        "6": "biyoloji",
+        "6": "türk dili ve edebiyatı",
         "7": "biyoloji",
-        "8": "türk dili ve edebiyatı"
+        "8": "biyoloji"
       },
       "sali": {
         "1": "ingilizce",
         "2": "ingilizce",
         "3": "beden eğitimi",
         "4": "beden eğitimi",
-        "5": "matematik",
-        "6": "matematik",
-        "7": "din kültürü ve ahlak bilgisi",
-        "8": "din kültürü ve ahlak bilgisi"
+        "5": "türk dili ve edebiyatı",
+        "6": "türk dili ve edebiyatı",
+        "7": "biyoloji",
+        "8": "biyoloji"
       },
       "carsamba": {
-        "1": "türk dili ve edebiyatı",
-        "2": "türk dili ve edebiyatı",
-        "3": "kimya",
+        "1": "almanca",
+        "2": "almanca",
+        "3": "hedef kimya",
         "4": "kimya",
-        "5": "biyoloji",
-        "6": "biyoloji",
-        "7": "hedef kimya",
+        "5": "kimya",
+        "6": "matematik",
+        "7": "matematik",
         "8": "rehberlik"
       },
       "persembe": {
-        "1": "ingilizce",
-        "2": "ingilizce",
-        "3": "türk dili ve edebiyatı",
-        "4": "türk dili ve edebiyatı",
-        "5": "hedef biyoloji",
-        "6": "spor etkinlikleri",
-        "7": "matematik",
-        "8": "matematik"
+        "1": "matematik",
+        "2": "matematik",
+        "3": "spor etkinlikleri",
+        "4": "din kültürü ve ahlak bilgisi",
+        "5": "din kültürü ve ahlak bilgisi",
+        "6": "hedef biyoloji",
+        "7": "türk dili ve edebiyatı",
+        "8": "türk dili ve edebiyatı"
       },
       "cuma": {
-        "1": "fizik",
-        "2": "fizik",
-        "3": "matematik",
-        "4": "matematik",
-        "5": "inkılap tarihi ve atatürkçülük",
-        "6": "inkılap tarihi ve atatürkçülük",
-        "7": "almanca",
-        "8": "almanca"
+        "1": "matematik",
+        "2": "matematik",
+        "3": "inkılap tarihi ve atatürkçülük",
+        "4": "inkılap tarihi ve atatürkçülük",
+        "5": "fizik",
+        "6": "fizik",
+        "7": "ingilizce",
+        "8": "ingilizce"
       }
     },
     "12-B": {
       "pazartesi": {
-        "1": "temel dini bilgiler",
-        "2": "temel dini bilgiler",
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
         "3": "coğrafya",
         "4": "coğrafya",
-        "5": "türk dili ve edebiyatı",
-        "6": "türk dili ve edebiyatı",
-        "7": "ingilizce",
-        "8": "ingilizce"
+        "5": "ingilizce",
+        "6": "ingilizce",
+        "7": "temel dini bilgiler",
+        "8": "temel dini bilgiler"
       },
       "sali": {
         "1": "beden eğitimi",
         "2": "beden eğitimi",
         "3": "ingilizce",
         "4": "ingilizce",
-        "5": "hedef tarih",
-        "6": "türk dili ve edebiyatı",
+        "5": "türk dili ve edebiyatı",
+        "6": "matematik",
         "7": "matematik",
-        "8": "matematik"
+        "8": "hedef matematik"
       },
       "carsamba": {
-        "1": "çağdaş türk ve dünya tarihi",
-        "2": "çağdaş türk ve dünya tarihi",
-        "3": "matematik",
-        "4": "matematik",
-        "5": "türk dili ve edebiyatı",
-        "6": "hedef coğrafya",
-        "7": "din kültürü ve ahlak bilgisi",
+        "1": "türk dili ve edebiyatı",
+        "2": "türk dili ve edebiyatı",
+        "3": "hedef tarih",
+        "4": "inkılap tarihi ve atatürkçülük",
+        "5": "inkılap tarihi ve atatürkçülük",
+        "6": "türk dili ve edebiyatı",
+        "7": "türk dili ve edebiyatı",
         "8": "rehberlik"
       },
       "persembe": {
-        "1": "türk dili ve edebiyatı",
-        "2": "türk dili ve edebiyatı",
-        "3": "hedef matematik",
+        "1": "din kültürü ve ahlak bilgisi",
+        "2": "din kültürü ve ahlak bilgisi",
+        "3": "coğrafya",
         "4": "coğrafya",
-        "5": "coğrafya",
-        "6": "din kültürü ve ahlak bilgisi",
-        "7": "inkılap tarihi ve atatürkçülük",
-        "8": "inkılap tarihi ve atatürkçülük"
+        "5": "almanca",
+        "6": "almanca",
+        "7": "matematik",
+        "8": "matematik"
       },
       "cuma": {
-        "1": "türk dili ve edebiyatı",
-        "2": "türk dili ve edebiyatı",
-        "3": "almanca",
-        "4": "almanca",
+        "1": "çağdaş türk ve dünya tarihi",
+        "2": "çağdaş türk ve dünya tarihi",
+        "3": "hedef coğrafya",
+        "4": "türk dili ve edebiyatı",
         "5": "türk dili ve edebiyatı",
         "6": "türk dili ve edebiyatı",
         "7": "matematik",

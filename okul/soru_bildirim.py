@@ -128,6 +128,30 @@ def iptal_et(conn: sqlite3.Connection, soru_id: int) -> int:
     return cur.rowcount
 
 
+def okundu_yap(conn: sqlite3.Connection, soru_id: int) -> int:
+    """Yönetici: bu sorunun etkin bildirimlerini okundu say (sayaçtan düşer; soru gizli/açık durumu değişmez)."""
+    cur = conn.execute("UPDATE soru_bildirim SET okundu = 1 WHERE soru_id = ? AND iptal = 0 AND okundu = 0", (soru_id,))
+    conn.commit()
+    return cur.rowcount
+
+
+def okunmamis_sayisi(conn: sqlite3.Connection) -> int:
+    """Etkin ve henüz okunmamış bildirimi olan soru sayısı (menü rozeti)."""
+    return conn.execute(
+        "SELECT COUNT(DISTINCT soru_id) FROM soru_bildirim WHERE iptal = 0 AND okundu = 0"
+    ).fetchone()[0]
+
+
+def okunmus_idler(conn: sqlite3.Connection) -> set[int]:
+    """Etkin bildirimlerinin hepsi okundu olan sorular."""
+    return {
+        r[0]
+        for r in conn.execute(
+            "SELECT soru_id FROM soru_bildirim WHERE iptal = 0 GROUP BY soru_id HAVING min(okundu) = 1"
+        )
+    }
+
+
 def bildirdi_mi(conn: sqlite3.Connection, kullanici_id: int, soru_id: int) -> bool:
     return (
         conn.execute(

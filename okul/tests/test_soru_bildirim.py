@@ -185,3 +185,14 @@ def test_soru_isaretle_partial_tek_tik_dugmesi():
     onde, _, details = html.partition("<details")
     assert "Hatalı — iptal et" in onde and 'data-tur="sacma"' in onde and 'data-soru-id="77"' in onde
     assert "data-isaretle-kap" in onde and 'data-tur="cevap"' in details
+
+
+def test_okundu_sayaci_dusurur_yeni_bildirim_yeniden_sayar(conn, ornek, monkeypatch):
+    _havuz_var(monkeypatch, 730)
+    soru_bildirim.bildir(conn, ornek["ogretmen"], 730, "cevap", rol="ogretmen")
+    assert soru_bildirim.okunmamis_sayisi(conn) == 1
+    assert soru_bildirim.okundu_yap(conn, 730) == 1
+    assert soru_bildirim.okunmamis_sayisi(conn) == 0 and soru_bildirim.okunmus_idler(conn) == {730}
+    assert soru_bildirim.gizli_idler(conn) == [730]  # okundu gizliliği değiştirmez
+    soru_bildirim.bildir_tahta(conn, 730, "alakasiz", "9-A")  # yeni bildirim → yeniden sayılır
+    assert soru_bildirim.okunmamis_sayisi(conn) == 1 and soru_bildirim.okunmus_idler(conn) == set()

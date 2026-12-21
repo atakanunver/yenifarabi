@@ -1,5 +1,5 @@
 [Unit]
-Description=Farabi isi koruma (sicakliga gore CPU frekans tavani)
+Description=Farabi isi koruma (sicakliga gore CPU + iGPU frekans tavani)
 
 [Service]
 ExecStart=/usr/local/sbin/farabi-isi-koru

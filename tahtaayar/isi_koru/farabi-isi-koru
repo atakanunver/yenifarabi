@@ -1,44 +1,113 @@
 #!/usr/bin/python3
-"""farabi-isi-koru: sıcaklığa göre CPU en yüksek frekansını kademeli düşürür/açar.
+"""farabi-isi-koru: sıcaklığa göre CPU + iGPU en yüksek frekansını kademeli düşürür/açar.
 BIOS güç sınırı (RAPL) kilitli olduğu için tek yazılımsal yol frekans tavanıdır;
-düşük frekans = düşük voltaj = az ısı. Serinken tam hız (turbo) serbest kalır."""
-import glob, signal, sys, time
+düşük frekans = düşük voltaj = az ısı. Serinken tam hız (turbo + tam iGPU) serbest kalır."""
+import glob
+import os
+import signal
+import sys
+import time
 
 DUSUR_C, AC_C = 85, 78          # bu sıcaklıkta bir kademe in / bunun altında kalınca bir kademe çık
 AC_BEKLE, ARALIK = 10, 1        # çıkmak için art arda serin okuma sayısı, okuma aralığı (sn)
 INIS_BEKLE = 8                  # iki iniş arası en az süre (sn): sıcaklığın yeni tavana tepki vermesi için
+GPU_KIS_KADEME = 2              # bu kademe ve altında (<=1600 MHz) iGPU tavanı da tabana iner
+CPU_ADAYLAR = (2000000, 1600000, 1200000, 800000)
 
-def oku(p): return open(p).read().strip()
 
-sensor = next(z + "/temp" for z in glob.glob("/sys/class/thermal/thermal_zone*")
-              if oku(z + "/type") == "x86_pkg_temp")
-maxlar = sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_max_freq"))
-tavan = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"))
-taban = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq"))
-kademeler = [tavan] + [f for f in (2000000, 1600000, 1200000) if taban <= f < tavan]
+def oku(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read().strip()
 
-def uygula(f):
-    for p in maxlar: open(p, "w").write(str(f))
 
-def cik(*_):
-    uygula(tavan); print("durdu, tavan geri", tavan // 1000, "MHz", flush=True); sys.exit(0)
-signal.signal(signal.SIGTERM, cik); signal.signal(signal.SIGINT, cik)
+def yaz(p, deger):
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(str(deger))
 
-k, serin, son_inis = 0, 0, 0.0
-uygula(kademeler[k])
-print("basladi kademeler(MHz):", [f // 1000 for f in kademeler], flush=True)
-while True:
-    t = int(oku(sensor)) // 1000
+
+def gpu_bilgi(drm_kok="/sys/class/drm/card0"):
+    max_p = os.path.join(drm_kok, "gt_max_freq_mhz")
+    rpn_p = os.path.join(drm_kok, "gt_RPn_freq_mhz")
+    rp0_p = os.path.join(drm_kok, "gt_RP0_freq_mhz")
+    boost_p = os.path.join(drm_kok, "gt_boost_freq_mhz")
+    if not (os.path.isfile(max_p) and os.path.isfile(rpn_p)):
+        return None
+    taban = int(oku(rpn_p))
+    tavan = int(oku(rp0_p)) if os.path.isfile(rp0_p) else int(oku(max_p))
+    if taban >= tavan:
+        return None
+    yollar = [max_p] + ([boost_p] if os.path.isfile(boost_p) else [])
+    return {"yollar": yollar, "taban": taban, "tavan": tavan}
+
+
+def kademe_olustur(taban, tavan):
+    return [tavan] + [f for f in CPU_ADAYLAR if taban <= f < tavan]
+
+
+def gpu_hedef(k, gpu):
+    if not gpu:
+        return None
+    return gpu["taban"] if k >= GPU_KIS_KADEME else gpu["tavan"]
+
+
+def adim(t, k, serin, son_inis, simdi, kademe_sayisi):
+    """Tek ölçüm adımı; (yeni_k, yeni_serin, yeni_son_inis, degisti) döner."""
     if t >= DUSUR_C:
-        serin = 0
-        if k < len(kademeler) - 1 and time.monotonic() - son_inis >= INIS_BEKLE:
-            k += 1; son_inis = time.monotonic(); uygula(kademeler[k])
-            print(f"{t}C -> tavan {kademeler[k] // 1000} MHz", flush=True)
-    elif t <= AC_C and k > 0:
+        if k < kademe_sayisi - 1 and simdi - son_inis >= INIS_BEKLE:
+            return k + 1, 0, simdi, True
+        return k, 0, son_inis, False
+    if t <= AC_C and k > 0:
         serin += 1
         if serin >= AC_BEKLE:
-            k -= 1; serin = 0; uygula(kademeler[k])
-            print(f"{t}C -> tavan {kademeler[k] // 1000} MHz", flush=True)
-    else:
-        serin = 0
-    time.sleep(ARALIK)
+            return k - 1, 0, son_inis, True
+        return k, serin, son_inis, False
+    return k, 0, son_inis, False
+
+
+def main():
+    sensor = next(
+        z + "/temp"
+        for z in glob.glob("/sys/class/thermal/thermal_zone*")
+        if oku(z + "/type") == "x86_pkg_temp"
+    )
+    maxlar = sorted(glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_max_freq"))
+    tavan = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"))
+    taban = int(oku("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq"))
+    kademeler = kademe_olustur(taban, tavan)
+    gpu = gpu_bilgi()
+
+    def uygula(k):
+        f = kademeler[k]
+        for p in maxlar:
+            yaz(p, f)
+        g = gpu_hedef(k, gpu)
+        if g is not None:
+            for p in gpu["yollar"]:
+                yaz(p, g)
+        return f, g
+
+    def cik(*_):
+        f, g = uygula(0)
+        ek = f", GPU {g} MHz" if g is not None else ""
+        print(f"durdu, tavan geri {f // 1000} MHz{ek}", flush=True)
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, cik)
+    signal.signal(signal.SIGINT, cik)
+
+    k, serin, son_inis = 0, 0, -float(INIS_BEKLE)
+    uygula(k)
+    gpu_not = f" | GPU(MHz): {gpu['tavan']}->{gpu['taban']} (k>={GPU_KIS_KADEME})" if gpu else ""
+    print("basladi kademeler(MHz):", [f // 1000 for f in kademeler], gpu_not, flush=True)
+    while True:
+        t = int(oku(sensor)) // 1000
+        k, serin, son_inis, degisti = adim(t, k, serin, son_inis, time.monotonic(), len(kademeler))
+        if degisti:
+            f, g = uygula(k)
+            ek = f", GPU {g} MHz" if g is not None else ""
+            print(f"{t}C -> tavan {f // 1000} MHz{ek}", flush=True)
+        time.sleep(ARALIK)
+
+
+if __name__ == "__main__":
+    main()

@@ -40,9 +40,7 @@ def api_sayac(request: Request, conn: sqlite3.Connection = _DB):
     """Hafif menü rozeti sayacı: yalnızca okul.db okur, Postgres'e dokunmaz."""
     _yetki(request)
     kutu_yeni = kutu.yeni_sayisi(conn)
-    soru_acik = conn.execute(
-        "SELECT COUNT(DISTINCT soru_id) FROM soru_bildirim WHERE iptal = 0"
-    ).fetchone()[0]
+    soru_acik = soru_bildirim.okunmamis_sayisi(conn)
     soru_gizli = len(soru_bildirim.gizli_idler(conn))
     return JSONResponse({
         "kutu_yeni": kutu_yeni,
@@ -61,6 +59,7 @@ def api_ozet(request: Request, limit: int = 200, conn: sqlite3.Connection = _DB)
 
     soru_ozet = soru_bildirim.ozet(conn)
     gizli = set(soru_bildirim.gizli_idler(conn))
+    okunmus = soru_bildirim.okunmus_idler(conn)
     try:
         havuz_sorulari = havuz.getir([s["soru_id"] for s in soru_ozet]) if soru_ozet else {}
         havuz_hata = False
@@ -74,6 +73,7 @@ def api_ozet(request: Request, limit: int = 200, conn: sqlite3.Connection = _DB)
         sorular.append({
             **s,
             "gizli": s["soru_id"] in gizli,
+            "okundu": s["soru_id"] in okunmus,
             "sinif": q.get("sinif") if q else None,
             "ders": q.get("ders") if q else None,
             "havuz_durum": q.get("durum") if q else None,
@@ -83,7 +83,7 @@ def api_ozet(request: Request, limit: int = 200, conn: sqlite3.Connection = _DB)
     return JSONResponse({
         "sayac": {
             "kutu_yeni": kutu_yeni,
-            "soru_acik": len(sorular),
+            "soru_acik": sum(1 for x in sorular if not x["okundu"]),
             "soru_gizli": len(gizli),
         },
         "kutu": kutu_kayitlar,
@@ -119,6 +119,15 @@ def api_soru_iptal(soru_id: int, request: Request, conn: sqlite3.Connection = _D
         raise HTTPException(400, "Geçersiz soru.")
     adet = soru_bildirim.iptal_et(conn, soru_id)
     return JSONResponse({"tamam": True, "soru_id": soru_id, "iptal_edilen": adet})
+
+
+@router.post("/soru/{soru_id}/okundu")
+def api_soru_okundu(soru_id: int, request: Request, conn: sqlite3.Connection = _DB):
+    _yetki(request)
+    if soru_id < 1:
+        raise HTTPException(400, "Geçersiz soru.")
+    adet = soru_bildirim.okundu_yap(conn, soru_id)
+    return JSONResponse({"tamam": True, "soru_id": soru_id, "okundu": adet})
 
 
 @router.get("/soru-gorsel/{soru_id}")
