@@ -1,0 +1,219 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Hatırlatıcı ve EBYS — Yoklama ve Yönetim Paneli{% endblock %}
+{% block bas %}<link rel="stylesheet" href="/static/ebys.css?v={{ agac.surum }}">{% endblock %}
+{% block baslik %}Hatırlatıcı ve EBYS{% endblock %}
+
+{% block icerik %}
+{% if mesaj %}
+<div class="serit serit-bilgi" role="status"><span>{{ mesaj }}</span></div>
+{% endif %}
+{% if hata %}
+<div class="serit serit-kritik" role="alert"><span>{{ hata }}</span></div>
+{% endif %}
+{% if ebys_hata %}
+<div class="serit serit-uyari" role="status"><span>{{ ebys_hata }} — önbellekteki son kayıtlar gösteriliyor.</span></div>
+{% endif %}
+
+<div class="eb-ust">
+  <div class="eb-ozet-serit" aria-label="Günlük özet">
+    <div class="ozet-kutu eb-kart">
+      <span class="eb-kart-etiket">Bugünün Toplantıları</span>
+      <strong class="eb-kart-sayi">{{ toplantilar|length }}</strong>
+    </div>
+    <div class="ozet-kutu eb-kart">
+      <span class="eb-kart-etiket">Yaklaşan EBYS Yazıları</span>
+      <strong class="eb-kart-sayi">{{ yaklasan|length }}</strong>
+    </div>
+    <div class="ozet-kutu eb-kart">
+      <span class="eb-kart-etiket">Ertelenmiş Görevler</span>
+      <strong class="eb-kart-sayi">{{ ertelenenler|length }}</strong>
+    </div>
+  </div>
+  <div class="eb-ust-eylem">
+    <nav class="yonetici-secici" aria-label="Yönetici seçimi">
+      {% for yid, yad in yoneticiler %}
+      <a class="yonetici-hap{{ ' aktif' if aktif_yonetici == yid }}"
+         href="/ebys?yonetici={{ yid }}"
+         {% if aktif_yonetici == yid %}aria-current="true"{% endif %}>{{ yad }}</a>
+      {% endfor %}
+    </nav>
+    <a class="dugme dugme-ikincil" href="/takvim">
+      <svg class="ikon"><use href="#ik-takvim"/></svg> Takvimi aç
+    </a>
+    <a class="dugme dugme-ikincil" href="/ebys?yenile=1">
+      <svg class="ikon"><use href="#ik-yenile"/></svg> EBYS yenile
+    </a>
+  </div>
+</div>
+
+<div class="eb-yerlesim">
+  <section class="panel eb-bolum" aria-labelledby="eb-yazilar-baslik">
+    <div class="eb-bolum-ust">
+      <h2 id="eb-yazilar-baslik">Son Günü Yaklaşan EBYS Yazıları</h2>
+      <span class="eb-alt-bilgi">İlk 5 gün ve gecikenler · kademe: 3g / 1g / son gün</span>
+    </div>
+    {% if yaklasan %}
+    <ul class="eb-liste">
+      {% for y in yaklasan %}
+      <li class="eb-oge {% if y.kalan_gun is not none and y.kalan_gun <= 1 %}acil{% elif y.kalan_gun is not none and y.kalan_gun <= 3 %}uyari{% endif %}">
+        <div class="eb-oge-bas">
+          <div class="eb-oge-rozetler">
+            {% if y.kalan_gun is not none %}
+              {% if y.kalan_gun < 0 %}
+              <span class="rozet rozet-kirmizi">GECİKTİ ({{ -y.kalan_gun }}g)</span>
+              {% elif y.kalan_gun == 0 %}
+              <span class="rozet rozet-kirmizi">SON GÜN</span>
+              {% elif y.kalan_gun == 1 %}
+              <span class="rozet rozet-kirmizi">1 gün kaldı</span>
+              {% else %}
+              <span class="rozet rozet-amber">{{ y.kalan_gun }} gün kaldı</span>
+              {% endif %}
+            {% endif %}
+            {% if y.son_tarih %}<span class="eb-tarih">{{ y.son_tarih[8:10] }}.{{ y.son_tarih[5:7] }}.{{ y.son_tarih[0:4] }}</span>{% endif %}
+            {% if y.kritik %}<span class="rozet rozet-mavi">Kademeli</span>{% endif %}
+          </div>
+          <form method="post" action="/ebys/kritik">
+            <input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}">
+            <input type="hidden" name="kritik" value="{{ '0' if y.kritik else '1' }}">
+            <button type="submit" class="dugme dugme-ikincil eb-mini-btn" title="Kritik kademeli uyarıyı aç/kapat">
+              {{ 'Kritik: Açık' if y.kritik else 'Kritik yap' }}
+            </button>
+          </form>
+        </div>
+        <div class="eb-oge-ad">{{ y.baslik }}</div>
+        {% if y.ayrinti %}<p class="eb-oge-ayrinti">{{ y.ayrinti }}</p>{% endif %}
+        <div class="eb-eylemler">
+          <form method="post" action="/ebys/eylem">
+            <input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}">
+            <input type="hidden" name="aksiyon" value="t">
+            <button type="submit" class="dugme eb-mini-btn">Tamamlandı</button>
+          </form>
+          <form method="post" action="/ebys/eylem">
+            <input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}">
+            <input type="hidden" name="aksiyon" value="s">
+            <button type="submit" class="dugme dugme-ikincil eb-mini-btn">1 Saat Ertele</button>
+          </form>
+          <form method="post" action="/ebys/eylem">
+            <input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}">
+            <input type="hidden" name="aksiyon" value="y">
+            <button type="submit" class="dugme dugme-ikincil eb-mini-btn">Yarına Ertele</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="ipucu">Son günü yaklaşan açık EBYS yazısı yok.</p>
+    {% endif %}
+
+    {% if diger %}
+    <details class="eb-diger">
+      <summary>Diğer açık EBYS kayıtları ({{ diger|length }})</summary>
+      <ul class="eb-liste eb-liste-ic">
+        {% for y in diger[:25] %}
+        <li class="eb-oge">
+          <div class="eb-oge-bas">
+            <div class="eb-oge-rozetler">
+              {% if y.son_tarih %}<span class="eb-tarih">{{ y.son_tarih[8:10] }}.{{ y.son_tarih[5:7] }}.{{ y.son_tarih[0:4] }}</span>{% else %}<span class="eb-tarih">Tarihsiz</span>{% endif %}
+              {% if y.kritik %}<span class="rozet rozet-mavi">Kademeli</span>{% endif %}
+            </div>
+            <form method="post" action="/ebys/kritik">
+              <input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}">
+              <input type="hidden" name="kritik" value="{{ '0' if y.kritik else '1' }}">
+              <button type="submit" class="dugme dugme-ikincil eb-mini-btn">{{ 'Kritik: Açık' if y.kritik else 'Kritik yap' }}</button>
+            </form>
+          </div>
+          <div class="eb-oge-ad">{{ y.baslik }}</div>
+          <div class="eb-eylemler">
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}"><input type="hidden" name="aksiyon" value="t"><button type="submit" class="dugme eb-mini-btn">Tamamlandı</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}"><input type="hidden" name="aksiyon" value="s"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">1 Saat Ertele</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ y.kaynak_id }}"><input type="hidden" name="aksiyon" value="y"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">Yarına Ertele</button></form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </section>
+
+  <div class="eb-sag">
+    <section class="panel eb-bolum" aria-labelledby="eb-toplanti-baslik">
+      <div class="eb-bolum-ust">
+        <h2 id="eb-toplanti-baslik">Bugünün Toplantıları</h2>
+        <span class="eb-alt-bilgi">{{ bugun_gorunen }} · 30 dk önce uyarı</span>
+      </div>
+      {% if toplantilar %}
+      <ul class="eb-liste">
+        {% for t in toplantilar %}
+        <li class="eb-oge">
+          <div class="eb-oge-bas">
+            <span class="eb-saat">{{ 'Tüm gün' if t.tum_gun else t.baslangic[11:16] ~ '–' ~ t.bitis[11:16] }}</span>
+            <span class="rozet {{ 'rozet-amber' if t.kaynak == 'ebys' else 'rozet-mavi' }}">{{ 'EBYS' if t.kaynak == 'ebys' else 'Takvim' }}</span>
+          </div>
+          <div class="eb-oge-ad">{{ t.baslik }}</div>
+          {% if t.aciklama %}<p class="eb-oge-ayrinti">{{ t.aciklama }}</p>{% endif %}
+          <div class="eb-eylemler">
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ t.kaynak_id }}"><input type="hidden" name="aksiyon" value="t"><button type="submit" class="dugme eb-mini-btn">Tamamlandı</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ t.kaynak_id }}"><input type="hidden" name="aksiyon" value="s"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">1 Saat Ertele</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ t.kaynak_id }}"><input type="hidden" name="aksiyon" value="y"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">Yarına Ertele</button></form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="ipucu">Bugün için kayıtlı toplantı yok.</p>
+      {% endif %}
+
+      <form class="eb-hizli-form" method="post" action="/ebys/toplanti-ekle">
+        <h3>Hızlı toplantı ekle</h3>
+        <div class="form-alan">
+          <label for="eb-tp-baslik">Başlık</label>
+          <input id="eb-tp-baslik" type="text" name="baslik" maxlength="200" required placeholder="Örn: Öğretmenler kurulu">
+        </div>
+        <div class="eb-satir-iki">
+          <div class="form-alan">
+            <label for="eb-tp-tarih">Tarih</label>
+            <input id="eb-tp-tarih" type="date" name="tarih" value="{{ bugun_iso }}" required>
+          </div>
+          <div class="form-alan">
+            <label for="eb-tp-saat">Saat</label>
+            <input id="eb-tp-saat" type="time" name="saat" value="10:00" required>
+          </div>
+        </div>
+        <div class="form-alan">
+          <label for="eb-tp-not">Not (opsiyonel)</label>
+          <input id="eb-tp-not" type="text" name="aciklama" maxlength="300" placeholder="Konferans salonu vb.">
+        </div>
+        <label class="eb-onay"><input type="checkbox" name="ortak" value="1"> Ortak toplantı (her iki yönetici)</label>
+        <button type="submit" class="dugme">Takvime ekle</button>
+      </form>
+    </section>
+
+    <section class="panel eb-bolum" aria-labelledby="eb-ertele-baslik">
+      <div class="eb-bolum-ust">
+        <h2 id="eb-ertele-baslik">Ertelenmiş Görevler</h2>
+        <span class="eb-alt-bilgi">Süresi dolunca Telegram'da yeniden uyarır</span>
+      </div>
+      {% if ertelenenler %}
+      <ul class="eb-liste">
+        {% for e in ertelenenler %}
+        <li class="eb-oge">
+          <div class="eb-oge-bas">
+            <span class="rozet rozet-gri">Yeni uyarı: {{ e.ertele_bitis[8:10] }}.{{ e.ertele_bitis[5:7] }} {{ e.ertele_bitis[11:16] }}</span>
+          </div>
+          <div class="eb-oge-ad">{{ e.baslik }}</div>
+          <div class="eb-eylemler">
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ e.kaynak_id }}"><input type="hidden" name="aksiyon" value="t"><button type="submit" class="dugme eb-mini-btn">Tamamlandı</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ e.kaynak_id }}"><input type="hidden" name="aksiyon" value="s"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">1 Saat Ertele</button></form>
+            <form method="post" action="/ebys/eylem"><input type="hidden" name="kaynak_id" value="{{ e.kaynak_id }}"><input type="hidden" name="aksiyon" value="y"><button type="submit" class="dugme dugme-ikincil eb-mini-btn">Yarına Ertele</button></form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="ipucu">Ertelenmiş görev yok.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

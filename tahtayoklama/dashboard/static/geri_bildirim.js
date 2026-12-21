@@ -63,7 +63,7 @@
         return r.json();
       }).then(function (v) {
         kart.setAttribute('data-durum', v.durum);
-        kart.classList.toggle('gb-acik', v.durum === 'yeni');
+        kart.classList.toggle('gb-acik', v.durum === 'yeni' || v.durum === 'gizli');
         var rozet = kart.querySelector('.gb-durum-rozet');
         if (rozet) {
           rozet.textContent = v.durum_ad || v.durum;
@@ -73,9 +73,10 @@
           b.hidden = b.getAttribute('data-hedef') === v.durum;
           b.disabled = false;
         });
-        if (onceki === 'yeni' && v.durum !== 'yeni') {
+        if ((onceki === 'yeni' || onceki === 'gizli') && v.durum !== 'yeni') {
           sayacAzalt('gb-sayac-toplam');
           if (grup === 'kutu') sayacAzalt('gb-sayac-kutu');
+          if (grup === 'soru') sayacAzalt('gb-sayac-soru');
         } else if (onceki !== 'yeni' && v.durum === 'yeni') {
           sayacArtir('gb-sayac-toplam');
           if (grup === 'kutu') sayacArtir('gb-sayac-kutu');

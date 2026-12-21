@@ -22,7 +22,6 @@ BOLUMLER: dict[str, tuple[str, str]] = {
     "form": ("Google Form", "Form oluşturma ve formu bağlantı, SMS ya da smual.app üzerinden gönderme burada olacak."),
     "anons": ("Anons ve ses ayarları", "Anons, metinden sese, sesten metne işlemleri ile zil ve Bilgehan bilgisayarlarındaki ses ayarları burada olacak."),
     "atos": ("Atos iş ve ayarlar", "Yerel yapay zekanın iş ve işlem ayarları burada olacak."),
-    "ebys": ("EBYS", "Resmi yazıların özetleri burada yazı olarak görünecek. Kaynak: Müdür PC özetleri ya da Telegram botu."),
     "pano": ("Duyuru panosu", "Okul girişindeki panonun duyuruları buradan yönetilecek."),
     "kiosk": ("Kiosk", "Okul girişindeki yüz tanıma ve giriş kiosku için ayarlar burada olacak."),
 }

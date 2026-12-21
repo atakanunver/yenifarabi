@@ -102,6 +102,7 @@ ALANLAR: list[dict] = [
         "ad": "Duyurular", "anahtar": "duyurular", "kisayol": "d", "ikon": "zil",
         "sayfalar": [
             {"ad": "Duyurular", "href": "/duyurular", "ikon": "zil"},
+            {"ad": "Takvim", "href": "/takvim", "ikon": "takvim"},
         ],
     },
     {

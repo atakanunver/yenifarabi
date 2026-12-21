@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-import pymupdf
+import pdfplumber
 
 PDF = Path("/mnt/farabi-data/farabi/mudur/anadolu öğrt.pdf")
 CIKTI = Path(__file__).resolve().parents[1] / "config" / "ogretmenler.json"
@@ -28,16 +28,30 @@ ATLA = re.compile(
 )
 
 
-def sayfadan(metin: str) -> dict | None:
-    satirlar = metin.splitlines()
-    ad = next((s[len("Öğretmen ") :].strip() for s in satirlar if s.startswith("Öğretmen ")), "")
+def sayfadan(sayfa) -> dict | None:
+    metin = sayfa.extract_text() or ""
+    ad = next((s[len("Öğretmen ") :].strip() for s in metin.splitlines() if s.startswith("Öğretmen ")), "")
     if not ad:
         return None
-    dersler = sorted(
-        {re.sub(r"^S(?=[A-Z])", "", s) for s in satirlar if s and not ATLA.match(s)}
-    )
-    siniflar = sorted({s for s in satirlar if re.fullmatch(r"\d+-[A-Z]", s)})
-    return {"ad_soyad": ad, "dersler": dersler, "siniflar": siniflar}
+    dersler: set[str] = set()
+    siniflar: set[str] = set()
+    tablolar = sayfa.extract_tables()
+    if tablolar:
+        for satir in tablolar[0]:
+            if not satir or (satir[0] or "").strip() not in GUN_ETIKETLERI:
+                continue
+            for hucre in satir[1:9]:
+                if not hucre:
+                    continue
+                parcalar = [x.strip() for x in hucre.splitlines() if x.strip()]
+                sinif = next((x for x in parcalar if SINIF_DESENI.match(x)), None)
+                if not sinif:
+                    continue
+                siniflar.add(sinif)
+                for p in parcalar:
+                    if p != sinif and not ATLA.match(p):
+                        dersler.add(re.sub(r"^S(?=[A-Z])", "", p))
+    return {"ad_soyad": ad, "dersler": sorted(dersler), "siniflar": sorted(siniflar)}
 
 
 # Panoda "KİM-EMİNE" biçimi için kısa ad: aSc adı "SOYAD [SOYAD2] AD [AD2]" sırasıyla gelir ve
@@ -55,52 +69,72 @@ SINIF_DESENI = re.compile(r"^\d+-[A-Z]$")
 
 
 def program_cikar(belge, ders_programi: dict) -> tuple[dict, list]:
-    """Her öğretmen sayfasındaki 5 gün x 8 ders ızgarasından {sınıf: {gün: {ders no: [ad]}}} çıkarır.
+    """Her öğretmen sayfasındaki 5 gün x 8 ders tablosundan {sınıf: {gün: {ders no: [ad]}}} çıkarır.
 
-    Izgara kelime koordinatlarından okunur (sütun = başlık satırındaki 1-8 numaralarının x'i,
-    gün = Pa/Sa/Ça/Pe/Cu etiketinin y'si). Çift saatlik birleşik hücrede metin yalnızca ilk
-    sütunda durur; ders_programi.json'da bir sonraki saat aynı dersse ona da yazılır.
-    Döndürdüğü ikinci değer, ızgarası okunamayan ya da programda karşılığı olmayan kayıtlardır."""
+    PDF'in gerçek tablo hücre sınırları pdfplumber ile okunur; birleştirilmiş (çift saatlik)
+    hücrede sonraki sütun None gelir ve bir önceki değer taşınır. Böylece aynı dersten
+    art arda farklı öğretmen saatleri (ör. TDE + STDE) birbirine karışmaz."""
     sonuc: dict = {}
     sorunlar: list = []
-    for sayfa in belge:
+    for sayfa in belge.pages:
+        metin = sayfa.extract_text() or ""
         ad = next(
-            (s[len("Öğretmen ") :].strip() for s in sayfa.get_text().splitlines() if s.startswith("Öğretmen ")),
+            (s[len("Öğretmen ") :].strip() for s in metin.splitlines() if s.startswith("Öğretmen ")),
             "",
         )
         if not ad:
             continue
-        kelimeler = sayfa.get_text("words")
-        baslik = {int(k[4]): (k[0] + k[2]) / 2 for k in kelimeler if k[4].isdigit() and abs(k[1] - 76) < 4 and 1 <= int(k[4]) <= 8}
-        gun_y = sorted((k[1], k[4]) for k in kelimeler if k[4] in GUN_ETIKETLERI and k[0] < 60)
-        if len(baslik) != 8 or len(gun_y) != 5:
-            sorunlar.append((ad, "ızgara okunamadı"))
+        tablolar = sayfa.extract_tables()
+        if not tablolar:
+            sorunlar.append((ad, "tablo bulunamadı"))
             continue
-        sol = [baslik[i] - 46 for i in range(1, 9)] + [baslik[8] + 46]
-        for k in kelimeler:
-            if not SINIF_DESENI.match(k[4]):
+        gorulen_gun = 0
+        for satir in tablolar[0]:
+            etiket = (satir[0] or "").strip() if satir else ""
+            if etiket not in GUN_ETIKETLERI:
                 continue
-            ders_no = next((i + 1 for i in range(8) if sol[i] <= k[0] < sol[i + 1]), None)
-            gun = GUNLER[min(range(5), key=lambda i: abs(k[1] - (gun_y[i][0] + 10)))]
-            gunluk = ders_programi.get(k[4], {}).get(gun, {})
-            ders = gunluk.get(str(ders_no))
-            if ders_no is None or ders is None:
-                sorunlar.append((ad, k[4], gun, ders_no))
-                continue
-            for no in (ders_no, ders_no + 1) if gunluk.get(str(ders_no + 1)) == ders else (ders_no,):
-                adlar = sonuc.setdefault(k[4], {}).setdefault(gun, {}).setdefault(str(no), [])
+            gorulen_gun += 1
+            gun = GUNLER[GUN_ETIKETLERI.index(etiket)]
+            son_hucre: str | None = None
+            for ders_no in range(1, min(9, len(satir))):
+                hucre = satir[ders_no]
+                if hucre is not None:
+                    son_hucre = hucre.strip()
+                if not son_hucre:
+                    continue
+                satirlar = [x.strip() for x in son_hucre.splitlines() if x.strip()]
+                sinif = next((x for x in satirlar if SINIF_DESENI.match(x)), None)
+                if not sinif:
+                    continue
+                if ders_programi.get(sinif, {}).get(gun, {}).get(str(ders_no)) is None:
+                    sorunlar.append((ad, sinif, gun, ders_no))
+                    continue
+                adlar = sonuc.setdefault(sinif, {}).setdefault(gun, {}).setdefault(str(ders_no), [])
                 if ad not in adlar:
                     adlar.append(ad)
+        if gorulen_gun != 5:
+            sorunlar.append((ad, f"eksik gün ({gorulen_gun}/5)"))
     return sonuc, sorunlar
 
 
 def main() -> None:
     pdf = Path(sys.argv[1]) if len(sys.argv) > 1 else PDF
-    belge = pymupdf.open(pdf)
-    liste = [o for o in (sayfadan(s.get_text()) for s in belge) if o]
-    ders_programi = json.loads(DERS_PROGRAMI.read_text(encoding="utf-8")).get("siniflar", {})
-    program, sorunlar = program_cikar(belge, ders_programi)
-    CIKTI.write_text(json.dumps({"ogretmenler": liste, "program": program, "kisa_ad": {o["ad_soyad"]: kisa_ad(o["ad_soyad"]) for o in liste}}, ensure_ascii=False, indent=1), encoding="utf-8")
+    with pdfplumber.open(pdf) as belge:
+        liste = [o for o in (sayfadan(s) for s in belge.pages) if o]
+        ders_programi = json.loads(DERS_PROGRAMI.read_text(encoding="utf-8")).get("siniflar", {})
+        program, sorunlar = program_cikar(belge, ders_programi)
+    es_adlar = {}
+    if CIKTI.exists():
+        try:
+            eski = json.loads(CIKTI.read_text(encoding="utf-8"))
+            if isinstance(eski.get("es_adlar"), dict):
+                es_adlar = eski["es_adlar"]
+        except (OSError, ValueError):
+            pass
+    cikti = {"ogretmenler": liste, "program": program, "kisa_ad": {o["ad_soyad"]: kisa_ad(o["ad_soyad"]) for o in liste}}
+    if es_adlar:
+        cikti["es_adlar"] = es_adlar
+    CIKTI.write_text(json.dumps(cikti, ensure_ascii=False, indent=1), encoding="utf-8")
     CIKTI.chmod(0o600)
     dolu = sum(len(sl) for g in ders_programi.values() for sl in g.values())
     atanan = sum(len(sl) for g in program.values() for sl in g.values())

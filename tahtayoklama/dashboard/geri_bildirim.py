@@ -261,8 +261,8 @@ def _birlesik_akis(okul: dict | None, cekcoz: dict | None, yerel: list[dict], ho
                 "rol_ad": roller_ozet,
                 "gonderen": f"Soru #{s.get('soru_id')}",
                 "gonderen_alt": ders_etiket or roller_ozet,
-                "durum": "gizli" if s.get("gizli") else "yeni",
-                "durum_ad": "Gizlendi" if s.get("gizli") else "İncelemede",
+                "durum": "okundu" if s.get("okundu") else ("gizli" if s.get("gizli") else "yeni"),
+                "durum_ad": "Okundu" if s.get("okundu") else ("Gizlendi" if s.get("gizli") else "İncelemede"),
                 "acik": True,
                 "gizli": bool(s.get("gizli")),
                 "agirlik": s.get("agirlik", 0),
@@ -581,6 +581,20 @@ async def api_soru_iptal(request: Request, soru_id: int):
         raise HTTPException(502, "Okul portalına ulaşılamadı ya da soru bulunamadı.")
     onbellegi_sifirla()
     return JSONResponse({"ok": True, "iptal_edilen": yanit.get("iptal_edilen", 0)})
+
+
+@router.post("/api/geri-bildirim/soru/{soru_id}/durum")
+async def api_soru_durum(request: Request, soru_id: int, govde: _DurumGovde):
+    _oturum_gerekli(request)
+    if govde.durum != "okundu":
+        raise HTTPException(400, "Soru bildirimi yalnızca okundu yapılabilir.")
+    yanit = await asyncio.to_thread(
+        _okul_istek, "POST", f"/api/geri-bildirim/soru/{int(soru_id)}/okundu", {}
+    )
+    if not isinstance(yanit, dict) or not yanit.get("tamam"):
+        raise HTTPException(502, "Okul portalına ulaşılamadı ya da soru bulunamadı.")
+    onbellegi_sifirla()
+    return JSONResponse({"ok": True, "durum": "okundu", "durum_ad": _DURUMLAR["okundu"]})
 
 
 @router.post("/api/geri-bildirim/yerel/{kayit_id}/durum")

@@ -1,0 +1,162 @@
+{% extends "taban.html" %}
+{% block baslik_etiketi %}Takvim — Yoklama ve Yönetim Paneli{% endblock %}
+{% block bas %}<link rel="stylesheet" href="/static/takvim.css?v={{ agac.surum }}">{% endblock %}
+{% block baslik %}Farabi Takvim{% endblock %}
+
+{% block icerik %}
+{% if mesaj %}
+<div class="serit serit-bilgi" role="status"><span>{{ mesaj }}</span></div>
+{% endif %}
+{% if hata %}
+<div class="serit serit-kritik" role="alert"><span>{{ hata }}</span></div>
+{% endif %}
+
+<div class="tk-ust">
+  <div class="tk-ay-nav">
+    <a class="dugme dugme-ikincil tk-nav-btn" href="/takvim?yil={{ onceki[0] }}&ay={{ onceki[1] }}&gun={{ secili_iso }}" aria-label="Önceki ay">&lsaquo;</a>
+    <h2 class="tk-ay-baslik">{{ ay_adi }} {{ yil }}</h2>
+    <a class="dugme dugme-ikincil tk-nav-btn" href="/takvim?yil={{ sonraki[0] }}&ay={{ sonraki[1] }}&gun={{ secili_iso }}" aria-label="Sonraki ay">&rsaquo;</a>
+    <a class="dugme dugme-ikincil" href="/takvim">Bugün</a>
+  </div>
+  <div class="tk-ust-sag">
+    <nav class="yonetici-secici" aria-label="Yönetici seçimi">
+      {% for yid, yad in yoneticiler %}
+      <a class="yonetici-hap{{ ' aktif' if aktif_yonetici == yid }}"
+         href="/takvim?yil={{ yil }}&ay={{ ay }}&gun={{ secili_iso }}&yonetici={{ yid }}"
+         {% if aktif_yonetici == yid %}aria-current="true"{% endif %}>{{ yad }}</a>
+      {% endfor %}
+    </nav>
+    <a class="dugme dugme-ikincil" href="/ebys">
+      <svg class="ikon"><use href="#ik-zil"/></svg> Hatırlatıcı
+    </a>
+  </div>
+</div>
+
+<div class="tk-yerlesim">
+  <section class="panel tk-izgara-panel" aria-label="Aylık takvim">
+    <div class="tk-hafta-baslik" aria-hidden="true">
+      {% for g in gun_kisa %}<span>{{ g }}</span>{% endfor %}
+    </div>
+    <div class="tk-izgara">
+      {% for hafta in haftalar %}
+        {% for h in hafta %}
+        <a class="tk-hucre{% if not h.ay_ici %} dis-ay{% endif %}{% if h.hafta_sonu %} hafta-sonu{% endif %}{% if h.iso == bugun_iso %} bugun{% endif %}{% if h.iso == secili_iso %} secili{% endif %}"
+           href="/takvim?yil={{ yil }}&ay={{ ay }}&gun={{ h.iso }}"
+           {% if h.iso == bugun_iso %}aria-current="date"{% endif %}>
+          <span class="tk-gun-no">{{ h.gun }}</span>
+          {% if h.olaylar %}
+          <div class="tk-etiketler">
+            {% for o in h.olaylar[:2] %}
+            <span class="tk-etiket {{ 'ebys' if o.kaynak == 'ebys' else 'panel' }}" title="{{ o.baslik }}">{{ o.baslik }}</span>
+            {% endfor %}
+            {% if h.olaylar|length > 2 %}
+            <span class="tk-fazla">+{{ h.olaylar|length - 2 }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="tk-yan">
+    <section class="panel tk-gun-panel">
+      <div class="tk-panel-baslik">
+        <h3>{{ secili_iso[8:10] }}.{{ secili_iso[5:7] }}.{{ secili_iso[0:4] }}</h3>
+        <span class="tk-sayac">{{ secili_olaylar|length }} olay</span>
+      </div>
+      {% if secili_olaylar %}
+      <ul class="tk-liste">
+        {% for o in secili_olaylar %}
+        <li class="tk-oge">
+          <div class="tk-oge-ust">
+            <span class="tk-saat">{{ 'Tüm gün' if o.tum_gun else o.baslangic[11:16] ~ '–' ~ o.bitis[11:16] }}</span>
+            <span class="tk-rozet-grup">
+              {% if o.sahip == 'ortak' %}<span class="rozet rozet-gri">Ortak</span>{% endif %}
+              <span class="rozet {{ 'rozet-amber' if o.kaynak == 'ebys' else 'rozet-mavi' }}">{{ 'EBYS' if o.kaynak == 'ebys' else 'Panel' }}</span>
+            </span>
+          </div>
+          <div class="tk-oge-baslik">{{ o.baslik }}</div>
+          {% if o.aciklama %}<p class="tk-oge-aciklama">{{ o.aciklama }}</p>{% endif %}
+          <div class="tk-oge-islemler">
+            <details class="tk-duzenle">
+              <summary class="dugme dugme-ikincil tk-mini-btn">Düzenle</summary>
+              <form class="tk-form tk-form-ic" method="post" action="/takvim/{{ o.id }}/duzenle">
+                <input type="text" name="baslik" value="{{ o.baslik }}" maxlength="200" required aria-label="Başlık">
+                <div class="tk-satir-iki">
+                  <input type="date" name="tarih" value="{{ o.baslangic[:10] }}" required aria-label="Tarih">
+                  <label class="tk-onay"><input type="checkbox" name="tum_gun" value="1"{% if o.tum_gun %} checked{% endif %}> Tüm gün</label>
+                </div>
+                <div class="tk-satir-iki">
+                  <input type="time" name="saat" value="{{ '09:00' if o.tum_gun else o.baslangic[11:16] }}" aria-label="Başlangıç saati">
+                  <input type="time" name="bitis_saat" value="{{ '' if o.tum_gun else o.bitis[11:16] }}" aria-label="Bitiş saati">
+                </div>
+                <textarea name="aciklama" rows="2" maxlength="4000" placeholder="Açıklama" aria-label="Açıklama">{{ o.aciklama }}</textarea>
+                <button type="submit" class="dugme tk-mini-btn">Kaydet</button>
+              </form>
+            </details>
+            <form method="post" action="/takvim/{{ o.id }}/sil" onsubmit="return confirm('Bu olayı silmek istiyor musun?')">
+              <input type="hidden" name="gun" value="{{ secili_iso }}">
+              <button type="submit" class="dugme dugme-tehlike tk-mini-btn">Sil</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="ipucu">Bu gün için kayıtlı olay yok.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel tk-ekle-panel">
+      <h3>Yeni olay ekle</h3>
+      <form class="tk-form" method="post" action="/takvim/ekle">
+        <div class="form-alan">
+          <label for="tk-baslik">Başlık</label>
+          <input id="tk-baslik" type="text" name="baslik" maxlength="200" required placeholder="Örn: Zümre toplantısı">
+        </div>
+        <div class="tk-satir-iki">
+          <div class="form-alan">
+            <label for="tk-tarih">Tarih</label>
+            <input id="tk-tarih" type="date" name="tarih" value="{{ secili_iso }}" required>
+          </div>
+          <label class="tk-onay tk-onay-alt"><input type="checkbox" name="tum_gun" value="1"> Tüm gün</label>
+        </div>
+        <div class="tk-satir-iki">
+          <div class="form-alan">
+            <label for="tk-saat">Başlangıç</label>
+            <input id="tk-saat" type="time" name="saat" value="09:00">
+          </div>
+          <div class="form-alan">
+            <label for="tk-bitis">Bitiş (opsiyonel)</label>
+            <input id="tk-bitis" type="time" name="bitis_saat" value="">
+          </div>
+        </div>
+        <div class="form-alan">
+          <label for="tk-aciklama">Açıklama</label>
+          <textarea id="tk-aciklama" name="aciklama" rows="2" maxlength="4000" placeholder="Kısa not veya yer bilgisi"></textarea>
+        </div>
+        <label class="tk-onay"><input type="checkbox" name="ortak" value="1"> Ortak olay (her iki yönetici görsün)</label>
+        <button type="submit" class="dugme">Takvime ekle</button>
+      </form>
+    </section>
+
+    {% if yaklasan %}
+    <section class="panel tk-yaklasan-panel">
+      <h3>Bu ayda yaklaşanlar</h3>
+      <ul class="tk-yaklasan">
+        {% for o in yaklasan %}
+        <li>
+          <a href="/takvim?yil={{ yil }}&ay={{ ay }}&gun={{ o.baslangic[:10] }}">
+            <span class="tk-yak-tarih">{{ o.baslangic[8:10] }}.{{ o.baslangic[5:7] }}{% if not o.tum_gun %} {{ o.baslangic[11:16] }}{% endif %}</span>
+            <span class="tk-yak-ad">{{ o.baslik }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

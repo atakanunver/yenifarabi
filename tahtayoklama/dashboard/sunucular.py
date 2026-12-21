@@ -67,9 +67,10 @@ MAKINELER = {
     },
     "debian": {
         "ad": "Debian",
-        "rol": "OMV NAS + Akıllı Okul Arşivi :8085",
+        "rol": "OMV NAS + Belge Arşivi :8085 + Fotoğraf Arşivi :8086",
         "host": "debian.local",
         "proxy_dugmesi": False,
+        "kontroller": (("Belge Arşivi", 8085), ("Fotoğraf Arşivi", 8086)),
     },
     # Hostname esas (IP DHCP ile değişir). "kontroller" = ek TCP port denetimi.
     "kiosk": {

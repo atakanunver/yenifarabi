@@ -80,7 +80,8 @@ KISALTMALAR = {
     "Hedef": "sınav hazırlık çalışması",
     "SSpor": "spor etkinlikleri",
     "Sağlık": "sağlık bilgisi ve trafik kültürü",
-    "SDin": "din kültürü ve ahlak bilgisi",
+    "SDin": "temel dini bilgiler",
+    "SAile": "aile",
     "SAlm": "almanca",
     "SBiyo": "biyoloji",
     "SCoğ": "coğrafya",
@@ -173,11 +174,11 @@ def programi_coz(tablo: list[list[str | None]]) -> tuple[dict, set[str]]:
 # (kazanim_yukle.py "hedef <branş>"). Program değişirse güncellenmeli.
 HEDEF_BRANSLARI = {
     ("12-A", "pazartesi", "5"): "hedef fizik",
-    ("12-A", "carsamba", "7"): "hedef kimya",
-    ("12-A", "persembe", "5"): "hedef biyoloji",
-    ("12-B", "sali", "5"): "hedef tarih",
-    ("12-B", "carsamba", "6"): "hedef coğrafya",
-    ("12-B", "persembe", "3"): "hedef matematik",
+    ("12-A", "carsamba", "3"): "hedef kimya",
+    ("12-A", "persembe", "6"): "hedef biyoloji",
+    ("12-B", "sali", "8"): "hedef matematik",
+    ("12-B", "carsamba", "3"): "hedef tarih",
+    ("12-B", "cuma", "3"): "hedef coğrafya",
 }
 
 

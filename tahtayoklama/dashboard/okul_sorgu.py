@@ -20,7 +20,7 @@ def _kaynaklar():
     tablolar.update(bilgi._dosya_tablolari())
     tablolar.update(okul_sql.dyk_tablolari(dyk.yukle()))
     tablolar.update(okul_sql.kulup_tablolari(kulupler.yukle()))
-    return okul_sql.ogretmen_tablosu(okul_sql.personel_esle(okul_sql.ogrenci_genis(tablolar)))
+    return okul_sql.ogretmen_tablosu(okul_sql.personel_esle(okul_sql.ogrenci_genis(tablolar), bilgi._ogretmen_es_adlari()))
 
 
 def _ek_kaynaklar(sorgu):

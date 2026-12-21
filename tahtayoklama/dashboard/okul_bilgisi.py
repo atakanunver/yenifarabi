@@ -427,6 +427,15 @@ def _dosya_tablolari() -> dict:
     return {**okul_sql.ogretmen_programi_tablosu(program, saatler), **okul_sql.kazanim_tablosu(kazanim), **simdi}
 
 
+def _ogretmen_es_adlari() -> dict[str, str]:
+    """config/ogretmenler.json::es_adlar ({program_adi: personel_adi}); yoksa boş."""
+    try:
+        veri = json.loads(OGRETMEN_YOLU.read_text(encoding="utf-8")).get("es_adlar", {})
+        return {k: v for k, v in veri.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(veri, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 @router.post("/sql")
 async def sql(request: Request):
     """Atos'un tek veri ucu: okul_ana + yoklama tablolarında salt-okunur SELECT (bkz. okul_sql.py).
@@ -459,7 +468,7 @@ async def sql(request: Request):
             osym = {}
         tablolar = {**okul_sql.pg_tablolari(dsn), **okul_sql.yoklama_tablolari(db.DB_YOLU), **sms, **osym, **okul_sql.tc_tablosu(TC_DIZINI), **_dosya_tablolari(),
                     **okul_sql.dyk_tablolari(dyk.yukle()), **okul_sql.ek_sqlite_tablolari(sorgu), **okul_sql.pg_ek_tablolari(dsn, sorgu)}
-        return okul_sql.calistir(sorgu, okul_sql.ogretmen_tablosu(okul_sql.personel_esle(okul_sql.ogrenci_genis(tablolar))), azami_satir=azami)
+        return okul_sql.calistir(sorgu, okul_sql.ogretmen_tablosu(okul_sql.personel_esle(okul_sql.ogrenci_genis(tablolar), _ogretmen_es_adlari())), azami_satir=azami)
 
     try:
         sonuc = await asyncio.to_thread(_calistir)

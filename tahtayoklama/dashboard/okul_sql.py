@@ -88,7 +88,7 @@ PG_EK = {  # önek -> (veri tabanı, tablolar, {tablo: okunmayacak sütunlar}); 
 # test_okul_sql_ek.TestSiniflandirma ikisinde de olmayanı yakalar (2026-12-11, izin_talep kaçağı).
 LISTE_DISI = {
     "portal": frozenset({"oturum", "push_abonelik", "sms_kod"}),
-    "panel": frozenset({"oturumlar", *YOKLAMA_TABLOLARI}),
+    "panel": frozenset({"oturumlar", "ajanda_olay", "hatirlatma_katman", "hatirlatma_zaman", "hatirlatma_brifing", *YOKLAMA_TABLOLARI}),
     "sms": frozenset({"oturumlar", "ayarlar", *SMS_TABLOLARI}),
 }
 
@@ -457,19 +457,24 @@ def ogretmen_tablosu(tablolar: dict) -> dict:
     return {**tablolar, "ogretmen": (["personel_id", "ad_soyad", "gorev", "brans", "telefon", "dogum_tarihi", "tc_kimlik", "eposta", "haftalik_ders_saati"], satir)}
 
 
-def personel_esle(tablolar: dict) -> dict:
+def personel_esle(tablolar: dict, es_adlar: dict[str, str] | None = None) -> dict:
     """ogretmen_programi'nı zenginleştirir (öğretmen ↔ sınıf ↔ saat ↔ ders tek tabloda olsun diye):
-    - personel_id: ad sırası ("SOYAD AD" / "AD SOYAD") ve harf farkından bağımsız, kelime kümesi eşitliğiyle,
-      görev (ogretmen/yonetici/diger) gözetmeden; bulunamayan/çoklu eşleşmede NULL.
+    - personel_id: ad sırası ("SOYAD AD" / "AD SOYAD") ve harf farkından bağımsız, kelime kümesi eşitliğiyle;
+      yoksa es_adlar eşlemesiyle; yine yoksa (>=2 kelime) tek personel kaydının alt kümesiyle (ek soyad).
+      Görev (ogretmen/yonetici/diger) gözetilmez; bulunamayan/çoklu eşleşmede NULL.
     - ders: ders_programi'ndan (sinif adı, gun, ders_no) ile; yoksa NULL."""
     if "ogretmen_programi" not in tablolar:
         return tablolar
     esle: dict[tuple, list] = {}
+    personel_kumeleri: list[tuple[frozenset[str], object]] = []
     if "personel" in tablolar:
         pk, pr = tablolar["personel"]
         i_id, i_ad = pk.index("id"), pk.index("ad_soyad")
         for r in pr:
-            esle.setdefault(tuple(sorted(_sade(r[i_ad]).split())), []).append(r[i_id])
+            parcalar = _sade(r[i_ad]).split()
+            esle.setdefault(tuple(sorted(parcalar)), []).append(r[i_id])
+            personel_kumeleri.append((frozenset(parcalar), r[i_id]))
+    es_harita = {_sade(k): tuple(sorted(_sade(v).split())) for k, v in (es_adlar or {}).items()}
     dersler: dict[tuple, str] = {}
     if "ders_programi" in tablolar and "sinif" in tablolar:
         sk, sr = tablolar["sinif"]
@@ -481,7 +486,14 @@ def personel_esle(tablolar: dict) -> dict:
     i = {k: n for n, k in enumerate(kol)}
     yeni = []
     for r in satirlar:
-        ids = esle.get(tuple(sorted(_sade(r[i["ogretmen"]]).split())), [])
+        sade_ad = _sade(r[i["ogretmen"]])
+        parcalar = sade_ad.split()
+        ids = esle.get(tuple(sorted(parcalar)), [])
+        if not ids and sade_ad in es_harita:
+            ids = esle.get(es_harita[sade_ad], [])
+        if not ids and len(parcalar) >= 2:
+            kume = frozenset(parcalar)
+            ids = [pid for pkume, pid in personel_kumeleri if kume < pkume]
         yeni.append((r[i["ogretmen"]], ids[0] if len(ids) == 1 else None, r[i["sinif"]],
                      dersler.get((r[i["sinif"]], r[i["gun"]], r[i["ders_no"]])), r[i["gun"]], r[i["ders_no"]],
                      r[i["baslangic"]], r[i["bitis"]]))

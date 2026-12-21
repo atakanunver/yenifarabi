@@ -169,6 +169,7 @@
         {% endfor %}
       {% elif k.grup == 'soru' %}
         <span class="gb-meta">{{ k.rol_ad }} · ağırlık {{ k.agirlik }}</span>
+        <button type="button" class="dugme dugme-kucuk dugme-ikincil" data-eylem="durum" data-hedef="okundu"{% if k.durum == 'okundu' %} hidden{% endif %}>Okundu yap</button>
         <button type="button" class="dugme dugme-kucuk dugme-ikincil" data-eylem="soru-iptal-sor">Sorun yok · yeniden aç</button>
         <span class="gb-onay" hidden>
           <span>Bu sorunun bildirimleri iptal edilip yeniden açılsın mı?</span>

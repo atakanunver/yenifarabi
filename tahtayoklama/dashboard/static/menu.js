@@ -306,6 +306,17 @@
   }
   if (hava) { havaGuncelle(); setInterval(havaGuncelle, 15 * 60 * 1000); }
 
+  var hatSayac = document.getElementById('hat-sayac');
+  function hatSayacGuncelle() {
+    if (document.hidden) return;
+    fetch('/ebys/sayac', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || typeof v.adet !== 'number') return;
+      if (v.adet > 0) { hatSayac.textContent = v.adet > 99 ? '99+' : String(v.adet); hatSayac.hidden = false; }
+      else { hatSayac.hidden = true; }
+    }).catch(function () {});
+  }
+  if (hatSayac) { hatSayacGuncelle(); setInterval(hatSayacGuncelle, 60 * 1000); }
+
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-menu]');
     if (a) navigator.sendBeacon('/api/menu-tik', new Blob([a.getAttribute('data-menu')], { type: 'text/plain' }));

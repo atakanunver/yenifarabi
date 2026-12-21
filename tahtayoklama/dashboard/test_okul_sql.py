@@ -159,6 +159,24 @@ class TestDosyaTablolari(unittest.TestCase):
         # personel yoksa tablo olduğu gibi kalır (dosya-only test ortamı)
         self.assertEqual(os_.personel_esle({"x": ([], [])}), {"x": ([], [])})
 
+    def test_personel_esle_ek_soyad_ve_es_ad(self):
+        T = {
+            "personel": (["id", "ad_soyad"], [
+                (11, "ELİF KAYA DEMİR"),
+                (12, "FATMA AK"),
+                (13, "MEHMET CAN YILMAZ"),
+                (14, "MEHMET CAN ÖZTÜRK"),
+            ]),
+            **os_.ogretmen_programi_tablosu(
+                {"9-A": {"pazartesi": {"1": ["KAYA ELİF", "SARI FATMA", "CAN MEHMET"]}}}, {}),
+        }
+        r = os_.calistir(
+            "SELECT ogretmen, personel_id FROM ogretmen_programi ORDER BY ogretmen",
+            os_.personel_esle(T, es_adlar={"SARI FATMA": "FATMA AK"}),
+        )
+        # KAYA ELİF -> tek alt-küme (11); SARI FATMA -> es_adlar (12); CAN MEHMET -> 2 aday (None)
+        self.assertEqual(r["satirlar"], [["CAN MEHMET", None], ["KAYA ELİF", 11], ["SARI FATMA", 12]])
+
     def test_simdi_tablosu(self):
         T = os_.simdi_tablosu({"tarih": "2026-10-26", "saat": "09:10", "gun": "Pazartesi", "durum": "ders", "ders_no": 2}, 1)
         r = os_.calistir("SELECT gun, durum, ders_no, aciklama FROM simdi", T)

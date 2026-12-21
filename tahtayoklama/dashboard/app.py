@@ -63,6 +63,8 @@ import uzaktan_yonetim
 import veli_mesajlari
 import yoklayici
 import muhasebe_proxy
+import hatirlatma
+import takvim
 import zil
 
 templates = Jinja2Templates(directory="templates")
@@ -156,11 +158,13 @@ async def lifespan(app: FastAPI):
     # Yaklaşan deneme (MEBİ YKS vb.) teneffüs hatırlatması; kaynak okul /api/pano.
     deneme_gorevi = asyncio.create_task(deneme_hatirlatma.dongu())
     dosya_gorevi = asyncio.create_task(tahta_dosya.dongu())
+    hatirlatma_gorevi = asyncio.create_task(hatirlatma.zamanlayici_dongusu())
     yield
     gorev.cancel()
     durum_gorevi.cancel()
     deneme_gorevi.cancel()
     dosya_gorevi.cancel()
+    hatirlatma_gorevi.cancel()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -206,6 +210,8 @@ app.include_router(gorsel_panel.router)
 app.include_router(yakinda.router)
 app.include_router(panel_duvar.router)
 app.include_router(muhasebe_proxy.router)
+app.include_router(takvim.router)
+app.include_router(hatirlatma.router)
 
 
 @app.get("/giris", response_class=HTMLResponse)
