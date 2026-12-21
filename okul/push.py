@@ -41,6 +41,9 @@ SABLONLAR = {
     "devamsizlik_bilgi": ("Dijital Okul", "Öğrenciniz hakkında okuldan bir devamsızlık bilgilendirmesi var.", "/veli/devamsizlik"),
     "devamsizlik_tebligat": ("Dijital Okul", "Öğrencinizin devamsızlığı hakkında resmî bir bildirim var.", "/veli/devamsizlik"),
     "hafta_ozet": ("Dijital Okul", "Öğrencinizin haftalık özeti hazır.", "/veli/hafta"),
+    "gorusme_yeni": ("Dijital Okul", "Yeni bir görüşme randevusu aldınız.", "/ogretmen/gorusme"),
+    "gorusme_iptal": ("Dijital Okul", "Bir görüşme randevusu iptal edildi.", "/ogretmen/gorusme"),
+    "gorusme_iptal_ogretmen": ("Dijital Okul", "Görüşme randevunuz öğretmen tarafından iptal edildi.", "/veli/gorusme"),
 }
 AZAMI_ABONELIK = 10  # kullanıcı başına cihaz
 AZAMI_HATA = 5  # ardışık geçici hatadan sonra abonelik silinir
@@ -316,6 +319,11 @@ def hafta_ozet_alicilari(conn: sqlite3.Connection) -> list[int]:
             _ABONELI + " AND u.rol = 'veli' AND u.id IN (SELECT veli_id FROM veli_ogrenci)", [0]
         )
     ]
+
+
+def gorusme_bildir(tur: str, kullanici_id: int) -> None:
+    """Görüşme randevusu bildirimi tek kullanıcıya (sabit metin: ad/konu taşımaz)."""
+    _arkaplan(tur, lambda c: [kullanici_id])
 
 
 def onay_alicilari(conn: sqlite3.Connection, hedef_tur: str, hedef: str | None, yazar_id: int) -> list[int]:

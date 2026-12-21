@@ -54,6 +54,14 @@
 - Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
 
+## Veli görüşme randevusu (2026-12-21, V62)
+- Tablolar `gorusme_slot` (öğretmen, `baslangic` `YYYY-MM-DD HH:MM`, 5–60 dk) ve `gorusme_randevu` (slot, veli, öğrenci, `durum` aktif/iptal_veli/iptal_ogretmen, `konu` ≤200). `UNIQUE INDEX ... (slot_id) WHERE durum='aktif'`: aynı slota tek aktif randevu veritabanı düzeyinde; iptal satırı slotu tutmaz. Geri dönüş `scripts/geri_al.py` 62.
+- Slotu `ogretmen_gorev` kaydı olan HER öğretmen açar (tek seferde ≤12 ardışık, öğretmen başına ≤100 açık slot, ≤120 gün ileri, çakışan slot reddedilir). Veli, çocuğunun SINIFINDA dersi olan öğretmenlerin gelecekteki boş slotlarını görür (rehber ilişkisi gerekmez).
+- Veli aynı öğretmenden aynı anda tek gelecekteki aktif randevu tutar. Veli iptali başlangıca `IPTAL_SAAT`=2 saat kalana kadar (tam 2 saat serbest); öğretmen iptali başlamadan önce her zaman. Hata kodları: 404 (yetkisiz/yok, bilgi sızdırmaz), 409 (dolu/çakışma), 422 (girdi/kural).
+- Bildirim `push.gorusme_bildir(tur, kullanici_id)`, sabit metin (ad/konu yok): `gorusme_yeni` (öğretmene), `gorusme_iptal` (veli iptal edince öğretmene), `gorusme_iptal_ogretmen` (veliye). SMS yok.
+- Rotalar `rotalar/gorusme.py`; veli `/veli/gorusme[?ogr=]`, `/veli/gorusme/al`, `/veli/gorusme/{id}/iptal`; öğretmen `/ogretmen/gorusme`, `/slot`, `/slot/{id}/sil`, `/{id}/iptal`. Öğretmen konu ve veli adını görür; veli yalnız kendi randevusunu görür.
+- Tablolar dashboard `okul_sql.LISTE_DISI["portal"]`'dadır (veli/öğrenci verisi, SQL listesine açılmaz). Testler: `tests/test_gorusme.py`, `tests/test_gorusme_rota.py`.
+
 ## Veli haftalık özeti (2026-12-21)
 - `veli_hafta.py`, `GET /veli/hafta?ogr=` (`rotalar/veli.py`, `templates/veli/hafta.html`; ana sayfada "Haftalık özet" hapı). Yeni tablo yok; `rotalar.ortak` ve `sinavlar` işlevlerini toplar.
 - Devamsızlık Pazartesi–Cuma (`hafta_araligi`; Cumartesi/Pazar bitmiş haftayı gösterir). `ortak.devamsizlik(c, 7)` çekilip aralığa süzülür: `gun=0` TÜM kayıtları getirir, Pazartesi'de doğrudan haftanın gün sayısı verilmez. `yok` ve `izinli` ayrı gösterilir.

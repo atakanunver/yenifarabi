@@ -43,6 +43,7 @@ from rotalar import (
     gozlem,
     inceleme,
     giris,
+    gorusme,
     kisisel,
     kutu,
     kutuphane,
@@ -90,7 +91,7 @@ app = FastAPI(
 )
 app.mount("/static/cografya", StaticFiles(directory=str(KOK / "cografya" / "static"), check_dir=False), name="cografya")
 app.mount("/static", StaticFiles(directory=str(KOK / "static")), name="static")
-for r in (giris, pano, belge_sinav, pdfgonder, bildirim, calisma, duyuru_api, devamsizlik_api, devamsizlik_mektup, devamsizlik_takip, izin, dyk_izin, etut_izin, sosyal_medya_izin, servis_saatleri, asistan, ogrenci, arena, avatar, anket, gelisim, geri_bildirim_api, etkinlik, kisisel, oduller, oyun, veli, deneme, inceleme, ogretmen_liderlik, rehber, ogretmen, yonetici, mebi, push, sohbet, kutu, kutuphane, not_defteri, gozlem, sinav_hazirla, onay, acil, sudoku, bilmece, tesekkur, atlas, cozumler, soru_gorsel, soru_katki, tahta_dosya, cografya):
+for r in (giris, pano, belge_sinav, pdfgonder, bildirim, calisma, duyuru_api, devamsizlik_api, devamsizlik_mektup, devamsizlik_takip, izin, dyk_izin, etut_izin, gorusme, sosyal_medya_izin, servis_saatleri, asistan, ogrenci, arena, avatar, anket, gelisim, geri_bildirim_api, etkinlik, kisisel, oduller, oyun, veli, deneme, inceleme, ogretmen_liderlik, rehber, ogretmen, yonetici, mebi, push, sohbet, kutu, kutuphane, not_defteri, gozlem, sinav_hazirla, onay, acil, sudoku, bilmece, tesekkur, atlas, cozumler, soru_gorsel, soru_katki, tahta_dosya, cografya):
     app.include_router(r.router)
 app.include_router(cografya.ogretmen_router)
 

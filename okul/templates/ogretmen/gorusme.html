@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Veli Görüşmeleri — Dijital Okul{% endblock %}
+{% block icerik %}
+{% set g = girdi|default({}) %}
+<h1>{{ ikon('program') }} Veli Görüşmeleri</h1>
+<p class="soluk">Velilerin randevu alabileceği saatleri açın. Veli yalnızca öğrencisinin sınıfında dersi olan öğretmenlerin saatlerini görür.</p>
+{% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+
+<form class="kart" method="post" action="/ogretmen/gorusme/slot">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Saat aç</h2>
+  <label for="tarih">Tarih</label>
+  <input type="date" id="tarih" name="tarih" required min="{{ bugun }}" value="{{ g.tarih|default(bugun) }}">
+  <label for="saat">İlk görüşme saati</label>
+  <input type="time" id="saat" name="saat" required value="{{ g.saat|default('') }}">
+  <label for="sure_dk">Her görüşme (dakika)</label>
+  <select id="sure_dk" name="sure_dk">
+    {% for s in sureler %}<option value="{{ s }}"{% if (g.sure_dk|default('15'))|string == s|string %} selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <label for="adet">Kaç ardışık saat (en çok {{ adet_azami }})</label>
+  <input type="number" id="adet" name="adet" min="1" max="{{ adet_azami }}" value="{{ g.adet|default('1') }}">
+  <div class="tuslar"><button class="tus tam">Saatleri aç</button></div>
+</form>
+
+<h2>Açık saatlerim ve randevular</h2>
+{% for s in slotlar %}
+<article class="kart">
+  <p><b>{{ s.baslangic|tarih }}</b> · {{ s.sure_dk }} dk
+    {% if s.randevu_id %}<span class="etiket yesil">Dolu</span>{% else %}<span class="etiket">Boş</span>{% endif %}</p>
+  {% if s.randevu_id %}
+  <p>{{ s.veli }} — <span class="soluk">{{ s.ogrenci }} ({{ s.sinif }})</span></p>
+  {% if s.konu %}<p class="soluk kucuk">Konu: {{ s.konu }}</p>{% endif %}
+  <form method="post" action="/ogretmen/gorusme/{{ s.randevu_id }}/iptal">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="tus ikincil">Randevuyu iptal et</button>
+  </form>
+  {% else %}
+  <form method="post" action="/ogretmen/gorusme/slot/{{ s.slot_id }}/sil">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="tus ikincil">Saati sil</button>
+  </form>
+  {% endif %}
+</article>
+{% else %}
+<div class="kart"><p class="bos">Henüz açık saatiniz yok.</p></div>
+{% endfor %}
+{% endblock %}

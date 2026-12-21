@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Görüşme Randevusu — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>{{ ikon('program') }} Görüşme Randevusu</h1>
+<p class="veli-alt"><b>{{ cocuk.ad_soyad }}</b> ({{ cocuk.sinif }}) için öğretmenlerinin açtığı boş saatlerden birini seçin.</p>
+{% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+
+<h2>Boş saatler</h2>
+{% for g in gruplar %}
+<section class="kart">
+  <h3>{{ g.ogretmen }}</h3>
+  <p class="soluk kucuk">{% for d in g.dersler %}{{ d|baslik }}{{ ', ' if not loop.last }}{% endfor %}</p>
+  <ul class="liste">
+    {% for s in g.slotlar %}
+    <li>
+      <form method="post" action="/veli/gorusme/al" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogr" value="{{ cocuk.id }}"><input type="hidden" name="slot_id" value="{{ s.slot_id }}">
+        <span><b>{{ s.baslangic|tarih }}</b> <span class="soluk kucuk">· {{ s.sure_dk }} dk</span></span>
+        <input type="text" name="konu" maxlength="{{ konu_azami }}" placeholder="Konu (isteğe bağlı)" aria-label="Görüşme konusu">
+        <button class="tus veli-tus">Randevu al</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="kart"><p class="veli-bos">Öğretmenleriniz henüz boş saat açmadı.</p></div>
+{% endfor %}
+
+<h2>Randevularım</h2>
+{% for r in randevular %}
+<article class="kart">
+  <p><b>{{ r.ogretmen }}</b> · {{ r.baslangic|tarih }} · {{ r.sure_dk }} dk
+    {% if r.durum == 'aktif' and not r.gecmis %}<span class="etiket yesil">Randevu</span>
+    {% elif r.durum == 'aktif' %}<span class="etiket">Geçti</span>
+    {% elif r.durum == 'iptal_veli' %}<span class="etiket">İptal ettiniz</span>
+    {% else %}<span class="etiket sari">Öğretmen iptal etti</span>{% endif %}</p>
+  {% if r.konu %}<p class="soluk kucuk">Konu: {{ r.konu }}</p>{% endif %}
+  {% if r.durum == 'aktif' and not r.gecmis %}
+    {% if r.iptal_edilebilir %}
+    <form method="post" action="/veli/gorusme/{{ r.randevu_id }}/iptal">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ogr" value="{{ cocuk.id }}">
+      <button class="tus ikincil veli-tus">Randevuyu iptal et</button>
+    </form>
+    {% else %}
+    <p class="soluk kucuk">Randevuya {{ iptal_saat }} saatten az kaldığı için buradan iptal edilemez; lütfen okulu arayın.</p>
+    {% endif %}
+  {% endif %}
+</article>
+{% else %}
+<div class="kart"><p class="veli-bos">Henüz randevunuz yok.</p></div>
+{% endfor %}
+<p class="soluk kucuk">Bir randevuyu başlamasına {{ iptal_saat }} saat kalana kadar iptal edebilirsiniz.</p>
+<p><a class="tus ikincil veli-tus" href="/veli?ogr={{ cocuk.id }}">← Ana sayfa</a></p>
+{% endblock %}

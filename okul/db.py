@@ -1314,12 +1314,38 @@ CREATE TABLE mebi_sonuc (
 );
 """
 
+# Veli-öğretmen görüşme randevusu (2026-12-21): öğretmen slot açar, veli çocuğunun öğretmenlerinden birinin boş slotunu alır.
+# Aynı slota tek AKTİF randevu: kısmi benzersiz indeks çifte rezervasyonu veritabanı düzeyinde engeller; iptal satırı slotu tutmaz.
+# Veli iptali başlangıca 2 saat kalana kadar; öğretmen iptali başlamadan önce her zaman (kural gorusme.py'de).
+SEMA_V62 = """
+CREATE TABLE gorusme_slot (
+    id          INTEGER PRIMARY KEY,
+    ogretmen_id INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    baslangic   TEXT NOT NULL,
+    sure_dk     INTEGER NOT NULL CHECK (sure_dk BETWEEN 5 AND 60),
+    olusturma   TEXT NOT NULL,
+    UNIQUE (ogretmen_id, baslangic)
+);
+CREATE INDEX gorusme_slot_baslangic ON gorusme_slot(baslangic);
+CREATE TABLE gorusme_randevu (
+    id        INTEGER PRIMARY KEY,
+    slot_id   INTEGER NOT NULL REFERENCES gorusme_slot(id) ON DELETE CASCADE,
+    veli_id   INTEGER NOT NULL REFERENCES kullanici(id) ON DELETE CASCADE,
+    ogrenci_id INTEGER NOT NULL REFERENCES ogrenci(id) ON DELETE CASCADE,
+    durum     TEXT NOT NULL DEFAULT 'aktif' CHECK (durum IN ('aktif', 'iptal_veli', 'iptal_ogretmen')),
+    konu      TEXT NOT NULL DEFAULT '',
+    zaman     TEXT NOT NULL
+);
+CREATE UNIQUE INDEX gorusme_randevu_aktif ON gorusme_randevu(slot_id) WHERE durum = 'aktif';
+CREATE INDEX gorusme_randevu_veli ON gorusme_randevu(veli_id);
+"""
+
 GOCLER = [
     SEMA_V1, SEMA_V2, SEMA_V3, SEMA_V4, SEMA_V5, SEMA_V6, SEMA_V7, SEMA_V8, SEMA_V9, SEMA_V10,
     SEMA_V11, SEMA_V12, SEMA_V13, SEMA_V14, SEMA_V15, SEMA_V16, SEMA_V17,
     SEMA_V18, SEMA_V19, SEMA_V20, SEMA_V21, SEMA_V22, SEMA_V23, SEMA_V24, SEMA_V25, SEMA_V26, SEMA_V27, SEMA_V28, SEMA_V29, SEMA_V30, SEMA_V31, SEMA_V32, SEMA_V33, SEMA_V34,
     SEMA_V35, SEMA_V36, SEMA_V37, SEMA_V38, SEMA_V39, SEMA_V40, SEMA_V41, SEMA_V42, SEMA_V43, SEMA_V44,
-    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53, SEMA_V54, SEMA_V55, SEMA_V56, SEMA_V57, SEMA_V58, SEMA_V59, SEMA_V60, SEMA_V61,
+    SEMA_V45, SEMA_V46, SEMA_V47, SEMA_V48, SEMA_V49, SEMA_V50, SEMA_V51, SEMA_V52, SEMA_V53, SEMA_V54, SEMA_V55, SEMA_V56, SEMA_V57, SEMA_V58, SEMA_V59, SEMA_V60, SEMA_V61, SEMA_V62,
 ]
 
 

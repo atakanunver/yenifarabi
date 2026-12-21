@@ -30,7 +30,7 @@ def test_sema_kurulur_ve_tekrar_calistirilabilir(conn):
         "aktarim_taslak",
         "ogrenci_olcu",
     } <= tablolar
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER) == 61
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == len(db.GOCLER) == 62
 
 
 def test_veli_telefonu_benzersiz_ama_ogretmenle_cakisabilir(conn, yeni_kullanici):
