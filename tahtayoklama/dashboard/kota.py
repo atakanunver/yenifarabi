@@ -131,6 +131,7 @@ def _sayaclari_oku(donem_anahtari: str) -> dict:
         sonuc["mudur"] = {
             "kablolu": d.get("kablolu"),
             "wifi": d.get("wifi"),
+            "ttl": d.get("ttl"),
             "baslangic": d.get("olcum_baslangic"),
         }
         sonuc["proxy"] = sorted(

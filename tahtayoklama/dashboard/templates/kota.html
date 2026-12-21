@@ -21,11 +21,21 @@
   <tbody id="dagilim"></tbody>
 </table>
 
+<h2 class="bolum-basligi">4G hatta TTL ayarı</h2>
+<div class="ozet-serit alt-bosluk" id="ttl">
+  <div class="ozet-kutu"><span class="ozet-etiket">Okunuyor…</span></div>
+</div>
+
 <h2 class="bolum-basligi">Kablolu MEB hattı</h2>
 <div class="ozet-serit alt-bosluk" id="kablolu">
   <div class="ozet-kutu"><span class="ozet-etiket">Okunuyor…</span></div>
 </div>
 
+<p class="ipucu">TTL ayrımı: Müdür PC işletim sistemi tüm paketlerini TTL 65 ile gönderir (proxy üzerinden geçen
+   Farabi, Debian vb. dahil); modem bunu 64'e düşürür ve operatör tethering saymaz. Modemin Wi-Fi'sine doğrudan
+   bağlanan cihazlar (telefon, dizüstü) kendi TTL'iyle (genelde 128) çıkar, ayarsızdır. Ayarsız = modemin sayacı
+   eksi Müdür PC Wi-Fi sayacı, bu yüzden yaklaşık değerdir (başlık baytları farkı). Ayrım sayacın ilk
+   okunduğu andan başlar; öncesi geri hesaplanamaz.</p>
 <p class="ipucu">4G toplamı modemin kendi sayacıdır (modeme bağlı tüm cihazlar). Proxy satırları Müdür PC
    proxy kaydından gelir; "proxy dışı" satırı Müdür PC'nin kendi trafiği ile modemin Wi-Fi'sine bağlanan
    telefon ve dizüstü bilgisayarlardır. Farabi kablolu sayacı yalnız internete giden trafiği sayar (LAN hariç).
@@ -80,6 +90,20 @@ async function yukle(yenile) {
       kutu('Gelen SMS', sayi(s.gelen)),
       cift('Müdür PC Wi-Fi', m.wifi, m.baslangic, 'proxy dahil')
     );
+
+    const t = m.ttl;
+    if (!t) {
+      $('ttl').replaceChildren(kutu('TTL ayrımı', '—', 'Sayaç henüz veri toplamadı'));
+    } else {
+      const w = t.wifi[0] + t.wifi[1], md = t.modem[0] + t.modem[1];
+      const ay = Math.max(0, md - w);
+      const yuzde = x => md > 0 ? (100 * x / md).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '%' : '';
+      $('ttl').replaceChildren(
+        kutu('TTL 65 (ayarlı)', gb(w), `Müdür PC + proxy · İndirme ${gb(t.wifi[0])} · Yükleme ${gb(t.wifi[1])} · ${yuzde(w)}`),
+        kutu('TTL 128 (ayarsız)', gb(ay), `Modeme doğrudan bağlı cihazlar · İndirme ${gb(Math.max(0, t.modem[0] - t.wifi[0]))} · Yükleme ${gb(Math.max(0, t.modem[1] - t.wifi[1]))} · ${yuzde(ay)}`),
+        kutu('Modemden geçen', gb(md), `${tarih(t.baslangic)}'den beri`)
+      );
+    }
 
     const govde = $('dagilim'); govde.replaceChildren();
     let pg = 0, pc = 0;
