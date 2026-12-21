@@ -215,6 +215,55 @@ CREATE TABLE IF NOT EXISTS geri_bildirim (
 );
 CREATE INDEX IF NOT EXISTS idx_geri_bildirim_durum_id
     ON geri_bildirim (durum, id DESC);
+
+-- Farabi Takvim / Ajanda olayları (2026-12-13, takvim.py): panel veya EBYS'den eklenir.
+-- baslangic/bitis: Europe/Istanbul 'YYYY-MM-DD HH:MM' (tum_gun=1 ise 'YYYY-MM-DD').
+-- sahip: 'mudur' | 'yardimci' | 'ortak' (EBYS olayları varsayılan 'ortak').
+CREATE TABLE IF NOT EXISTS ajanda_olay (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    baslik     TEXT NOT NULL,
+    aciklama   TEXT NOT NULL DEFAULT '',
+    baslangic  TEXT NOT NULL,
+    bitis      TEXT NOT NULL,
+    tum_gun    INTEGER NOT NULL DEFAULT 0,
+    kaynak     TEXT NOT NULL DEFAULT 'panel' CHECK (kaynak IN ('ebys', 'panel')),
+    sahip      TEXT NOT NULL DEFAULT 'ortak' CHECK (sahip IN ('mudur', 'yardimci', 'ortak')),
+    harici_ref TEXT UNIQUE,
+    belge_id   TEXT,
+    olusturma  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_ajanda_olay_baslangic ON ajanda_olay (baslangic);
+
+-- Hatırlatıcı durum katmanı (2026-12-13, hatirlatma.py): yönetici bazlı, EBYS dosyalarına yazılmaz.
+CREATE TABLE IF NOT EXISTS hatirlatma_katman (
+    yonetici_id  TEXT NOT NULL DEFAULT 'mudur',
+    kaynak_id    TEXT NOT NULL,
+    durum        TEXT NOT NULL DEFAULT 'acik' CHECK (durum IN ('acik', 'tamam')),
+    ertele_bitis TEXT,
+    kritik       INTEGER NOT NULL DEFAULT 0,
+    guncelleme   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (yonetici_id, kaynak_id)
+);
+
+-- Planlı/gönderilmiş hatırlatma tetikleri (yönetici bazlı: kademe, erteleme, 30 dk toplantı).
+CREATE TABLE IF NOT EXISTS hatirlatma_zaman (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    yonetici_id TEXT NOT NULL DEFAULT 'mudur',
+    kaynak_id   TEXT NOT NULL,
+    zaman       TEXT NOT NULL,
+    etiket      TEXT NOT NULL,
+    gonderildi  INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (yonetici_id, kaynak_id, etiket, zaman)
+);
+CREATE INDEX IF NOT EXISTS idx_hatirlatma_zaman_bekleyen
+    ON hatirlatma_zaman (gonderildi, zaman);
+
+-- Günde yönetici başına tek sabah brifingi garantisi.
+CREATE TABLE IF NOT EXISTS hatirlatma_brifing (
+    yonetici_id TEXT NOT NULL DEFAULT 'mudur',
+    gun         TEXT NOT NULL,
+    PRIMARY KEY (yonetici_id, gun)
+);
 """
 
 
@@ -250,6 +299,58 @@ def semayi_kur() -> None:
             conn.execute("ALTER TABLE yoklama_onbellek ADD COLUMN yok_nolari TEXT")
         if "izinli_nolari" not in sutunlar:
             conn.execute("ALTER TABLE yoklama_onbellek ADD COLUMN izinli_nolari TEXT")
+        # Ajanda / Hatırlatıcı: yönetici bazlı geçiş (2026-12-13)
+        sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(ajanda_olay)")]
+        if "sahip" not in sutunlar:
+            conn.execute("ALTER TABLE ajanda_olay ADD COLUMN sahip TEXT NOT NULL DEFAULT 'ortak'")
+        sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(hatirlatma_katman)")]
+        if "yonetici_id" not in sutunlar:
+            conn.executescript("""
+                ALTER TABLE hatirlatma_katman RENAME TO _hatirlatma_katman_eski;
+                CREATE TABLE hatirlatma_katman (
+                    yonetici_id  TEXT NOT NULL DEFAULT 'mudur',
+                    kaynak_id    TEXT NOT NULL,
+                    durum        TEXT NOT NULL DEFAULT 'acik' CHECK (durum IN ('acik', 'tamam')),
+                    ertele_bitis TEXT,
+                    kritik       INTEGER NOT NULL DEFAULT 0,
+                    guncelleme   TEXT NOT NULL DEFAULT (datetime('now')),
+                    PRIMARY KEY (yonetici_id, kaynak_id)
+                );
+                INSERT INTO hatirlatma_katman (yonetici_id, kaynak_id, durum, ertele_bitis, kritik, guncelleme)
+                SELECT 'mudur', kaynak_id, durum, ertele_bitis, kritik, guncelleme FROM _hatirlatma_katman_eski;
+                DROP TABLE _hatirlatma_katman_eski;
+            """)
+        sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(hatirlatma_zaman)")]
+        if "yonetici_id" not in sutunlar:
+            conn.executescript("""
+                ALTER TABLE hatirlatma_zaman RENAME TO _hatirlatma_zaman_eski;
+                CREATE TABLE hatirlatma_zaman (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    yonetici_id TEXT NOT NULL DEFAULT 'mudur',
+                    kaynak_id   TEXT NOT NULL,
+                    zaman       TEXT NOT NULL,
+                    etiket      TEXT NOT NULL,
+                    gonderildi  INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE (yonetici_id, kaynak_id, etiket, zaman)
+                );
+                CREATE INDEX IF NOT EXISTS idx_hatirlatma_zaman_bekleyen ON hatirlatma_zaman (gonderildi, zaman);
+                INSERT OR IGNORE INTO hatirlatma_zaman (yonetici_id, kaynak_id, zaman, etiket, gonderildi)
+                SELECT 'mudur', kaynak_id, zaman, etiket, gonderildi FROM _hatirlatma_zaman_eski;
+                DROP TABLE _hatirlatma_zaman_eski;
+            """)
+        sutunlar = [r["name"] for r in conn.execute("PRAGMA table_info(hatirlatma_brifing)")]
+        if "yonetici_id" not in sutunlar:
+            conn.executescript("""
+                ALTER TABLE hatirlatma_brifing RENAME TO _hatirlatma_brifing_eski;
+                CREATE TABLE hatirlatma_brifing (
+                    yonetici_id TEXT NOT NULL DEFAULT 'mudur',
+                    gun         TEXT NOT NULL,
+                    PRIMARY KEY (yonetici_id, gun)
+                );
+                INSERT OR IGNORE INTO hatirlatma_brifing (yonetici_id, gun)
+                SELECT 'mudur', gun FROM _hatirlatma_brifing_eski;
+                DROP TABLE _hatirlatma_brifing_eski;
+            """)
         conn.commit()
     finally:
         conn.close()
