@@ -50,6 +50,7 @@
 - Ses karakteri ve EVREN yedeği (2026-12-11, V57–V58 `nova_ayar`): kullanıcı başına `ema` (yerel, varsayılan) | `edge` (Microsoft bulut) | `evren-deniz`/`ece`/`emre`/`kaan` (EVREN `voxcpm2`, `gizli.json` `evren_api_anahtar` yoksa gizli ve 422). TTS yedek zinciri: seçilen → EMA → EVREN Deniz; STT yedek zinciri: Bilgehan Whisper → EVREN `qwen3-asr-1.7b` (anahtar varsa). Edge/EVREN seçildiğinde veya yedeğe düşüldüğünde yalnız ilgili metin/ses dışarı çıkar.
 - Arayüz: yalnız "2"/"iki" yazılırsa son cevabın "Sonraki adım önerileri" listesindeki 2. öneri sorulur.
 - Seslendirme düzeni (`ses._seslendirme_duzeni`, 2026-12-11): parantez okunmaz (içi tarih/sayıysa atlanır), ISO ve gün.ay.yıl tarih → "9 Aralık", kısaltmalar açılır (Md. Yrd., örn., vb., No:), okul kısaltmaları harf adıyla (DYK → "de ye ke"), "10-B" → "10 B", eğik çizgi ve tire okunmaz ("3 bölü 5", "12 ile 15", "e-Okul" → "E okul"), emoji/sembol atılır. Hepsi EMA→Whisper geri dinlemesiyle doğrulandı.
+- Atos çağrısı `mode: automatic` (yerel 27B). Atos'un kendi `sms-gonder`'ı API'den çalışmaz; onay arayüzde verilir. Yönetici alt çubuğunun sağ altında hareketli Nova logosu (`.sekme-nova`, CSS animasyon); Görevler Özet sayfasında.
 - Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
 
