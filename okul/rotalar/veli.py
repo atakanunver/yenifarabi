@@ -15,6 +15,7 @@ import onay
 import sinavlar
 import tesekkur
 import veli_bugun
+import veli_hafta
 import yetki
 import zaman
 from ayarlar import AYAR
@@ -224,6 +225,30 @@ def odev_listesi(
         cocuk=c,
         odevler=odevler.ogrenci_odevleri(conn, c),
         simdi=zaman.simdi_str(),
+    )
+
+
+_VELI = Depends(VELI)
+_CONN = Depends(db_conn)
+
+
+@router.get("/hafta")
+def hafta(
+    request: Request,
+    ogr: int | None = None,
+    k=_VELI,
+    conn: sqlite3.Connection = _CONN,
+):
+    cocuklar, c = _cocuk(request, conn, k, ogr, "veli_hafta")
+    if c is None:
+        raise HTTPException(404)
+    return render(
+        request,
+        "veli/hafta.html",
+        cocuklar=cocuklar,
+        cocuk=c,
+        kalan=sinavlar.kalan_gun,
+        **veli_hafta.ozet(conn, c),
     )
 
 

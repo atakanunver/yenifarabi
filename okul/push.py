@@ -40,6 +40,7 @@ SABLONLAR = {
     "devamsizlik_mektup_veli": ("Dijital Okul", "Öğrencinizin resmî devamsızlık mektubu eklendi.", "/veli/devamsizlik"),
     "devamsizlik_bilgi": ("Dijital Okul", "Öğrenciniz hakkında okuldan bir devamsızlık bilgilendirmesi var.", "/veli/devamsizlik"),
     "devamsizlik_tebligat": ("Dijital Okul", "Öğrencinizin devamsızlığı hakkında resmî bir bildirim var.", "/veli/devamsizlik"),
+    "hafta_ozet": ("Dijital Okul", "Öğrencinizin haftalık özeti hazır.", "/veli/hafta"),
 }
 AZAMI_ABONELIK = 10  # kullanıcı başına cihaz
 AZAMI_HATA = 5  # ardışık geçici hatadan sonra abonelik silinir
@@ -305,6 +306,16 @@ def devamsizlik_alicilari(conn: sqlite3.Connection, okul_no_listesi: list[int]) 
 
 def devamsizlik_bildir(okul_no_listesi: list[int]) -> None:
     _arkaplan("devamsizlik", lambda c: devamsizlik_alicilari(c, okul_no_listesi))
+
+
+def hafta_ozet_alicilari(conn: sqlite3.Connection) -> list[int]:
+    """Bildirimi açık, en az bir çocuğu kayıtlı aktif veliler."""
+    return [
+        r[0]
+        for r in conn.execute(
+            _ABONELI + " AND u.rol = 'veli' AND u.id IN (SELECT veli_id FROM veli_ogrenci)", [0]
+        )
+    ]
 
 
 def onay_alicilari(conn: sqlite3.Connection, hedef_tur: str, hedef: str | None, yazar_id: int) -> list[int]:

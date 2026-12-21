@@ -54,6 +54,14 @@
 - Atos rolü: okul müdür asistanı, okul dışı sorulara sabit ret cümlesi; istem `anythingllm/atos_istem.txt`.
 - Testler: `tests/test_asistan.py` (dış servislerin hepsi sahte), `tests/test_asistan_arayuz.py`.
 
+## Veli haftalık özeti (2026-12-21)
+- `veli_hafta.py`, `GET /veli/hafta?ogr=` (`rotalar/veli.py`, `templates/veli/hafta.html`; ana sayfada "Haftalık özet" hapı). Yeni tablo yok; `rotalar.ortak` ve `sinavlar` işlevlerini toplar.
+- Devamsızlık Pazartesi–Cuma (`hafta_araligi`; Cumartesi/Pazar bitmiş haftayı gösterir). `ortak.devamsizlik(c, 7)` çekilip aralığa süzülür: `gun=0` TÜM kayıtları getirir, Pazartesi'de doğrudan haftanın gün sayısı verilmez. `yok` ve `izinli` ayrı gösterilir.
+- Tahta yoklaması kaynağı okunamazsa `devamsizlik is None` → sayfa "alınamadı" der; "devamsızlık yok" ASLA yazılmaz.
+- Ödev: çocuğun sınıfındaki teslim edilmemiş hepsi; sınav: önümüzdeki 7 gün (`SINAV_GUN`).
+- Push: `push.SABLONLAR["hafta_ozet"]` sabit metin (ad/içerik yok), alıcılar `push.hafta_ozet_alicilari` (bildirimi açık, çocuğu kayıtlı aktif veli). `scripts/veli_hafta_bildir.py [--kuru]`; `systemd/farabi-okul-hafta-ozet.timer` her Pazar 18:00 (kurulum service dosyasının başındaki komutlar, `sudo` ile elle).
+- Testler: `tests/test_veli_hafta.py`.
+
 ## Öğrenci ayakkabı/beden ölçüleri (2026-12-14, V59; veli yolu 2026-12-17)
 - Tablo `ogrenci_olcu` (`ogrenci_id` PK `ON DELETE CASCADE`, `ayakkabi_no` 32–50, `ust_beden`/`alt_beden` `XS..3XL`, `guncelleme`).
 - Öğrenci `/profil` sayfasında (`POST /profil/olcu`, CSRF + yalnız `ogrenci`) kendi ölçülerini kaydeder veya tüm alanları boş göndererek siler; öğretmen/yönetici profilinde form gizlidir (POST 404).

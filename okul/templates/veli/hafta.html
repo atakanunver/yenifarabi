@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import sinav_satiri %}
+{% block baslik %}Haftalık özet — Dijital Okul{% endblock %}
+{% block icerik %}
+<h1>{{ cocuk.ad_soyad }} — haftalık özet</h1>
+<p class="soluk kucuk">Devamsızlık: {{ hafta[0]|tarih(False) }} – {{ hafta[1]|tarih(False) }} (Pazartesi–Cuma)</p>
+
+<section class="kart">
+  <h2>Devamsızlık</h2>
+  {% if devamsizlik is none %}
+  <p class="bos">Devamsızlık bilgisi şu an alınamadı. Daha sonra tekrar deneyin; resmî kayıt e-Okul'dadır.</p>
+  {% elif not devamsizlik.gunler %}
+  <p class="bos">Bu hafta tahtada kayıtlı bir devamsızlık görünmüyor.</p>
+  {% else %}
+  <ul class="liste">
+    {% for g in devamsizlik.gunler %}
+    <li>
+      <span>{{ g.tarih|tarih(False) }}</span>
+      <span class="sag">
+        {% if g.yok %}<span class="etiket sari">{{ g.yok|join('., ') }}. ders yok</span>{% endif %}
+        {% if g.izinli %}<span class="etiket">{{ g.izinli|join('., ') }}. ders izinli</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="soluk kucuk">{{ devamsizlik.yok_gun }} günde derse girilmemiş. Bilgi sınıftaki tahta yoklamasından gelir; resmî kayıt e-Okul'dadır.</p>
+  {% endif %}
+</section>
+
+<section class="kart">
+  <h2>Bekleyen ödevler</h2>
+  <ul class="liste">
+    {% for o in odevler %}
+    <li>
+      <span>{{ o.baslik }}<br><span class="soluk kucuk">{{ o.ders|baslik }} · {{ 'Test' if o.tur == 'test' else 'Ödev' }} · {{ o.ogretmen }}</span></span>
+      <span class="sag"><span class="etiket sari">Teslim {{ o.teslim|tarih(False) }}</span></span>
+    </li>
+    {% else %}
+    <li class="bos">Bekleyen ödev yok.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="kart">
+  <h2>Önümüzdeki 7 günün sınavları</h2>
+  <ul class="liste sinavlar">
+    {% for s in sinavlar %}{{ sinav_satiri(s, kalan) }}
+    {% else %}
+    <li class="bos">Önümüzdeki 7 günde sınav görünmüyor.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

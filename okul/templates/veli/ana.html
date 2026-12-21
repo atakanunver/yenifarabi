@@ -31,6 +31,7 @@
   {% elif bugun_yok is defined %}<a class="pill yesil" href="/veli/devamsizlik?ogr={{ cocuk.id }}">Bugün devamsızlık yok <b>✓</b></a>{% endif %}
   {% if odevler %}<a class="pill" href="/veli/odevler?ogr={{ cocuk.id }}">Bekleyen ödev <b>{{ odevler|length }}{{ '+' if odevler|length >= 4 }}</b></a>{% endif %}
   {% if sinavlar %}<a class="pill mor" href="/veli/sinavlar?ogr={{ cocuk.id }}">Yaklaşan sınav <b>{{ sinavlar|length }}</b></a>{% endif %}
+  <a class="pill" href="/veli/hafta?ogr={{ cocuk.id }}">Haftalık özet <b>→</b></a>
 </div>
 
 <div class="ui-iki-sutun">

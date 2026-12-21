@@ -45,6 +45,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 | `nobetci.py` & `kaynaklar/kurs.py` | Haftalık nöbetçi çizelgesi (`nobetci`, V53; ana kaynak okul.db, `scripts/nobetci_yukle.py` ile JSON'dan yüklenir, adlar repoya yazılmaz) ve DYK kurs programı (`dyk.json` salt-okunur); yönetici `/yonetici/program` ekranı ders programı (tüm sınıflar) + kurs + nöbetçiyi gösterir |
 | `devamsizlik_takip.py` | Özürsüz devamsızlık eşikleri (V54 `devamsizlik_esik`): 2 art arda gün (veliye otomatik SMS+push), 5/15/25. gün ve 10,5 gün (yönetici onayıyla SMS+push, teslim kaydı); sayaç = tahta + onaylı izin + e-Okul mektubu; hafta içi 16:30 `scripts/devamsizlik_takip.py` (`--kuru` = göndermez), yönetici `/yonetici/devamsizlik-takip` |
 | `servis_saatleri.py` & `kaynaklar/servis.py` | Kurşunlu belediye servis saatleri (V55 `servis_saatleri`/`servis_meta`): `kursunlu.bel.tr/servis-saatleri.php` JS dizilerinden (`wdS`/`weS`/`cvS`/`tuS`) TOKİ ↔ Merkez öncelikli çekim; 4 rolün yan sütununda bilgi kartı + `/servis-saatleri`; yalnız yönetici `Güncelle` butonu (CSRF + 60 sn soğuma) + haftalık Pazartesi 06:30 timer; hatada mevcut kayıt korunur |
+| `veli_hafta.py` | Veli haftalık özeti `/veli/hafta` (yeni veri/göç yok): Pazartesi–Cuma devamsızlık (kaynak okunamazsa `None` → "alınamadı", "yok" DENMEZ), bekleyen ödev, 7 günlük sınav; Pazar 18:00 push `hafta_ozet` (`scripts/veli_hafta_bildir.py`, `--kuru`; timer elle kurulur) |
 | `nova.py`, `rotalar/asistan.py`, `kaynaklar/atos.py`, `kaynaklar/ses.py` | **Nova yönetici asistanı** (V56 `atos_sohbet`, V57–V58 `nova_ayar`): `/yonetici/asistan` yalnız yönetici; yazılı/sesli soru → yerel Atos API (anahtar `gizli.json` `atos_api_anahtar`, boşsa 404). SMS: niyet → `sms.taslak` önizlemesi; gönderim yalnız onay arayüzünden (`/yonetici/sms/gonder`, `/nobetci-gonder`, `/kisi-gonder`), SMS ASLA otomatik gitmez; soru içeriği loglanmaz. Mikrofon yalnız HTTPS (smual.app). Ses zinciri, SMS akışı ve uç ayrıntıları: `docs/moduller.md` "Nova" bölümü. |
 | `mebi.py` & `rotalar/mebi.py` | MEBİ/EBA (TYT/AYT) deneme okul raporları (V61): Excel okuma/yükleme saf mantığı (`mebi.py`), yönetici sayfası; yükleme `scripts/mebi_yukle.py`, takvim `scripts/mebi_takvim_ekle.py` |
 | `denemeler.py` | Deneme sınavı sonuçlarının analizi, karneler ve gelişim raporları |
@@ -60,7 +61,7 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
 - Modül ayrıntıları (gayret, sudoku, push, izin, kütüphane vb. kuralları): `docs/moduller.md` — ilgili modüle dokunmadan önce oku, değişince güncelle.
 - Yeni rota modülü: `rotalar/<ad>.py` içinde `router` tanımla; `app.py`'de hem `from rotalar import (...)` listesine hem `include_router` döngüsündeki demete ekle.
 - Gizli/anahtarlar `config/gizli.json`'dadır (`gizli.example.json` şablon, repo PUBLIC); anahtar boşsa ilgili özellik/uç KAPALI (404) davranır, bu kasıtlıdır.
-- Dört bağımsız systemd zamanlayıcısı `systemd/` altında (`odev-uyari`, `odul-kapat`, `devamsizlik-takip`, `servis-saatleri`); servis `0.0.0.0:9090` dinler.
+- Beş bağımsız systemd zamanlayıcısı `systemd/` altında (`odev-uyari`, `odul-kapat`, `devamsizlik-takip`, `servis-saatleri`, `hafta-ozet`); servis `0.0.0.0:9090` dinler.
 
 ## Uç Noktalar ve Rotalar (`rotalar/`)
 - **Genel & Kimlik:** `/giris`, `/cikis`, `/sifre`, `/profil`, `/bildirimler`
