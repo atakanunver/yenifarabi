@@ -32,7 +32,7 @@ Farabi, Şehit Murat Ustaoğlu Anadolu Lisesi akıllı tahtalarında çalışan 
 - 🌍 **Farabi Atlas (Çevrimdışı Harita Laboratuvarı):** Tamamen yerel ağda çalışan SVG/D3 ve 3D küre harita laboratuvarı; Türkiye'yi Bul, Komşunu Bul, Bölge Avcısı ve Tarih Rotası sınıf oyunları.
 - 🎮 **Sınıf Arenası:** Akıllı tahtalarda takım ve bireysel oynanan çok oyunculu eğitsel yarışmalar (HexaFetih, Tahta Düellosu).
 - 🧭 **Okul 3D Dijital İkiz:** Okul binası ve yerleşkesinin Three.js WebGL modeli, kat/oda mimarisi ve acil tahliye planları.
-- 🔒 **Gizlilik ve Güvenlik:** Öğrenci, veli ve personel kişisel verileri hiçbir koşulda harici bulut servislerine veya LLM'lere aktarılmaz. Tüm idari işlemler yerel veritabanlarında ve yerel yapay zekâ (`farabi` — Qwen3.8-27B, 65536 bağlam) ile yürütülür.
+- 🔒 **Gizlilik ve Güvenlik:** Öğrenci, veli ve personel kişisel verileri hiçbir koşulda harici bulut servislerine veya LLM'lere aktarılmaz. Tüm idari işlemler yerel veritabanlarında ve yerel yapay zekâ (`farabi` — Qwen4-35B-A3B, 131072 bağlam) ile yürütülür.
 
 ---
 
@@ -64,7 +64,7 @@ flowchart TD
     ArenaSvc["sinif-arena (:8030)<br/>HexaFetih · Düello Oyun Motoru"]
     KelebekSvc["farabi-kelebek (:8050)<br/>Sınav Salon Dağıtımı & PDF Yoklama"]
     Okul3DSvc["farabi-okul3d (:8095)<br/>Three.js 3D Okul Dijital İkizi"]
-    YerelLLM["Ollama (:11434)<br/>farabi = Qwen3.8-27B (65536 ctx, think:false)"]
+    YerelLLM["llama-server (:11434 Ollama API köprüsü)<br/>farabi = Qwen4-35B-A3B (131072 ctx, think:false)"]
   end
 
   subgraph VERI_KATMANI["Veritabanı Katmanı"]
@@ -139,7 +139,7 @@ flowchart TD
 1. **İstemci İnce Kalır, Ağır İş Sunucuda Çalışır:** Akıllı tahta istemcisi (`client/`) hafif tutulmuştur; karmaşık hesaplamalar, dosya çözümleme ve dil modeli iletişimi merkezi sunucuda yürütülür.
 2. **Kişisel Veri Asla Buluta Gitmez:** Öğrenci, veli ve personel bilgileri yerel PostgreSQL ve SQLite veritabanlarında saklanır. Harici bulut API'lerine (Gemini Live) yalnızca ders soruları ve eğitsel ses verisi gider.
 3. **Gevşek Bağlılık (Loose Coupling):** Her alt servis bağımsız bir systemd birimi ve kendi sanal ortamına (`venv/`) sahiptir. Servisler arası iletişim standart HTTP/JSON API'leri ve yetki belirteçleri ile yürütülür.
-4. **Yerel Yapay Zekâ:** İdari ve metin işleme görevlerinde yerel Ollama motoru (`farabi` takma adı, Qwen3.8-27B, 65536 bağlam) kullanılır; internet kesilse bile okul içi zekâ servisleri çalışmayı sürdürür.
+4. **Yerel Yapay Zekâ:** İdari ve metin işleme görevlerinde yerel llama.cpp motoru (`farabi` takma adı, Qwen4-35B-A3B, 131072 bağlam; `:11434` Ollama API köprüsü) kullanılır; internet kesilse bile okul içi zekâ servisleri çalışmayı sürdürür.
 
 ---
 

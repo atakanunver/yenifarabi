@@ -69,5 +69,5 @@ journalctl -u farabi-api.service -f                        # servis logları (te
 1. 🛑 **RAG KALICI İPTAL (2026-10-31):** `main.py::RAG_AKTIF = False`; `farabi-embed` servisi kapalıdır. RAG'ı yeniden açma veya önerme.
 2. **Tahta Auth:** `/api/egitim/*` rotalarında `X-Farabi-Board-Key` zorunludur (`auth.py::dogrula_tahta`).
 3. **Kişisel Veri:** Öğrenci kimlik bilgileri buluta veya harici LLM'lere gönderilmez. Loglarda içerik veya isim tutulmaz.
-4. **LLM Çağrıları:** Yerel Ollama (`farabi` modeli, `:11434` üzerinden `ollama-ctx-kilit` ile sabit `num_ctx=65536`) kullanılır. Çağrılarda `think: false` gönderilir.
+4. **LLM Çağrıları:** Yerel `farabi` modeli, `:11434`'teki Ollama API köprüsü (`ollama-ctx-kilit`) üzerinden kullanılır; bağlam 131072 sabittir. Çağrılarda `think: false` gönderilir.
 5. **Geriye Dönük Uyum:** Tahtalardaki `client` kodu bu API sözleşmesine bağlıdır; yanıt şemalarını (`status`, `answer`, `sources`, `request_id`) bozma.
