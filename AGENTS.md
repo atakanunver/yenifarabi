@@ -38,7 +38,7 @@ Farabi, mikroservis benzeri bağımsız çalışan systemd servislerinden oluşu
   - SQLite (WAL modu): `yoklama_pano.db`, `smssistemi.db`, `okul.db`, `sonuclar.db` (arena), `kelebek.db`, `progmatik.db`, `atlas.db`, `muhasebe.db`.
 - **Yapay Zekâ & LLM:**
   - Akıllı Tahta Sesi: Google Gemini Live WebSocket API (`google.genai`).
-  - Yerel LLM: Ollama (`farabi` takma adı = digest `15dae76329e0`, qwen35 27.3B Q4_K_M / Qwen3.8-27B uncensored; `:11434` üzerindeki `ollama-ctx-kilit` vekili `127.0.0.1:11435` Ollama'ya sabit `num_ctx=65536` ve `keep_alive=-1` ile iletir, `think:false`). `farabi-coder:latest` (Huihui-Qwen3-Coder-30B) ayrı takma addır, `farabi`'ye bağlı değildir.
+  - Yerel LLM: `farabi:latest` = Qwen4-35B-A3B IQ3_XXS (2026-12-11'den beri), llama.cpp `llama-server` ile çalışır (`qwen4-llama.service`, `127.0.0.1:8085`, bağlam 131072 sabit). İstemciler `:11434`'teki Ollama API köprüsünü (`ollama-ctx-kilit.service`) kullanır. `ollama.service` (`127.0.0.1:11435`) açık ama modelsizdir.
 - **Görüntü / PDF / Çözücü:** PyMuPDF (fitz), Pillow, ReportLab, Google OR-Tools CP-SAT.
 - **Medya & Donanım:** MediaMTX (WebRTC), FFmpeg (H.264 transcoding), Huawei HiLink LTE Modem, ALSA / PulseAudio.
 
