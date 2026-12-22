@@ -65,6 +65,15 @@
             <span class="ui-satir-sag">{{ ikon('ok-sag') }}</span>
           </a>
         </li>
+        {% if sosyal_izinsiz_sinif is defined and sosyal_izinsiz_sinif is not none %}
+        <li>
+          <a class="ui-satir" href="/ogretmen/sosyal-medya-izni">
+            <span class="ui-satir-ikon">{{ ikon('kamera') }}</span>
+            <span class="ui-satir-govde"><span class="ui-satir-baslik">Sosyal medya izni olmayanlar</span><span class="ui-satir-alt">Sınıflarınızda fotoğrafı paylaşılmayacak öğrenciler</span></span>
+            <span class="ui-satir-sag"><span class="sayi-rozet">{{ sosyal_izinsiz_sinif }} öğrenci</span>{{ ikon('ok-sag') }}</span>
+          </a>
+        </li>
+        {% endif %}
         <li>
           <a class="ui-satir" href="/cozumler">
             <span class="ui-satir-ikon">{{ ikon('tahta') }}</span>

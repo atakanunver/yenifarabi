@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import ikon %}
+{% block baslik %}Sosyal medya izni olmayanlar — Dijital Okul{% endblock %}
+{% block icerik %}
+<a class="ui-geri" href="/ogretmen">{{ ikon('ok-sol', 'kucuk') }} Bugün</a>
+<h1>{{ ikon('kamera') }} Sosyal medya izni olmayanlar</h1>
+{% if not siniflar %}
+<div class="kart bilgi"><p>Size henüz sınıf atanmamış. Okul yönetimi görevlerinizi tanımlayınca liste burada görünür.</p></div>
+{% else %}
+<p class="soluk">Bu öğrencilerin fotoğraf ve videoları okulun internet sitesinde ve sosyal medya hesaplarında paylaşılmaz. Yalnızca görevli olduğunuz sınıflar gösterilir ({{ siniflar|join(', ') }}).</p>
+{% for grup in kayitlar|groupby('sinif') %}
+<section class="kart">
+  <h2>{{ grup.grouper }} <span class="soluk kucuk">{{ grup.list|length }} öğrenci</span></h2>
+  <ul class="liste">
+    {% for o in grup.list %}<li>{{ o.ad_soyad }}<span class="sag soluk kucuk">No {{ o.okul_no }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% else %}
+<section class="kart"><p class="bos">Sınıflarınızda izni olmayan öğrenci yok.</p></section>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -22,6 +22,7 @@ import ogretmen_bugun
 import push
 import sinifpdf
 import soru_bildirim
+import sosyal_medya_izin
 import yetki
 import zaman
 from deps import db_conn, istemci_ip, render, rol
@@ -202,6 +203,7 @@ def ana(
         inceleme_kart=inceleme.kart(conn, k),
         belirli_gunler=belirli_gunler.bugun(),
         gunun_bilgisi=gunun_bilgisi.bugun(),
+        sosyal_izinsiz_sinif=len(sosyal_medya_izin.izinsizler(conn, yetki.ogretmen_siniflari(conn, k["id"]))) if okul_gorevi else None,
     )
 
 

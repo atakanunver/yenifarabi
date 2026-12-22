@@ -31,8 +31,11 @@ def ayarla(conn: sqlite3.Connection, veli_id: int, ogrenci_id: int, izin: bool) 
     conn.commit()
 
 
-def izinsizler(conn: sqlite3.Connection) -> list[dict]:
-    """İzinsiz öğrenciler: sınıf, okul_no, ad_soyad, reddeden veli ad(lar)ı, son ret tarihi; sınıf + no sıralı."""
+def izinsizler(conn: sqlite3.Connection, siniflar: list[str] | None = None) -> list[dict]:
+    """İzinsiz öğrenciler: sınıf, okul_no, ad_soyad, reddeden veli ad(lar)ı, son ret tarihi; sınıf + no sıralı.
+
+    siniflar: yalnızca bu sınıflar (`yetki.kullanici_siniflari` çıktısı); None = tüm okul.
+    """
     return [
         dict(r)
         for r in conn.execute(
@@ -41,6 +44,7 @@ def izinsizler(conn: sqlite3.Connection) -> list[dict]:
             " FROM sosyal_medya_izin s JOIN ogrenci o ON o.id = s.ogrenci_id JOIN kullanici v ON v.id = s.veli_id"
             " WHERE s.izin = 0 GROUP BY o.id ORDER BY o.sinif, o.okul_no"
         )
+        if siniflar is None or r["sinif"] in siniflar
     ]
 
 

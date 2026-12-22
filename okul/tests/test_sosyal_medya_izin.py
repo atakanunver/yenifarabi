@@ -112,6 +112,26 @@ def test_yonetici_listeyi_gorur_digerleri_404(istemci, conn, ornek):
         assert istemci.get(LISTE).status_code == 404
 
 
+def test_ogretmen_yalniz_kendi_sinifini_gorur(istemci, conn, ornek, ikinci_veli):
+    """Öğretmen 9-A'da görevli: 9-B'deki izinsiz öğrenci ve reddeden veli adı görünmez."""
+    yol = "/ogretmen/sosyal-medya-izni"
+    _oturum(istemci, conn, ornek["ogretmen"])
+    assert "izni olmayan öğrenci yok" in istemci.get(yol).text
+    smi.ayarla(conn, ikinci_veli, ornek["ogr1"], False)
+    smi.ayarla(conn, ornek["veli1"], ornek["ogr2"], False)
+    r = istemci.get(yol)
+    assert r.status_code == 200 and "Ali Veli" in r.text and "Ayşe Kaya" not in r.text and "Anne Hanım" not in r.text
+    ana = istemci.get("/ogretmen").text
+    assert yol in ana and "1 öğrenci" in ana
+    conn.execute("DELETE FROM ogretmen_gorev WHERE ogretmen_id = ?", (ornek["ogretmen"],))
+    conn.commit()
+    r = istemci.get(yol)
+    assert r.status_code == 200 and "Ali Veli" not in r.text and "sınıf atanmamış" in r.text
+    for kid in (ornek["veli1"], ornek["ogr1_k"]):
+        _oturum(istemci, conn, kid)
+        assert istemci.get(yol).status_code == 404
+
+
 def test_veli_ana_sayfada_satir(istemci, conn, ornek):
     _oturum(istemci, conn, ornek["veli1"])
     html = istemci.get(f"/veli?ogr={ornek['ogr1']}").text
