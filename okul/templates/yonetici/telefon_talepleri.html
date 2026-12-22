@@ -16,9 +16,9 @@
       </span>
       {% if t.durum == 'bekliyor' %}
       <span class="sag">
-        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline" onsubmit="return confirm('Yeni telefon numarası onaylansın mı?')"><input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="karar" value="onay"><button class="tus kucuk">Onayla</button></form>
-        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <form method="post" action="/yonetici/telefon-talepleri/{{ t.id }}" style="display:inline" onsubmit="return confirm('Telefon talebi reddedilsin mi?')"><input type="hidden" name="csrf" value="{{ csrf }}">
           <input type="hidden" name="karar" value="ret"><button class="tus tehlike kucuk">Reddet</button></form>
       </span>
       {% else %}

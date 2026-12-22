@@ -309,7 +309,7 @@
 }
 
 .servis-satir.durum-tamamlandi td {
-  opacity: .56;
+  color: var(--text-2);
 }
 
 .servis-satir.durum-siradaki td {

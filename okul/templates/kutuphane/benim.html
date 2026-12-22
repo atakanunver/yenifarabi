@@ -2,7 +2,7 @@
 {% from "_makrolar.html" import ikon %}
 {% block baslik %}Kütüphanem — Dijital Okul{% endblock %}
 {% block icerik %}
-<link rel="stylesheet" href="/static/kutuphane.css?v=2">
+<link rel="stylesheet" href="/static/kutuphane.css?v=3">
 <h1>{{ ikon('kitap') }} {{ 'Kütüphane' if k.rol == 'veli' else 'Kütüphanem' }}</h1>
 {% if veri is none %}<p class="kart bos">Hesabınıza bağlı öğrenci yok.</p>{% else %}
 {% for a in veri.ayirtmalar if a.durum == 'hazir' %}<p class="kart bilgi" role="status"><b>{{ a.baslik }}</b> {{ 'senin' if k.rol == 'ogrenci' else 'öğrenciniz' }} için ayrıldı. {{ a.hazir_bitis|tarih }} tarihine kadar kütüphaneden alınmalı.</p>{% endfor %}

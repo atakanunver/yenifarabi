@@ -25,7 +25,7 @@
       <span class="sag satir-eylem">
         {% if u.rol != 'veli' %}<form method="post" action="/yonetici/kullanici/{{ u.id }}/sifirla" onsubmit="return confirm('Şifre ilk şifreye sıfırlansın mı?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus ikincil kucuk">{{ ikon('kilit', 'kucuk') }} Şifre sıfırla</button></form>{% endif %}
         {% if u.id != k.id %}<form method="post" action="/yonetici/kullanici/{{ u.id }}/sil" onsubmit="return confirm('{{ u.ad_soyad|e }} kalıcı silinsin mi? Yalnızca kaydı olmayan hesap silinebilir.')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus tehlike kucuk">{{ ikon('sil', 'kucuk') }} Sil</button></form>{% endif %}
-        {% if u.id != k.id %}<form method="post" action="/yonetici/kullanici/{{ u.id }}/durum"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus {{ 'tehlike' if u.aktif else 'ikincil' }} kucuk">{{ 'Pasifleştir' if u.aktif else 'Etkinleştir' }}</button></form>{% endif %}
+        {% if u.id != k.id %}<form method="post" action="/yonetici/kullanici/{{ u.id }}/durum"{% if u.aktif %} onsubmit="return confirm('Hesap pasifleştirilsin mi? Kullanıcı giriş yapamaz.')"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus {{ 'tehlike' if u.aktif else 'ikincil' }} kucuk">{{ 'Pasifleştir' if u.aktif else 'Etkinleştir' }}</button></form>{% endif %}
       </span>
     </li>
   {% else %}

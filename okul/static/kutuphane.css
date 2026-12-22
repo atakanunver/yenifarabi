@@ -1,8 +1,8 @@
 /* Kütüphane: laptopta geniş panel, telefonda büyük dokunma alanı. Renkler tema değişkenlerinden. */
 .sayfa:has(.ktp-nav) { max-width: 1100px; }
-.ktp-nav { display: flex; gap: .4rem; overflow-x: auto; margin: 0 0 .8rem; padding-bottom: .2rem; }
+.ktp-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .8rem; padding-bottom: .2rem; }
 .ktp-nav a { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border-radius: 999px; background: var(--mavi-acik); color: var(--mavi); text-decoration: none; font-weight: 600; font-size: .9rem; }
-.ktp-nav a[aria-current] { background: var(--mavi); color: #fff; }
+.ktp-nav a[aria-current] { background: var(--tus-bg); color: var(--tus-yazi); }
 .ktp-ana { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
 @media (min-width: 760px) { .ktp-ana { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 759px) { .ktp-ana > :last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: .65rem; } }
@@ -10,8 +10,8 @@
   background: var(--alan); border: 1px solid var(--kenar); box-shadow: var(--golge); color: var(--murekkep); text-decoration: none; font-weight: 700; font-size: 1.05rem; }
 .ktp-buyuk > .ikon { width: 24px; height: 24px; }
 .ktp-buyuk b { font-size: 1.3rem; color: var(--mavi); }
-.ktp-buyuk.ver { background: var(--mavi); border-color: var(--mavi); color: #fff; }
-.ktp-buyuk.al { background: var(--yesil); border-color: var(--yesil); color: #fff; }
+.ktp-buyuk.ver { background: var(--tus-bg); border-color: var(--tus-bg); color: var(--tus-yazi); }
+.ktp-buyuk.al { background: #15803d; border-color: #15803d; color: #fff; }
 .ktp-buyuk.geciken b { color: var(--kirmizi); }
 .ktp-sayilar { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin: 0; }
 .ktp-sayilar b { font-size: 1.25rem; }
@@ -36,7 +36,7 @@
 .ktp-ozet dd { margin: 0; font-weight: 600; }
 #sonuc.tamam { border-color: var(--yesil); background: var(--yesil-acik); color: var(--yesil); font-weight: 700; }
 #sonuc.olmadi { border-color: var(--kirmizi); background: var(--kirmizi-acik); color: var(--hata-yazi); font-weight: 700; }
-.ktp-ayir { display: block; margin-top: .5rem; padding: .7rem; border-radius: 10px; background: var(--mor-acik); color: var(--mor-koyu); }
+.ktp-ayir { display: block; margin-top: .5rem; padding: .7rem; border-radius: 10px; background: var(--mor-acik); color: var(--bos-foto-yazi, var(--mor-koyu)); }
 .ktp-form { display: grid; gap: .2rem .9rem; }
 @media (min-width: 700px) { .ktp-form { grid-template-columns: 1fr 1fr; } .ktp-form .genis { grid-column: 1 / -1; } }
 .ktp-ara-satir { display: flex; gap: .5rem; }

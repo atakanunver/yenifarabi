@@ -348,6 +348,13 @@
   @keyframes dikis { to { background-position: 14px 0; } }
 }
 
+/* Özel temalarda --yesil, --kirmizi ve --mor-orta dolgu rengidir; yazıda metin rengine karıştırılarak okunur yapılır */
+:root:not([data-cam]) :is(.etiket.yesil, .pill.yesil, .servis-kalan.canli) { color: color-mix(in srgb, var(--yesil) 40%, var(--murekkep)); }
+:root:not([data-cam]) :is(.etiket.kirmizi, .pill.kirmizi, .yuzde.zayif, .tus.tehlike, .mektup-deger.kritik, .ktp-buyuk.geciken b, .veli-satir.acil b, .ui-acil-cubuk a:not(.birincil-acil)) { color: color-mix(in srgb, var(--kirmizi) 40%, var(--murekkep)); }
+:root:not([data-cam]) :is(.liderlik .sira, .secenek-harf, .maraton-ozet b, .oyun-puan b, #ders-sayac) { color: var(--murekkep); }
+/* Piksel: --fosfor koyu yeşildir, üstüne açık yazı gelir */
+:root[data-tema="piksel"] :is(.sayi-rozet, .tur-ders .saat-durum, .zil-tablo tr.simdi .saat, .marka span) { color: #9bbc0f; }
+
 /* Tema kartları (profil > Görünüm) */
 .tema-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
 .tema-kart { display: flex; flex-direction: column; gap: .35rem; padding: .6rem; border: 2px solid var(--kenar); border-radius: 12px; background: var(--alan); cursor: pointer; font-weight: 600; }

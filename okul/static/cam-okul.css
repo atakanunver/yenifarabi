@@ -38,7 +38,8 @@ html[data-cam][data-tema] .kart { border-color: var(--kenar); }
 .nova { display: flex; flex-direction: column; min-height: calc(100dvh - 9rem); }
 .nova-ust { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .nova-ust h1 { margin: 0; flex: 1; }
-.nova-anahtar { font-size: .85rem; display: flex; align-items: center; gap: .35rem; }
+@media (max-width: 640px) { .nova-ust h1 { flex-basis: 100%; } }
+.nova-anahtar { white-space: nowrap; font-size: .85rem; display: flex; align-items: center; gap: .35rem; }
 .nova-yeni { min-height: 36px; padding: .3rem .7rem; font-size: .85rem; }
 .nova-akis { flex: 1; display: flex; flex-direction: column; gap: .6rem; padding: .8rem 0 9rem; }
 .nova-bos { text-align: center; padding: 1.5rem 0; }

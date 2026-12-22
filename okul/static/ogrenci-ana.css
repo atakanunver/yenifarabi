@@ -30,7 +30,7 @@
 .pill span { font-size: .75rem; font-weight: 500; opacity: .85; }
 .pill.yesil { background: var(--yesil-acik); color: var(--yesil); }
 .pill.sari { background: var(--sari-bg); color: var(--sari-yazi); border-color: var(--sari-kenar); }
-.pill.mor { background: var(--mor-acik); color: var(--mor-koyu); }
+.pill.mor { background: var(--mor-acik); color: var(--bos-foto-yazi, var(--mor-koyu)); }
 
 /* sınav yeri */
 .yer-liste .sag { line-height: 1.6; }

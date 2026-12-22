@@ -132,7 +132,8 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
     --shadow-md: 0 14px 32px -8px rgba(0, 0, 0, .55);
     --bar-bg: rgba(19, 23, 33, .94);
-    --tus-bg: #4f73f5;
+    --tus-bg: #4264e6;
+    --tus-hover: #3857d0;
     --tus-yazi: #ffffff;
   }
 }
@@ -164,7 +165,8 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
   --shadow-md: 0 14px 32px -8px rgba(0, 0, 0, .55);
   --bar-bg: rgba(19, 23, 33, .94);
-  --tus-bg: #4f73f5;
+  --tus-bg: #4264e6;
+  --tus-hover: #3857d0;
   --tus-yazi: #ffffff;
 }
 
@@ -308,7 +310,7 @@ html[data-cam] .tus {
   color: var(--tus-yazi);
   transition: background .15s var(--ease-ui), border-color .15s var(--ease-ui), transform .1s var(--ease-ui);
 }
-html[data-cam] .tus:hover { background: var(--accent-hover); }
+html[data-cam] .tus:hover { background: var(--tus-hover, var(--accent-hover)); }
 html[data-cam] .tus:active { transform: scale(.985); }
 html[data-cam] .tus.ikincil {
   background: var(--surface-2);
@@ -543,6 +545,8 @@ html[data-cam] input[type=date],
 html[data-cam] input[type=datetime-local],
 html[data-cam] input[type=search],
 html[data-cam] input[type=number],
+html[data-cam] input[type=time],
+html[data-cam] input:not([type]):not(.sudoku-hucre),
 html[data-cam] select,
 html[data-cam] textarea {
   font-size: 16px; /* iOS Safari zoom engeli */
@@ -560,6 +564,10 @@ html[data-cam] textarea:focus {
   box-shadow: 0 0 0 3px var(--halka);
   outline: none;
 }
+/* cam-tema.css gövdeyi color-scheme: dark yapar; işaret kutuları ve tarih seçici seçili moda uysun */
+html[data-cam] body.cam-sayfa { color-scheme: inherit; }
+html[data-cam] input[type=checkbox],
+html[data-cam] input[type=radio] { accent-color: var(--accent); }
 html[data-cam] .sik input[type=checkbox],
 html[data-cam] .sik input[type=radio] {
   min-height: auto;
@@ -584,6 +592,44 @@ html[data-cam] .etiket.yesil { background: var(--ok-soft); color: var(--ok); }
 html[data-cam] .etiket.sari { background: var(--warn-soft); color: var(--warn); }
 html[data-cam] .etiket.kirmizi { background: var(--err-soft); color: var(--err); }
 html[data-cam] .etiket.mor { background: var(--accent-soft); color: var(--accent-text); }
+
+html[data-cam] .sayi-rozet,
+html[data-cam] .zil-tablo tr.simdi .saat { background: var(--tus-bg); color: var(--tus-yazi); }
+.onay-butonlar .tus.evet { background: #15803d; color: #fff; }
+.onay-butonlar .tus.evet:hover { background: #166534; }
+.onay-butonlar .tus.hayir { background: #be123c; color: #fff; }
+.onay-butonlar .tus.hayir:hover { background: #9f1239; }
+.onay-butonlar .tus .ikon { color: inherit; opacity: 1; }
+
+/* --- Telefonda kart görünümüne dönen tablo (.kart-tablo; sütun adı td[data-etiket]'ten) --- */
+@media (max-width: 640px) {
+  .kart-tablo, .kart-tablo tbody, .kart-tablo tr, .kart-tablo td { display: block; }
+  .kart-tablo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kart-tablo tr { padding: .75rem 0; border-top: 1px solid var(--border); }
+  .kart-tablo tr:first-child { border-top: 0; padding-top: 0; }
+  .kart-tablo td { padding: .2rem 0; border: 0; white-space: normal; text-align: left; }
+  .kart-tablo td[data-etiket] { position: relative; padding-left: 8rem; min-height: 1.8rem; }
+  .kart-tablo td[data-etiket]::before { content: attr(data-etiket); position: absolute; left: 0; color: var(--text-2); font-size: .85rem; }
+  .kart-tablo form { display: flex; gap: .5rem; margin: .5rem 0 0; }
+  .kart-tablo form select { flex: 1; min-width: 0; }
+  .kart-tablo form .tus { min-height: 44px; }
+}
+
+/* --- Sınav hazırlama: katlanan konular, altta sabit kaydet çubuğu --- */
+.konu-grup { border-top: 1px solid var(--border); }
+.konu-grup > summary { display: flex; align-items: center; gap: .6rem; min-height: 52px; padding: .4rem 0; cursor: pointer; font-weight: 600; }
+.konu-grup > summary::before { content: "\25B8"; color: var(--text-2); }
+.konu-grup[open] > summary::before { content: "\25BE"; }
+.konu-grup > summary .soluk { margin-left: auto; font-weight: 500; text-align: right; }
+.sabit-eylem {
+  position: sticky; bottom: calc(var(--nav-h) + .5rem + env(safe-area-inset-bottom)); z-index: 4;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem;
+  padding: .7rem .9rem; margin-bottom: .9rem;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--shadow-md);
+}
+.sabit-eylem .tus { flex: 1 1 14rem; }
+.sabit-eylem .hata { flex-basis: 100%; margin: 0; }
+@media (min-width: 1024px) { .sabit-eylem { bottom: .75rem; } }
 
 /* --- Mobil Alt Menü (< 1024px) & Masaüstü Sol Menü (>= 1024px) --- */
 html[data-cam] .sekmeler {
@@ -672,13 +718,23 @@ html[data-cam] .sekmeler a.sekme-ekle {
     margin: .35rem 0;
   }
   body.kabuk-yan .sekmeler a.sekme-ekle:hover {
-    background: var(--accent-hover);
+    background: var(--tus-hover, var(--accent-hover));
   }
   .ui-iki-sutun {
     display: grid;
     grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
     gap: 1.15rem;
     align-items: start;
+  }
+}
+
+/* Akıllı tahta ve geniş ekran (>= 1600px): uzaktan okunur yazı, ekranı dolduran çalışma alanı */
+@media (min-width: 1600px) {
+  html { font-size: 118%; }
+  body { font-size: 1rem; }
+  body.kabuk-yan .sayfa {
+    max-width: 1480px;
+    margin-left: calc(var(--rail-w) + max(0px, (100vw - var(--rail-w) - 1480px) / 2));
   }
 }
 
@@ -766,7 +822,7 @@ html[data-cam] .tur-tatil .saat-durum { background: var(--surface-2); color: var
 .ui-sohbet-hap:hover { background: var(--surface-2); }
 .ui-sohbet-hap:active { transform: scale(.98); }
 .ui-sohbet-hap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ui-sohbet-hap .sayi-rozet { margin-left: .15rem; background: var(--accent); color: #fff; }
+.ui-sohbet-hap .sayi-rozet { margin-left: .15rem; background: var(--tus-bg); color: var(--tus-yazi); }
 
 /* --- Kompakt KPI özet şeridi & dilek/sohbet tek satır kartları --- */
 .ui-kpi-serit {
@@ -886,7 +942,7 @@ a.ui-kpi:hover { background: var(--surface-2); }
   font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
 .ui-gun-sec button[aria-pressed="true"] {
-  background: var(--accent); color: #fff; border-color: var(--accent);
+  background: var(--tus-bg); color: var(--tus-yazi); border-color: var(--tus-bg);
 }
 .defter-gun[data-gun-gizli="1"] { display: none; }
 

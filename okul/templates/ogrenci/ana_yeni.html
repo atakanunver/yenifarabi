@@ -3,8 +3,8 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon, kaynak_yok, odev_durum, sinav_satiri %}
 {% block stil %}
-<link rel="stylesheet" href="/static/ogrenci-ana.css?v=2">
-{% if (bilmece is defined and (bilmece.bugun or bilmece.onceki)) or (tesekkur is defined and tesekkur.son) %}<link rel="stylesheet" href="/static/mikro.css?v=1">{% endif %}
+<link rel="stylesheet" href="/static/ogrenci-ana.css?v=3">
+{% if (bilmece is defined and (bilmece.bugun or bilmece.onceki)) or (tesekkur is defined and tesekkur.son) %}<link rel="stylesheet" href="/static/mikro.css?v=2">{% endif %}
 {% endblock %}
 {% block icerik %}
 {# yeni bağlam değişkenleri restart öncesi tanımsız olabilir #}

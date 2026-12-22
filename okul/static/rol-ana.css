@@ -11,7 +11,7 @@
 .rol-ana .pill.yesil { background: var(--yesil-acik); color: var(--yesil); }
 .rol-ana .pill.sari { background: var(--sari-bg); color: var(--sari-yazi); border-color: var(--sari-kenar); }
 .rol-ana .pill.kirmizi { background: var(--kirmizi-acik); color: var(--kirmizi); }
-.rol-ana .pill.mor { background: var(--mor-acik); color: var(--mor-koyu); }
+.rol-ana .pill.mor { background: var(--mor-acik); color: var(--bos-foto-yazi, var(--mor-koyu)); }
 
 /* kısayollar: iki sütunlu karo ızgarası */
 .rol-ana .kisayollar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0 0 1rem; }

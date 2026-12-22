@@ -39,9 +39,11 @@
     </select>
   </div>
   <section class="kart" data-csrf="{{ csrf }}">
-    <h2>Havuzdan sorular <span class="soluk kucuk">{{ havuz|length }} onaylı soru · en çok {{ azami }} seçin · seçilen: <b id="secilen">0</b></span></h2>
+    <h2>Havuzdan sorular <span class="soluk kucuk">{{ havuz|length }} onaylı soru · en çok {{ azami }} seçin</span></h2>
     {% for grup in havuz_gruplu %}
-    <h3 style="margin:1rem 0 .3rem">{{ grup.konu }}</h3>
+    {% set ns = namespace(n=0) %}{% for alt in grup.alt %}{% set ns.n = ns.n + alt.sorular|length %}{% endfor %}
+    <details class="konu-grup"{% if loop.first %} open{% endif %}>
+    <summary>{{ grup.konu }} <span class="soluk kucuk">{{ ns.n }} soru<b data-konu-secilen></b></span></summary>
     {% for alt in grup.alt %}
     <p class="kucuk soluk" style="margin:.4rem 0 .2rem">{{ alt.kazanim or 'Kazanım eşleşmesi yok' }}</p>
     {% for h in alt.sorular %}
@@ -53,15 +55,20 @@
     </div>
     {% endfor %}
     {% endfor %}
+    </details>
     {% endfor %}
     <script src="/static/soru-isaretle.js?v=1" defer></script>
   </section>
-  <p id="fazla" class="hata" role="alert" hidden>En çok {{ azami }} soru seçebilirsiniz.</p>
-  <button class="tus tam">Sınav taslağını oluştur</button>
+  <div class="sabit-eylem">
+    <p id="fazla" class="hata" role="alert" hidden>En çok {{ azami }} soru seçebilirsiniz.</p>
+    <span>Seçilen: <b id="secilen">0</b> / {{ azami }}</span>
+    <button class="tus">Sınav taslağını oluştur</button>
+  </div>
 </form>
 <script>
 (function(){var f=document.querySelector('form[method=post][action="/ogretmen/sinav-hazirla"]');if(!f)return;
-function say(){var n=f.querySelectorAll('input[name=havuz]:checked').length;document.getElementById('secilen').textContent=n;document.getElementById('fazla').hidden=n<={{ azami }};}
+function say(){var n=f.querySelectorAll('input[name=havuz]:checked').length;document.getElementById('secilen').textContent=n;document.getElementById('fazla').hidden=n<={{ azami }};
+f.querySelectorAll('.konu-grup').forEach(function(g){var s=g.querySelectorAll('input[name=havuz]:checked').length;g.querySelector('[data-konu-secilen]').textContent=s?' · '+s+' seçili':'';});}
 f.addEventListener('change',say);say();})();
 </script>
 {% elif havuz_ders and not havuz_hata %}

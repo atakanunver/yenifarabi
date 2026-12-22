@@ -10,15 +10,15 @@
 
 {% macro satirlar(kayitlar, bekleyen) %}
 <div class="tablo-kap">
-  <table class="yonetici-tablo">
+  <table class="yonetici-tablo kart-tablo">
     <thead><tr><th>Öğrenci</th><th>Eşik</th><th class="sayi">Özürsüz gün</th><th>Durum</th><th>İşlem</th></tr></thead>
     <tbody>
     {% for e in kayitlar %}
       <tr>
         <td><b>{{ e.ad_soyad }}</b><br><span class="soluk kucuk">{{ e.sinif }} · No {{ e.okul_no }}</span></td>
-        <td><span class="etiket {{ 'kirmizi' if e.esik == '10_5gun' else 'sari' }}">{{ e.baslik }}</span><br><span class="soluk kucuk">{{ e.olusturma|tarih }}</span></td>
-        <td class="sayi">{{ e.gun_metin }}</td>
-        <td>
+        <td data-etiket="Eşik"><span class="etiket {{ 'kirmizi' if e.esik == '10_5gun' else 'sari' }}">{{ e.baslik }}</span><br><span class="soluk kucuk">{{ e.olusturma|tarih }}</span></td>
+        <td class="sayi" data-etiket="Özürsüz gün">{{ e.gun_metin }}</td>
+        <td data-etiket="Durum">
           {% if e.durum == 'bekliyor' %}Onay bekliyor
           {% elif e.durum == 'gonderildi' %}Veliye gönderildi<br><span class="soluk kucuk">{{ e.gonderim|tarih }}</span>
           {% elif e.durum == 'teslim' %}Teslim: {{ 'elden' if e.teslim_turu == 'elden' else 'posta' }}<br><span class="soluk kucuk">{{ e.teslim|tarih }}</span>
