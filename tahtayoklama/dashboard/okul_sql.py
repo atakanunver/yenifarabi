@@ -89,7 +89,7 @@ PG_EK = {  # önek -> (veri tabanı, tablolar, {tablo: okunmayacak sütunlar}); 
 LISTE_DISI = {
     "portal": frozenset({"oturum", "push_abonelik", "sms_kod", "nova_ayar", "ogrenci_olcu", "mebi_deneme", "mebi_sonuc", "gorusme_slot", "gorusme_randevu"}),
     "panel": frozenset({"oturumlar", "ajanda_olay", "hatirlatma_katman", "hatirlatma_zaman", "hatirlatma_brifing", *YOKLAMA_TABLOLARI}),
-    "sms": frozenset({"oturumlar", "ayarlar", *SMS_TABLOLARI}),
+    "sms": frozenset({"oturumlar", "ayarlar", "dis_sms_istekleri", *SMS_TABLOLARI}),
 }
 
 

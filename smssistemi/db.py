@@ -61,6 +61,8 @@ def gonderim_kaynagi(gonderim_id: str | None, isim: str | None = None) -> str:
         return "Dijital Okul"
     if isim == "okul-izin":
         return "Veli İzni"
+    if isim == "dis-api":
+        return "Dış API"
     return "Panel / API"
 
 # `kisiler` tablosunun KANONİK gövdesi — tek yerden yönetilir, hem SEMA

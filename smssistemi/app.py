@@ -19,6 +19,7 @@ from pathlib import Path
 import arac_api
 import auth
 import db
+import dis_api
 import dogum_mantik
 import gonderim
 import otomasyon
@@ -61,6 +62,7 @@ BASE_DIR = Path(__file__).resolve().parent
 async def lifespan(app: FastAPI):
     db.semayi_kur()
     arac_api.sema_kur()
+    dis_api.sema_kur()
     gorev = asyncio.create_task(otomasyon.otomasyon_arkaplan_dongusu())
     hatirlatma = asyncio.create_task(arac_api.hatirlatma_dongusu())  # Atos SMS aracı
     veli_poller = asyncio.create_task(veli_mesaj.gelen_kutusu_dongusu())  # modem gelen kutusu
@@ -76,6 +78,17 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(arac_api.router)  # /api/arac/* — Atos SMS aracı (anahtarlı)
 app.include_router(rehber_api.router)  # /api/arac/ogrenci-iletisim — Atos okul bilgisi (salt-okunur, anahtarlı)
 app.include_router(panel_api.router)  # /api/panel/* — dashboard veli mesajları (anahtarlı)
+app.include_router(dis_api.router)  # /sms-api/* — internete açık SMS API'si (Bearer anahtarlı)
+
+
+@app.middleware("http")
+async def tunel_siniri(request: Request, call_next):
+    """Cloudflare tünelinden yalnız /sms-api/ açık; panel ve diğer API'ler LAN'da kalır."""
+    if dis_api.tunel_yolu_yasak_mi(request.headers, request.url.path):
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
+
+
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 # stil.css?v=<mtime>: tarayıcı eski CSS'i yeni şablonla birleştirmesin (dosya değişince restart gerekir).

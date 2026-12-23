@@ -108,6 +108,7 @@ _SAYFA_BOYUTU = 50
 _AZAMI_SAYFA = 20
 
 SMS_ALT_BILGI = "\nhttps://smual.app/"
+DIS_API_ISIM = "dis-api"  # dis_api.py gönderimleri: okulla ilgisiz, alt bilgi eklenmez
 
 
 def _alt_bilgi_ekle(mesaj_ham: str) -> str:
@@ -399,7 +400,7 @@ def _toplu_gonder_kilitli(
                 if durdur_bayragi.is_set():
                     durduruldu = True
                     break
-                mesaj = _alt_bilgi_ekle(mesaj_ham)
+                mesaj = mesaj_ham if isim == DIS_API_ISIM else _alt_bilgi_ekle(mesaj_ham)
                 mode = TextModeEnum.SEVEN_BIT if is_ascii(mesaj) else TextModeEnum.UCS2
                 try:
                     client.sms.send_sms([telefon], mesaj, text_mode=mode)
