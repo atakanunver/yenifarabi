@@ -105,6 +105,65 @@ def test_slot_ekle_ogretmen_olmayan_ve_gorevsiz_reddedilir(conn, d, yeni_kullani
     _hata(422, gorusme.slot_ekle, conn, gorevsiz, BUGUN, "13:00", 15)  # görev yok → veli göremeyeceği için açıklamalı ret
 
 
+def _baslangiclar(conn, ogretmen):
+    return [r[0] for r in conn.execute(
+        "SELECT baslangic FROM gorusme_slot WHERE ogretmen_id = ? ORDER BY baslangic", (ogretmen,))]
+
+
+def test_dagit_her_hafta_30_hazirana_kadar(conn, d):
+    acilan, atlanan = gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-13", "12:30", 15)  # Salı
+    b = _baslangiclar(conn, d["ogretmen"])
+    assert (acilan, atlanan) == (38, 0) and len(b) == 38
+    assert b[0] == "2026-10-13 12:30" and b[1] == "2026-10-20 12:30" and b[-1] == "2027-06-29 12:30"
+    assert {datetime.strptime(x, "%Y-%m-%d %H:%M").weekday() for x in b} == {1}  # noqa: DTZ007
+
+
+def test_dagit_30_haziran_dahil(conn, d):
+    gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-14", "12:30", 15)  # Çarşamba; 30.06.2027 de Çarşamba
+    assert _baslangiclar(conn, d["ogretmen"])[-1] == "2027-06-30 12:30"
+
+
+def test_dagit_oncekini_ezer_dolu_ve_baska_ogretmen_kalir(conn, d):
+    gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-13", "12:30", 15)
+    gorusme.slot_ekle(conn, d["ogretmen_b"], "2026-10-13", "12:30", 15)
+    dolu = conn.execute(
+        "SELECT id FROM gorusme_slot WHERE ogretmen_id = ? AND baslangic = '2026-10-20 12:30'", (d["ogretmen"],)
+    ).fetchone()[0]
+    gorusme.al(conn, d["veli1"], d["ogr1"], dolu, "")
+    acilan, atlanan = gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-13", "12:20", 15, 2)
+    b = _baslangiclar(conn, d["ogretmen"])
+    assert "2026-10-13 12:30" not in b and "2026-10-27 12:30" not in b
+    # randevulu hafta: iki yeni saat de 12:30 randevusuyla çakışır, yalnız randevu kalır
+    assert [x for x in b if x.startswith("2026-10-20")] == ["2026-10-20 12:30"]
+    assert (acilan, atlanan) == (74, 2) and _say(conn) == 1
+    assert _baslangiclar(conn, d["ogretmen_b"]) == ["2026-10-13 12:30"]
+
+
+def test_dagit_tatilleri_atlar_yaz_ve_hafta_sonunu_atlamaz(conn, d, monkeypatch):
+    def tatil(g):
+        if g.isoformat() == "2026-10-20":
+            return "Ara tatil"
+        return "Yaz tatili" if g.isoformat() > "2027-06-25" else None
+
+    monkeypatch.setattr(gorusme.zil, "tatil_adi", tatil)
+    assert gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-13", "12:30", 15) == (37, 1)
+    b = _baslangiclar(conn, d["ogretmen"])
+    assert "2026-10-20 12:30" not in b and b[-1] == "2027-06-29 12:30"
+
+
+def test_dagit_gecersiz_girdi_eskiyi_silmez(conn, d):
+    _slot(conn, d["ogretmen"])
+    _hata(422, gorusme.slot_dagit, conn, d["ogretmen"], BUGUN, "09:00", 15)
+    _hata(422, gorusme.slot_dagit, conn, d["ogretmen"], BUGUN, "13:00", 4)
+    _hata(404, gorusme.slot_dagit, conn, d["veli1"], BUGUN, "13:00", 15)
+    assert _baslangiclar(conn, d["ogretmen"]) == [f"{BUGUN} 13:00"]
+
+
+def test_dagit_azami_adetten_sonra_tek_slot_eklenebilir(conn, d):
+    gorusme.slot_dagit(conn, d["ogretmen"], "2026-10-13", "12:30", 15, gorusme.ADET_AZAMI)
+    gorusme.slot_ekle(conn, d["ogretmen"], "2026-10-14", "12:30", 15)
+
+
 def test_slot_sil(conn, d):
     s = _slot(conn, d["ogretmen"])
     _hata(404, gorusme.slot_sil, conn, d["ogretmen_b"], s)  # başkasının slotu

@@ -11,16 +11,17 @@
 """
 
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import zaman
+from kaynaklar import zil
 
 IPTAL_SAAT = 2
 KONU_AZAMI = 200
 SURE_ARALIK = (5, 60)
 ADET_AZAMI = 12
 ILERI_GUN = 120
-ACIK_SLOT_AZAMI = 100  # öğretmen başına gelecekteki slot sayısı
+ACIK_SLOT_AZAMI = 700  # haftalara dağıtım (≤12 × ~52 hafta) sığmalı; öğretmen başına gelecekteki slot sayısı
 _BICIM = "%Y-%m-%d %H:%M"
 
 
@@ -50,9 +51,7 @@ def _gorevli_ogretmen(conn: sqlite3.Connection, ogretmen_id: int) -> None:
 # --- öğretmen: slot ---
 
 
-def slot_ekle(conn: sqlite3.Connection, ogretmen_id: int, tarih: str, saat: str, sure_dk, adet=1) -> list[int]:
-    """`adet` kadar ardışık slot açar; dönüş: yeni slot id'leri."""
-    _gorevli_ogretmen(conn, ogretmen_id)
+def _slot_girdisi(tarih: str, saat: str, sure_dk, adet) -> tuple[datetime, int, int]:
     try:
         bas = datetime.strptime(f"{(tarih or '').strip()} {(saat or '').strip()}", _BICIM)  # noqa: DTZ007
         sure, adet = int(sure_dk), int(adet)
@@ -67,6 +66,13 @@ def slot_ekle(conn: sqlite3.Connection, ogretmen_id: int, tarih: str, saat: str,
         raise GorusmeHatasi("Geçmiş bir saate slot açılamaz.")
     if bas > simdi + timedelta(days=ILERI_GUN):
         raise GorusmeHatasi(f"En fazla {ILERI_GUN} gün sonrasına slot açılabilir.")
+    return bas, sure, adet
+
+
+def slot_ekle(conn: sqlite3.Connection, ogretmen_id: int, tarih: str, saat: str, sure_dk, adet=1) -> list[int]:
+    """`adet` kadar ardışık slot açar; dönüş: yeni slot id'leri."""
+    _gorevli_ogretmen(conn, ogretmen_id)
+    bas, sure, adet = _slot_girdisi(tarih, saat, sure_dk, adet)
     aralik = [(bas + timedelta(minutes=sure * i), sure) for i in range(adet)]
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -93,6 +99,57 @@ def slot_ekle(conn: sqlite3.Connection, ogretmen_id: int, tarih: str, saat: str,
         conn.rollback()
         raise
     return ids
+
+
+def dagitim_sonu(gun: date) -> date:
+    """`gun`ün içinde bulunduğu öğretim yılının 30 Haziran'ı."""
+    return date(gun.year + (gun.month > 6), 6, 30)
+
+
+def slot_dagit(conn: sqlite3.Connection, ogretmen_id: int, tarih: str, saat: str, sure_dk, adet=1) -> tuple[int, int]:
+    """Saatleri aynı gün/saatte 30 Haziran'a kadar her haftaya açar; dönüş: (açılan, atlanan) saat sayısı.
+
+    Öğretmenin gelecekteki BOŞ slotlarının hepsi silinir (yeni dağıtım öncekini ezer); aktif randevulu slot kalır ve
+    onunla çakışan saat atlanır. Takvimdeki tatiller atlanır; 30 Haziran istendiği için "Yaz tatili" atlanmaz.
+    """
+    _gorevli_ogretmen(conn, ogretmen_id)
+    bas, sure, adet = _slot_girdisi(tarih, saat, sure_dk, adet)
+    son = dagitim_sonu(bas.date())
+    acilan = atlanan = 0
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute(
+            "DELETE FROM gorusme_slot WHERE ogretmen_id = ? AND baslangic > ?"
+            " AND NOT EXISTS (SELECT 1 FROM gorusme_randevu r WHERE r.slot_id = gorusme_slot.id AND r.durum = 'aktif')",
+            (ogretmen_id, _simdi().strftime(_BICIM)),
+        )
+        kalan = [
+            (_coz(m["baslangic"]), m["sure_dk"])
+            for m in conn.execute(
+                "SELECT baslangic, sure_dk FROM gorusme_slot WHERE ogretmen_id = ? AND baslangic >= ?",
+                (ogretmen_id, (bas - timedelta(days=1)).strftime(_BICIM)),
+            )
+        ]
+        while bas.date() <= son:
+            tatil = zil.tatil_adi(bas.date()) not in (None, "Hafta sonu", "Yaz tatili")
+            for i in range(adet):
+                b = bas + timedelta(minutes=sure * i)
+                if tatil or any(b < mb + timedelta(minutes=ms) and mb < b + timedelta(minutes=sure) for mb, ms in kalan):
+                    atlanan += 1
+                    continue
+                conn.execute(
+                    "INSERT INTO gorusme_slot (ogretmen_id, baslangic, sure_dk, olusturma) VALUES (?, ?, ?, ?)",
+                    (ogretmen_id, b.strftime(_BICIM), sure, zaman.simdi_str()),
+                )
+                acilan += 1
+            bas += timedelta(days=7)
+        if not acilan:
+            raise GorusmeHatasi("Açılabilecek saat yok: seçilen günler tatil ya da randevularınızla çakışıyor.")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return acilan, atlanan
 
 
 def slot_sil(conn: sqlite3.Connection, ogretmen_id: int, slot_id: int) -> None:

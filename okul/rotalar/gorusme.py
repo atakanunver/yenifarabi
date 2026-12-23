@@ -109,13 +109,16 @@ def _ogretmen_baglam(conn: sqlite3.Connection, k, **ek) -> dict:
         "bugun": zaman.simdi().strftime("%Y-%m-%d"),
         "sureler": (10, 15, 20, 30),
         "adet_azami": gorusme.ADET_AZAMI,
+        "dagitim_sonu": gorusme.dagitim_sonu(zaman.simdi().date()).isoformat(),
         **ek,
     }
 
 
 @router.get("/ogretmen/gorusme")
-def ogretmen_sayfa(request: Request, k=_OGRETMEN, conn: sqlite3.Connection = _DB):
-    return render(request, "ogretmen/gorusme.html", **_ogretmen_baglam(conn, k))
+def ogretmen_sayfa(
+    request: Request, acilan: int | None = None, atlanan: int = 0, k=_OGRETMEN, conn: sqlite3.Connection = _DB
+):
+    return render(request, "ogretmen/gorusme.html", acilan=acilan, atlanan=atlanan, **_ogretmen_baglam(conn, k))
 
 
 @router.post("/ogretmen/gorusme/slot")
@@ -135,6 +138,25 @@ def slot_ac(
         girdi = {"tarih": tarih, "saat": saat, "sure_dk": sure_dk, "adet": adet}
         return render(request, "ogretmen/gorusme.html", kod, hata=e.mesaj, girdi=girdi, **_ogretmen_baglam(conn, k))
     return RedirectResponse("/ogretmen/gorusme", status_code=303)
+
+
+@router.post("/ogretmen/gorusme/dagit")
+def slot_dagit(
+    request: Request,
+    tarih: str = Form(""),
+    saat: str = Form(""),
+    sure_dk: str = Form("15"),
+    adet: str = Form("1"),
+    k=_OGRETMEN_POST,
+    conn: sqlite3.Connection = _DB,
+):
+    try:
+        acilan, atlanan = gorusme.slot_dagit(conn, k["id"], tarih, saat, sure_dk, adet)
+    except gorusme.GorusmeHatasi as e:
+        kod = _hatayi_isle(e)
+        girdi = {"tarih": tarih, "saat": saat, "sure_dk": sure_dk, "adet": adet}
+        return render(request, "ogretmen/gorusme.html", kod, hata=e.mesaj, girdi=girdi, **_ogretmen_baglam(conn, k))
+    return RedirectResponse(f"/ogretmen/gorusme?acilan={acilan}&atlanan={atlanan}", status_code=303)
 
 
 @router.post("/ogretmen/gorusme/slot/{slot_id}/sil")

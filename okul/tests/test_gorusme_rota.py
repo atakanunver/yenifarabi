@@ -144,6 +144,20 @@ def test_ogretmen_slot_ekler_listeler_siler(istemci, conn, d):
     assert conn.execute("SELECT COUNT(*) FROM gorusme_slot").fetchone()[0] == 1
 
 
+def test_ogretmen_haftalara_dagitir(istemci, conn, d):
+    _oturum(istemci, conn, d["ogretmen"])
+    h = istemci.get("/ogretmen/gorusme").text
+    assert "Tüm haftalara dağıt" in h and "30.06.2027" in h
+    r = _ogretmen_post(istemci, "/ogretmen/gorusme/dagit", tarih="2026-10-13", saat="12:30", sure_dk="15", adet="1")
+    assert r.status_code == 303
+    assert "38 saat açıldı" in istemci.get(r.headers["location"]).text
+    assert conn.execute("SELECT COUNT(*) FROM gorusme_slot").fetchone()[0] == 38
+    r = _ogretmen_post(istemci, "/ogretmen/gorusme/dagit", tarih=BUGUN, saat="09:00", sure_dk="15", adet="1")
+    assert r.status_code == 422 and "geçmiş" in r.text.lower()
+    assert istemci.post("/ogretmen/gorusme/dagit", data={"tarih": BUGUN}).status_code == 400  # CSRF
+    assert conn.execute("SELECT COUNT(*) FROM gorusme_slot").fetchone()[0] == 38
+
+
 def test_ogretmen_gecersiz_slot_422(istemci, conn, d):
     _oturum(istemci, conn, d["ogretmen"])
     r = _ogretmen_post(istemci, "/ogretmen/gorusme/slot", tarih=BUGUN, saat="09:00", sure_dk="15", adet="1")

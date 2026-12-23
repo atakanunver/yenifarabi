@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
-{% block baslik %}Veli Görüşmeleri — Dijital Okul{% endblock %}
+{% block baslik %}Veli Randevu Sistemi — Dijital Okul{% endblock %}
 {% block icerik %}
 {% set g = girdi|default({}) %}
-<h1>{{ ikon('program') }} Veli Görüşmeleri</h1>
+<h1>{{ ikon('program') }} Veli Randevu Sistemi</h1>
 <p class="soluk">Velilerin randevu alabileceği saatleri açın. Veli yalnızca öğrencisinin sınıfında dersi olan öğretmenlerin saatlerini görür.</p>
 {% if hata is defined and hata %}<div class="hata" role="alert">{{ hata }}</div>{% endif %}
+{% if acilan is defined and acilan %}<div class="kart bilgi" role="status"><b>{{ acilan }} saat açıldı.</b>{% if atlanan %} Tatil ya da mevcut randevuya denk gelen {{ atlanan }} saat atlandı.{% endif %}</div>{% endif %}
 
 <form class="kart" method="post" action="/ogretmen/gorusme/slot">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -21,6 +22,10 @@
   <label for="adet">Kaç ardışık saat (en çok {{ adet_azami }})</label>
   <input type="number" id="adet" name="adet" min="1" max="{{ adet_azami }}" value="{{ g.adet|default('1') }}">
   <div class="tuslar"><button class="tus tam">Saatleri aç</button></div>
+  {% if dagitim_sonu is defined %}
+  <div class="tuslar"><button class="tus ikincil tam" formaction="/ogretmen/gorusme/dagit" onclick="return this.form.reportValidity() && confirm('Bu saatler her hafta aynı gün açılacak. Şu anki tüm boş saatleriniz silinir, randevulu saatler kalır. Devam edilsin mi?')">Tüm haftalara dağıt</button></div>
+  <p class="soluk kucuk">Seçtiğiniz gün ve saati {{ dagitim_sonu|tarih }} tarihine kadar her haftaya açar, tatilleri atlar. Her yeni dağıtım önceki boş saatlerin yerine geçer.</p>
+  {% endif %}
 </form>
 
 <h2>Açık saatlerim ve randevular</h2>
