@@ -17,6 +17,9 @@ SECENEK = json.dumps(["a", "b", "c"])
 
 
 def _tur(conn, kid, gun="2026-10-10"):
+    t = conn.execute("SELECT id FROM bilgi_tur WHERE kullanici_id = ? AND gun = ?", (kid, gun)).fetchone()
+    if t:  # günde tek tur
+        return t[0]
     return conn.execute(
         "INSERT INTO bilgi_tur (kullanici_id, gun, sinif, ders, basla, durum) VALUES (?, ?, '9-A', 'matematik', ?, 'tamam')",
         (kid, gun, gun + " 09:00:00"),
@@ -32,8 +35,14 @@ def _arena_cevap(conn, tur, sira, soru_id, cevap, zaman_):
     conn.commit()
 
 
+def _cevap(conn, kid, soru_id, gun, cevap):
+    tur = _tur(conn, kid, gun)
+    sira = conn.execute("SELECT count(*) FROM bilgi_cevap WHERE tur_id = ?", (tur,)).fetchone()[0] + 1
+    _arena_cevap(conn, tur, sira, soru_id, cevap, f"{gun} 09:{sira:02d}:00")
+
+
 def _yanlis(conn, kid, soru_id, gun="2026-10-10"):
-    _arena_cevap(conn, _tur(conn, kid, gun), 1, soru_id, 0, gun + " 09:05:00")
+    _cevap(conn, kid, soru_id, gun, 0)
 
 
 @pytest.fixture
@@ -156,3 +165,88 @@ def test_on_ikinci_sinif_kapali(conn, ornek, sahte, saat):
     conn.commit()
     c, _ = _istemci(conn, "101", "ali-sifre")
     assert c.get("/ogrenci/calisma").status_code == 404
+
+
+# --- Aralıklı tekrar (1/3/7/21 gün) ---
+
+
+def _dogru(conn, kid, soru_id, gun):
+    _cevap(conn, kid, soru_id, gun, 1)
+
+
+def _sidler(conn, k, saat, ay, gun):
+    saat["an"] = saat["an"].replace(month=ay, day=gun)
+    return {s["sid"] for s in calisma.yanlislar(conn, k)}
+
+
+def test_yanlis_ayni_gun_degil_ertesi_gun_sorulur(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1, gun="2026-10-12")
+    assert _sidler(conn, k, saat, 10, 12) == set()
+    assert _sidler(conn, k, saat, 10, 13) == {1}
+
+
+def test_dogru_yapilan_soru_3_7_21_gun_sonra_doner_ve_biter(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1, gun="2026-10-01")
+    for cevap_gunu, once, vade in (("2026-10-02", (10, 4), (10, 5)), ("2026-10-05", (10, 11), (10, 12)), ("2026-10-12", (11, 1), (11, 2))):
+        _dogru(conn, k, 1, cevap_gunu)
+        assert _sidler(conn, k, saat, *once) == set()
+        assert _sidler(conn, k, saat, *vade) == {1}
+    _dogru(conn, k, 1, "2026-11-02")  # 21 günlük tekrar da doğru: bitti
+    assert _sidler(conn, k, saat, 11, 30) == set()
+
+
+def test_tekrarda_yanlis_basa_dondurur(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1, gun="2026-10-01")
+    _dogru(conn, k, 1, "2026-10-02")
+    _yanlis(conn, k, 1, gun="2026-10-05")
+    assert _sidler(conn, k, saat, 10, 6) == {1}
+    _dogru(conn, k, 1, "2026-10-06")
+    assert _sidler(conn, k, saat, 10, 9) == {1}  # yine 3 gün, 7 değil
+
+
+def test_vadesinden_once_dogru_basamak_atlatmaz(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1, gun="2026-10-10")
+    _dogru(conn, k, 1, "2026-10-10")  # aynı gün hemen doğru
+    assert _sidler(conn, k, saat, 10, 11) == {1}
+
+
+def test_gunde_en_cok_on_tekrar_eski_vade_once(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    for i in range(1, 13):
+        _yanlis(conn, k, i, gun="2026-10-10" if i <= 2 else "2026-10-09")
+    assert {s["sid"] for s in calisma.yanlislar(conn, k)} == set(range(3, 13))
+    for kalan in range(9, -1, -1):
+        calisma.cevapla(conn, k, calisma.tekrar_baslat(conn, k), 1)
+        assert calisma.tekrar_sayisi(conn, k, "9-A") == kalan
+    assert _sidler(conn, k, saat, 10, 13) == {1, 2}  # ertesi gün kalanlar gelir
+
+
+def test_on_ikinci_sinifa_tekrar_sayisi_gosterilmez(conn, ornek, saat):
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1)
+    assert calisma.tekrar_sayisi(conn, k, "9-A") == 1
+    assert calisma.tekrar_sayisi(conn, k, "12-A") == 0
+
+
+def test_ana_sayfa_ve_maraton_sonucunda_tekrar_baglantisi(conn, ornek, sahte, saat, monkeypatch):
+    monkeypatch.setattr(havuz, "gorselli", lambda idler: set())
+    k = ornek["ogr1_k"]
+    _yanlis(conn, k, 1)
+    mid = conn.execute(
+        "INSERT INTO maraton (kullanici_id, sinif, duzey, ders, basla, bitis, dogru) VALUES (?, '9-A', 9, 'matematik', ?, ?, 0)",
+        (k, "2026-10-12 08:00:00", "2026-10-12 08:05:00"),
+    ).lastrowid
+    conn.commit()
+    c, _ = _istemci(conn, "101", "ali-sifre")
+    sonuc = f"/ogrenci/maraton/{mid}/sonuc"
+    for yol in ("/ogrenci", sonuc):
+        assert "Bugün 1 tekrarın var" in c.get(yol).text
+    conn.execute("UPDATE ogrenci SET sinif = '12-A' WHERE id = ?", (ornek["ogr1"],))
+    conn.commit()
+    for yol in ("/ogrenci", sonuc):
+        r = c.get(yol)
+        assert r.status_code == 200 and "tekrarın var" not in r.text

@@ -5,6 +5,7 @@ import sqlite3
 
 import analitik
 import arena
+import calisma
 import maraton
 import soru_bildirim
 import yetki
@@ -231,6 +232,7 @@ def sonuc(
         ders_ad=havuz.ders_adi(m["ders"]), kareler=maraton.ilerleme(conn, maraton_id),
         okul_sira=sira, seri=maraton.seri(conn, k["id"]), soru_sayisi=maraton.SORU_SAYISI,
         xp_kazanc=arena.maraton_xp_miktar(conn, k["id"], maraton_id),
+        tekrar=calisma.tekrar_sayisi(conn, k["id"], _kendisi(conn, k)["sinif"]),
     )
 
 

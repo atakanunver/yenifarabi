@@ -50,7 +50,7 @@ def merkez(request: Request, ders: str = "", k=Depends(OGRENCI), conn: sqlite3.C
     except KaynakHatasi:
         hata = True
     return render(
-        request, "ogrenci/calisma.html", tekrar=calisma.tekrar_sayisi(conn, k["id"]), dersler=dersler,
+        request, "ogrenci/calisma.html", tekrar=calisma.tekrar_sayisi(conn, k["id"], o["sinif"]), dersler=dersler,
         ders=ders if ders in dersler else "", kazanimlar=kazanimlar, hata=hata, acik=calisma.acik(conn, k["id"]),
     )
 

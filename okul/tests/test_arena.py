@@ -210,10 +210,40 @@ def test_tekrar_onerisi_ve_ozet(conn, ornek, sahte):
     _oyna(conn, tur, 3)
     oz = arena.kazanim_ozeti(conn, tur)
     assert oz == [{"kod": "MAT.9.1", "metin": "Metin", "dogru": 3, "toplam": 5}]
-    assert arena.tekrar_onerileri(conn, k) == [{"kod": "MAT.9.1", "metin": "Metin"}]
+    assert arena.tekrar_onerileri(conn, k) == [{"kod": "MAT.9.1", "metin": "Metin", "veri_az": False}]
     assert arena.hafta_ozeti(conn, k)["tur"] == 1
     assert arena.son_tur(conn, k)["dogru"] == 3
     assert sum(g["tamam"] for g in arena.gunler(conn, k)) == 1
+
+
+def test_hakimiyet_son_cevaplari_agirliklandirir():
+    assert arena.hakimiyet([]) == 0
+    assert arena.hakimiyet([True] * 5) == 1
+    assert arena.hakimiyet([False, False, True, True, True]) > 0.6  # düz oran 0.6
+    assert arena.hakimiyet([True, True, False, False, False]) < 0.4  # düz oran 0.4
+    assert arena.hakimiyet([False] * 10 + [True] * 5) == 1  # yalnız son 5 cevap
+
+
+def _kazanim_cevaplari(conn, kid, kazanim_id, dogrular):
+    tur = conn.execute(
+        "INSERT INTO bilgi_tur (kullanici_id, gun, sinif, ders, basla, durum) VALUES (?, ?, '9-A', 'matematik', '2026-10-01 09:00:00', 'tamam')",
+        (kid, f"2026-09-{kazanim_id:02d}"),
+    ).lastrowid
+    for i, d in enumerate(dogrular, 1):
+        conn.execute(
+            "INSERT INTO bilgi_cevap (tur_id, sira, soru_id, kazanim_id, kazanim_kod, kazanim_metin, soru, secenekler,"
+            " dogru_index, cevap, cevap_zamani) VALUES (?, ?, ?, ?, ?, 'M', 's', '[]', 1, ?, ?)",
+            (tur, i, i, kazanim_id, f"K{kazanim_id}", 1 if d else 0, f"2026-10-01 09:{i:02d}:00"),
+        )
+    conn.commit()
+
+
+def test_tekrar_onerisi_toparlayani_onermez_az_veriyi_isaretler(conn, ornek):
+    k = ornek["ogr1_k"]
+    _kazanim_cevaplari(conn, k, 1, [False] * 3 + [True] * 5)  # toparladı (düz oran %62): önerilmez
+    _kazanim_cevaplari(conn, k, 2, [True] * 9 + [False] * 2)  # son cevaplar yanlış (düz oran %82): önerilir
+    _kazanim_cevaplari(conn, k, 3, [False])  # tek cevap: veri az, sona
+    assert [(t["kod"], t["veri_az"]) for t in arena.tekrar_onerileri(conn, k)] == [("K2", False), ("K3", True)]
 
 
 # --- Hızlı Mod XP kancası ---

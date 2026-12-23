@@ -1,6 +1,6 @@
 """Öğrenci ana ekranı: "Bugün ne yapacağım?" görev listesi (yalnızca gerçek kayıtlardan; görev uydurulmaz).
 
-Sıra (öncelik): vadesi yaklaşan/geçmiş ödev > Günlük Görev > yaklaşan sınav için tekrar > haftalık hedef koy
+Sıra (öncelik): vadesi yaklaşan/geçmiş ödev > Günlük Görev > anket > bugünkü yanlış tekrarı > yaklaşan sınav için tekrar > haftalık hedef koy
 > Arena'nın önerdiği tekrar. Her görevin tek, net bir eylemi (bağlantısı) vardır. Yapılabilecek bir şey yoksa
 liste boş döner ve ekran "bugün için bekleyen bir şey yok" der.
 """
@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 import anket
 import arena
+import calisma
 import kisisel
 import odevler
 import zaman
@@ -59,6 +60,10 @@ def gorevler(conn: sqlite3.Connection, ogrenci: sqlite3.Row, kilit: dict | None 
         for a in anket.kullanicinin_anketleri(conn, conn.execute("SELECT * FROM kullanici WHERE id = ?", (kid,)).fetchone())["bekleyen"][:1]:
             liste.append({"tur": "anket", "baslik": f"Anket: {a['baslik']}", "alt": "Yanıtların anonim kaydedilir",
                           "href": f"/anket/{a['id']}", "acil": False})
+        n = calisma.tekrar_sayisi(conn, kid, ogrenci["sinif"])
+        if n:
+            liste.append({"tur": "calisma", "baslik": f"Bugün {n} tekrarın var", "alt": "Daha önce yanlış yaptığın sorular",
+                          "href": "/ogrenci/calisma", "acil": False})
     for s in ortak.yaklasan_sinavlar(conn, ogrenci["sinif"], SINAV_GUN):
         g = (datetime.strptime(s["tarih"], "%Y-%m-%d").date() - simdi.date()).days  # noqa: DTZ007
         liste.append({

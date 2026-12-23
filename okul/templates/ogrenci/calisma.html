@@ -11,9 +11,9 @@
 <section class="kart" aria-labelledby="tekrar-b">
   <h2 id="tekrar-b">Yanlışlarımı tekrar et</h2>
   {% if tekrar %}
-  <p><b>{{ tekrar }}</b> soru seni bekliyor <span class="soluk kucuk">(son 30 günde yanlış yaptıkların; sonra doğru yaptıkların listeden düşer)</span></p>
+  <p>Bugün <b>{{ tekrar }}</b> soru seni bekliyor <span class="soluk kucuk">(yanlış yaptığın soru 1 gün, doğru yaptıkça 3, 7 ve 21 gün sonra yeniden gelir; günde en çok 10)</span></p>
   <form method="post" action="/ogrenci/calisma/tekrar/basla"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="tus mor">Tekrara başla</button></form>
-  {% else %}<p class="bos">Şu an tekrar edilecek yanlış sorun yok.</p>{% endif %}
+  {% else %}<p class="bos">Bugün için tekrarın yok.</p>{% endif %}
 </section>
 
 <section class="kart" aria-labelledby="serbest-b">

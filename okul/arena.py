@@ -514,16 +514,33 @@ def kazanim_calismalari(conn: sqlite3.Connection, kid: int, n: int = 8) -> list[
     ]
 
 
+HAKIMIYET_AGIRLIK = (0.5, 0.7, 0.85, 0.95, 1.0)  # eskiden yeniye son 5 cevap
+HAKIMIYET_EN_AZ = 3  # bundan az cevapta "veri az"
+
+
+def hakimiyet(sonuclar: list[bool]) -> float:
+    """Son 5 cevabın yeniye ağırlık veren doğru oranı (0-1). Fikir: DeepTutor mastery.py (Apache-2.0)."""
+    son = sonuclar[-len(HAKIMIYET_AGIRLIK):]
+    if not son:
+        return 0.0
+    agirlik = HAKIMIYET_AGIRLIK[-len(son):]
+    return sum(a for a, dogru in zip(agirlik, son, strict=True) if dogru) / sum(agirlik)
+
+
 def tekrar_onerileri(conn: sqlite3.Connection, kid: int, n: int = 3) -> list[dict]:
-    """En az bir yanlış yapılan ve doğru oranı %80'in altında kalan kazanımlar. Yargı değil, öneri."""
-    return [
-        {"kod": r["kod"], "metin": r["metin"]}
-        for r in conn.execute(
-            "SELECT c.kazanim_kod AS kod, c.kazanim_metin AS metin FROM bilgi_cevap c"
-            " JOIN bilgi_tur t ON t.id = c.tur_id WHERE t.kullanici_id = ? AND c.kazanim_id IS NOT NULL"
-            " AND c.cevap >= 0 GROUP BY c.kazanim_id"
-            " HAVING SUM(c.cevap <> c.dogru_index) >= 1 AND 1.0 * SUM(c.cevap = c.dogru_index) / count(*) < 0.8"
-            " ORDER BY 1.0 * SUM(c.cevap = c.dogru_index) / count(*), kod LIMIT ?",
-            (kid, n),
-        )
+    """Hakimiyeti %80'in altında kalan, en az bir yanlış yapılan kazanımlar; az cevaplılar (veri_az) sona. Yargı değil, öneri."""
+    kazanimlar: dict[int, dict] = {}
+    for r in conn.execute(
+        "SELECT c.kazanim_id AS id, c.kazanim_kod AS kod, c.kazanim_metin AS metin, c.cevap = c.dogru_index AS ok"
+        " FROM bilgi_cevap c JOIN bilgi_tur t ON t.id = c.tur_id WHERE t.kullanici_id = ? AND c.kazanim_id IS NOT NULL"
+        " AND c.cevap >= 0 ORDER BY c.cevap_zamani, c.tur_id, c.sira",
+        (kid,),
+    ):
+        kazanimlar.setdefault(r["id"], {"kod": r["kod"], "metin": r["metin"], "sonuclar": []})["sonuclar"].append(bool(r["ok"]))
+    adaylar = [
+        (len(z["sonuclar"]) < HAKIMIYET_EN_AZ, hakimiyet(z["sonuclar"]), z["kod"] or "", z["metin"])
+        for z in kazanimlar.values()
+        if hakimiyet(z["sonuclar"]) < 0.8
     ]
+    adaylar.sort(key=lambda a: a[:3])
+    return [{"kod": kod, "metin": metin, "veri_az": az} for az, _, kod, metin in adaylar[:n]]

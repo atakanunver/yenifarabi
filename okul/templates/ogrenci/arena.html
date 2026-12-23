@@ -1,6 +1,6 @@
 {# Bilgi Arenası merkez ekranı.
    Bağlam: seviye{no,xp,bu_baslangic,sonraki|None}, gorev{durum,soru_sayisi,cevaplanan,dogru,xp,tur_id,kilit_bit,dk},
-   hizli{kilit,seri}, son{gun,dogru,soru_sayisi,xp}|None, tekrar[{kod,metin}]|None, hafta{tur,dogru,xp}|None.
+   hizli{kilit,seri}, son{gun,dogru,soru_sayisi,xp}|None, tekrar[{kod,metin,veri_az}]|None, hafta{tur,dogru,xp}|None.
    gorev.durum: hazir | devam | tamam | kilit | yetersiz | kaynak_yok #}
 {% extends "base.html" %}
 {% from "_makrolar.html" import ikon %}
@@ -80,7 +80,7 @@
   <section class="kart" aria-labelledby="tekrar-b">
     <h2 id="tekrar-b">Tekrar edilebilecek kazanımlar</h2>
     {% if tekrar %}
-      <ul class="tekrar-liste">{% for t in tekrar %}<li><span class="kod">{{ t.kod }}</span><br>{{ t.metin }}</li>{% endfor %}</ul>
+      <ul class="tekrar-liste">{% for t in tekrar %}<li><span class="kod">{{ t.kod }}</span>{% if t.veri_az %} <span class="soluk kucuk">veri az</span>{% endif %}<br>{{ t.metin }}</li>{% endfor %}</ul>
       <p class="kesin-degil">Yanlış cevapladığın sorulara göre tahmini eşleşmedir; kesin bir değerlendirme değildir.</p>
     {% else %}
       <p class="bos">Henüz tekrar önerisi yok. Birkaç görev tamamladıkça burada görünür.</p>
