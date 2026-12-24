@@ -151,7 +151,7 @@ def test_veli_ogretmen_cografyasini_goremez(istemci, conn, ornek):
 def test_ogrenci_sayfasi_deneme_degil(istemci, ornek):
     giris(istemci)
     r = istemci.get("/ogrenci/cografya")
-    assert r.status_code == 200 and "data-deneme" not in r.text and "Deneme modu" not in r.text
+    assert r.status_code == 200 and "data-deneme" not in r.text and "Deneme modu" not in r.text and "inset:0" not in r.text
 
 
 def test_ogretmen_oyunu_xp_ve_liderlige_girmez(istemci, conn, ornek, saat):
@@ -177,5 +177,6 @@ def test_tahta_sayfasi_girissiz_yalniz_lan(conn, ornek):
     with TestClient(app, client=("192.168.23.226", 5000)) as c:
         r = c.get("/tahta/cografya", follow_redirects=False)
         assert r.status_code == 200 and 'data-deneme="1"' in r.text and "Ana sayfa" not in r.text
+        assert "position:fixed; inset:0" in r.text
         assert c.get("/tahta/cografya", headers={"cf-ray": "x"}).status_code == 404
         assert c.get("/ogrenci/cografya", follow_redirects=False).status_code == 303
