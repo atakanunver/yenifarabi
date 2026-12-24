@@ -78,6 +78,8 @@ journalctl -u farabi-okul.service -f                      # canlı loglar
   - `/api/geri-bildirim/*`, `POST /api/duyuru-ekle`, `POST /api/devamsizlik-bildir` → Dashboard/dış servis entegrasyon uçları
   - `POST /api/soru-istek*` & `POST /api/soru-katki*` → Soru havuzu entegrasyon uçları
 
+- **Tahta (girişsiz, yalnız LAN):** `/tahta/cografya` → coğrafya oyunu deneme modunda, DB'ye yazmaz; tünelden 404
+
 ## Dikkat Edilecek Mimari ve Güvenlik Kuralları
 1. **İki Arena Ayrımı:** smual.app üzerindeki "Bilgi Arenası" bireysel öğrenci yarışmasıdır (`okul.db`); tahtalardaki "Sınıf Arenası" ise `arenasinif/` servisidir (`veri/sonuclar.db`). İkisi birbirine bağlanmaz.
 2. **Şema Göçleri:** Veritabanı şeması `db.GOCLER` listesi üzerinden yürütülür. Mevcut göçler kesinlikle değiştirilmez; yeni göç her zaman listenin sonuna `V<N+1>` olarak eklenir ve `scripts/geri_al.py`'ye geri dönüşü yazılır.

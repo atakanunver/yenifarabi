@@ -10,9 +10,11 @@ import arena
 import cografya_oyun
 import yetki
 from deps import db_conn, render, rol
+from rotalar.pano import _lan_mi  # tünel (cf-*/x-forwarded-*) başlıklı istek LAN dışı sayılır
 
 router = APIRouter(prefix="/ogrenci/cografya")
 ogretmen_router = APIRouter(prefix="/ogretmen/cografya")
+tahta_router = APIRouter(prefix="/tahta/cografya")
 OGRENCI = rol("ogrenci")
 OGRENCI_POST = rol("ogrenci", post=True)
 Kullanici = Annotated[object, Depends(OGRENCI)]
@@ -38,6 +40,14 @@ def ogretmen_sayfa(request: Request, k: Annotated[object, Depends(rol("ogretmen"
     """Deneme modu: oyun tarayıcıda oynanır, sunucuya/DB'ye hiçbir şey yazılmaz (basla/bitir/liderlik çağrılmaz)."""
     ogrenci = {"ad_soyad": k["ad_soyad"], "sinif": "Öğretmen" if k["rol"] == "ogretmen" else "Yönetici"}
     return render(request, "ogrenci/cografya.html", ogrenci=ogrenci, xp_acik=False, deneme=True)
+
+
+@tahta_router.get("")
+def tahta_sayfa(request: Request):
+    """Tahta masaüstü kısayolu: girişsiz deneme modu, yalnız LAN; sunucuya hiçbir şey yazılmaz."""
+    if not _lan_mi(request):
+        raise HTTPException(404)
+    return render(request, "ogrenci/cografya.html", ogrenci=None, xp_acik=False, deneme=True)
 
 
 @router.post("/basla")

@@ -169,3 +169,13 @@ def test_ogretmen_oyunu_xp_ve_liderlige_girmez(istemci, conn, ornek, saat):
     assert bitir(istemci, csrf, oid).json()["xp"] == 10
     r = istemci.get("/ogrenci/cografya/liderlik?mod=bayrak&yanit=secmeli&bolge=dunya&donem=genel&kapsam=okul").json()
     assert [x["ad"] for x in r["liste"]] == ["Ali V."]
+
+
+def test_tahta_sayfasi_girissiz_yalniz_lan(conn, ornek):
+    from app import app
+
+    with TestClient(app, client=("192.168.23.226", 5000)) as c:
+        r = c.get("/tahta/cografya", follow_redirects=False)
+        assert r.status_code == 200 and 'data-deneme="1"' in r.text and "Ana sayfa" not in r.text
+        assert c.get("/tahta/cografya", headers={"cf-ray": "x"}).status_code == 404
+        assert c.get("/ogrenci/cografya", follow_redirects=False).status_code == 303
